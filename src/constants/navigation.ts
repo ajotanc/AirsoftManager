@@ -77,6 +77,38 @@ export const navItems = computed<AppMenuItem[]>(() => {
     ]
   },
   {
+    label: "Gestão",
+    icon: "ri-briefcase-4-line",
+    visible: authStore.canManage,
+    items: [
+      { label: "Operadores", icon: "ri-group-line", url: "/management/operators", visible: authStore.can("operators.view") },
+      { label: "Eventos", icon: "ri-calendar-event-line", url: "/management/events", visible: authStore.canAny(["events.view", "events.manage"]) },
+      { label: "Torneios", icon: "ri-trophy-line", url: "/management/tournaments", visible: authStore.can("tournaments.manage") },
+      { label: "Aniversariantes", icon: "ri-cake-2-line", url: "/management/birthdays", visible: authStore.can("birthdays.view") },
+      { label: "Convidados", icon: "ri-group-3-line", url: "/management/guests", visible: authStore.can("guests.manage") },
+      { label: "Cronograma", icon: "ri-calendar-schedule-line", url: "/management/schedules", visible: authStore.can("schedules.manage") },
+      {
+        label: "Financeiro",
+        icon: "ri-bank-line",
+        visible: authStore.can("finance.manage"),
+        items: [
+          { label: "Pagamentos", icon: "ri-wallet-line", url: "/management/finance/payments" },
+          { label: "Metas", icon: "ri-gift-line", url: "/management/finance/goals" },
+          { label: "Caixa", icon: "ri-exchange-funds-line", url: "/management/finance/cashflow" },
+        ],
+      },
+      {
+        label: "Armaria",
+        icon: "ri-sword-line",
+        visible: authStore.can("armory.manage"),
+        items: [
+          { label: "Manutenção", icon: "ri-hammer-line", url: "/management/armory/maintenance" },
+        ]
+      },
+      { label: "Configurações", icon: "ri-settings-4-line", url: "/management/settings", visible: authStore.can("settings.manage") },
+    ],
+  },
+  {
     key: "help",
     label: "Ajuda",
     icon: "ri-question-line",
@@ -137,38 +169,6 @@ export const navItems = computed<AppMenuItem[]>(() => {
         ],
       },
     ]
-  },
-  {
-    label: "Gestão",
-    icon: "ri-briefcase-4-line",
-    visible: authStore.canManage,
-    items: [
-      { label: "Operadores", icon: "ri-group-line", url: "/management/operators", visible: authStore.can("operators.view") },
-      { label: "Eventos", icon: "ri-calendar-event-line", url: "/management/events", visible: authStore.canAny(["events.view", "events.manage"]) },
-      { label: "Torneios", icon: "ri-trophy-line", url: "/management/tournaments", visible: authStore.can("tournaments.manage") },
-      { label: "Aniversariantes", icon: "ri-cake-2-line", url: "/management/birthdays", visible: authStore.can("birthdays.view") },
-      { label: "Convidados", icon: "ri-group-3-line", url: "/management/guests", visible: authStore.can("guests.manage") },
-      { label: "Cronograma", icon: "ri-calendar-schedule-line", url: "/management/schedules", visible: authStore.can("schedules.manage") },
-      {
-        label: "Financeiro",
-        icon: "ri-bank-line",
-        visible: authStore.can("finance.manage"),
-        items: [
-          { label: "Pagamentos", icon: "ri-wallet-line", url: "/management/finance/payments" },
-          { label: "Metas", icon: "ri-gift-line", url: "/management/finance/goals" },
-          { label: "Caixa", icon: "ri-exchange-funds-line", url: "/management/finance/cashflow" },
-        ],
-      },
-      {
-        label: "Armaria",
-        icon: "ri-sword-line",
-        visible: authStore.can("armory.manage"),
-        items: [
-          { label: "Manutenção", icon: "ri-hammer-line", url: "/management/armory/maintenance" },
-        ]
-      },
-      { label: "Configurações", icon: "ri-settings-4-line", url: "/management/settings", visible: authStore.can("settings.manage") },
-    ],
   },
   ];
 });
