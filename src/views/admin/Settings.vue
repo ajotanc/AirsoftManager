@@ -76,16 +76,18 @@
           </div>
         </div>
         <div class="settings-fields">
-          <div v-for="base in bases" :key="base.key" class="settings-field settings-field--with-action">
-            <div class="settings-field__main">
-              <FloatLabel variant="in">
+          <div v-for="base in bases" :key="base.key" class="settings-field">
+            <FloatLabel variant="in">
+              <IconField>
                 <InputText :id="base.key" v-model="form[base.key]" fluid inputmode="decimal" />
-                <label :for="base.key">{{ base.label }}</label>
-              </FloatLabel>
-            </div>
-            <Button type="button" icon="ri-crosshair-2-line" outlined severity="secondary" :loading="isGpsLoading"
-              :aria-label="`Usar minha posição atual como ${base.label}`" v-tooltip.top="'Usar minha posição atual'"
-              @click="useCurrentPosition(base.key)" />
+                <InputIcon class="settings-field__locate">
+                  <Button type="button" icon="ri-crosshair-2-line" text rounded size="small" severity="secondary" :loading="isGpsLoading"
+                    :aria-label="`Usar minha posição atual como ${base.label}`" v-tooltip.top="'Usar minha posição atual'"
+                    @click="useCurrentPosition(base.key)" />
+                </InputIcon>
+              </IconField>
+              <label :for="base.key">{{ base.label }}</label>
+            </FloatLabel>
           </div>
         </div>
       </section>
@@ -166,6 +168,8 @@ import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
 import FloatLabel from "primevue/floatlabel";
 import InputText from "primevue/inputtext";
+import IconField from "primevue/iconfield";
+import InputIcon from "primevue/inputicon";
 import InputNumber from "primevue/inputnumber";
 import InputMask from "primevue/inputmask";
 import ToggleSwitch from "primevue/toggleswitch";
@@ -369,6 +373,20 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* o ícone do campo é um botão: centraliza na altura e fica por cima do texto */
+.settings-field__locate {
+  top: 50%;
+  margin-top: 0;
+  right: 0.375rem;
+  height: auto;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.settings-field__locate :deep(.p-button-icon) {
+  font-size: 1rem;
+}
+
 .settings {
   --settings-gap: 1rem;
   display: flex;
@@ -470,17 +488,6 @@ onMounted(async () => {
 
 .settings-field--wide {
   grid-column: 1 / -1;
-}
-
-.settings-field--with-action {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
-}
-
-.settings-field__main {
-  flex: 1;
-  min-width: 0;
 }
 
 .settings-toggles {
