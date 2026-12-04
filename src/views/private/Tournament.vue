@@ -2,7 +2,7 @@
   <TournamentSkeleton v-if="isInitialLoading" />
   <div v-else class="p-3">
     <Accordion :value="['panel', 'info', 'bracket', 'leaderboard']" multiple unstyled>
-      <AccordionPanel value="panel" class="tournament-wrapper" v-if="authStore.isAdmin">
+      <AccordionPanel value="panel" class="tournament-wrapper" v-if="authStore.can('tournaments.manage')">
         <AccordionHeader class="tournament-header">
           <div class="section-title">Painel Administrativo</div>
         </AccordionHeader>
@@ -16,20 +16,20 @@
             <div class="info-card col-12 md:col-6">
               <div class="info-card-bg">BAR</div>
               <div class="info-label">📊 Progresso</div>
-              <ProgressBar :value="registrationProgress" :showValue="false" style="height: 8px; margin-top: 6px;" />
+              <ProgressBar aria-label="Progresso das inscrições" :value="registrationProgress" :showValue="false" style="height: 8px; margin-top: 6px;" />
               <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">
                 {{ validation.current }}/{{ validation.required }} ops
               </div>
             </div>
 
-            <div v-if="authStore.isManager" class="info-card col-12">
+            <div v-if="authStore.can('tournaments.manage')" class="info-card col-12">
               <div class="flex align-items-center justify-content-between flex-wrap gap-2">
                 <small :class="['font-bold', canGenerate ? 'text-green-500' : 'text-red-500']">{{ validationMessage
                 }}</small>
                 <Button v-if="tournament.status === 'open'" label="Gerar Times e Chaveamento" icon="pi pi-sitemap"
-                  severity="success" size="small" :disabled="!canGenerate" @click="handleStartTournament" />
+                  severity="success" :disabled="!canGenerate" @click="handleStartTournament" />
                 <Button v-if="tournament.status === 'ongoing'" label="Encerrar Torneio" icon="ri-flag-2-line"
-                  severity="warn" size="small" @click="handleEndTournament" :disabled="!hasChampion" />
+                  severity="warn" @click="handleEndTournament" :disabled="!hasChampion" />
               </div>
             </div>
           </div>
@@ -215,12 +215,10 @@ const handleStartTournament = async () => {
     const allTeams = await TournamentService.drawTeams(tournamentId, operators.value, tournament.value.mode);
     await TournamentService.generateBracket(tournamentId, allTeams);
 
-    const fullTournament = await TournamentService.update(tournamentId, { status: 'ongoing' });
+    await TournamentService.update(tournamentId, { status: 'ongoing' });
 
-    tournament.value = fullTournament;
-    teams.value = fullTournament.teams || [];
-    registrations.value = fullTournament.registrations?.filter(r => r.status === 'confirmed') || [];
-    bracketMatches.value = fullTournament.matches || [];
+    // o retorno do update não traz as relações populadas (times com operadores): recarrega o torneio completo
+    await loadServices();
 
     toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Torneio iniciado!', life: 3000 });
   } catch (e) {

@@ -28,3 +28,11 @@ appwrite
 .playwright-mcp
 .netlify
 .agents
+# testes
+e2e/.auth
+playwright-report
+test-results
+
+e2e/.shots
+
+.general-deploy-*

@@ -1,4 +1,6 @@
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { callGeneral } from "@/services/general";
+import { createOwned } from "@/services/owned";
+import { DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
 import type { ICarpool } from "./carpool";
@@ -17,23 +19,17 @@ export interface ICarpoolRequest<
 
 export const CarpoolRequestService = {
   async create(carpool: string, requester: string): Promise<ICarpoolRequest> {
-    return await tables.createRow<ICarpoolRequest>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_CARPOOL_REQUESTS,
-      rowId: ID.unique(),
-      data: {
+    return await createOwned<ICarpoolRequest>(TABLE_CARPOOL_REQUESTS, ID.unique(), {
         carpool,
         requester,
         status: 'pending'
-      },
-      permissions
-    });
+      });
   },
   async listByCarpools(carpoolIds: string[]): Promise<ICarpoolRequest<IOperator, ICarpool<IVehicle>>[]> {
-    const response = await tables.listRows<ICarpoolRequest<IOperator, ICarpool<IVehicle>>>({
+    const response = await listAllRows<ICarpoolRequest<IOperator, ICarpool<IVehicle>>>({
       databaseId: DATABASE_ID,
       tableId: TABLE_CARPOOL_REQUESTS,
-      queries: [
+      queries: [Query.limit(1000), 
         Query.equal("carpool", carpoolIds),
         Query.select(["*", "requester.*", "carpool.*", "carpool.vehicle.*"])
       ],
@@ -41,13 +37,8 @@ export const CarpoolRequestService = {
 
     return response.rows;
   },
+  /** O motorista aceita ou recusa no servidor (o pedido é de quem pediu, então o motorista não tem permissão na linha). */
   async updateStatus(rowId: string, status: 'accepted' | 'rejected'): Promise<ICarpoolRequest<IOperator, ICarpool<IVehicle>>> {
-    return await tables.updateRow<ICarpoolRequest<IOperator, ICarpool<IVehicle>>>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_CARPOOL_REQUESTS,
-      rowId,
-      data: { status },
-      permissions
-    });
+    return (await callGeneral<{ request: ICarpoolRequest<IOperator, ICarpool<IVehicle>> }>("carpool.respond", { requestId: rowId, status })).request;
   }
 };

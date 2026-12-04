@@ -11,10 +11,10 @@
       <AppTable title="Pagamento(s)" resourceName="transações" :value="paymentsFiltered" :fields="fields"
         :loading="loadingData">
         <template v-if="accessAdmin" #header-actions>
-          <Button label="Novo" icon="pi pi-plus" size="small" @click="newTransaction" />
+          <Button label="Novo" icon="pi pi-plus" @click="newTransaction" />
         </template>
         <template #header-filter>
-          <Select v-model="selectedMonth" :options="months" optionLabel="label" optionValue="value" />
+          <Select v-model="selectedMonth" :options="months" optionLabel="label" optionValue="value" aria-label="Filtrar por mês" />
         </template>
         <template #extra-columns-end>
           <Column header="Atraso">
@@ -29,29 +29,26 @@
             <template #body="{ data }">
               <Skeleton v-if="loadingData" width="100%" height="1rem" />
               <template v-else>
-                <Image :src="data.receipt_url" :alt="data.title" width="50" height="50" v-if="data.receipt_url"
-                  class="overflow-hidden border-circle border-1 border-100" preview image-style="object-fit: cover;" />
+                <Image :src="data.receipt_url" alt="Comprovante de pagamento" width="50" height="50" v-if="data.receipt_url"
+                  class="overflow-hidden border-circle border-1 border-surface-100" preview image-style="object-fit: cover;" />
               </template>
             </template>
           </Column>
         </template>
         <template #actions="{ data }">
-          <Button v-if="accessAdmin" icon="pi pi-check" rounded @click="confirmPayment(data)"
+          <Button aria-label="Confirmar Pagamento" v-if="accessAdmin" icon="pi pi-check" rounded @click="confirmPayment(data)"
             :disabled="data.status !== 'pending'" severity="success" v-tooltip.top="'Confirmar Pagamento'" />
-          <Button v-if="operator.$id === data.operator.$id" icon="pi pi-dollar" rounded @click="makePayment(data)"
+          <Button aria-label="Efetuar Pagamento" v-if="operator.$id === data.operator.$id" icon="pi pi-dollar" rounded @click="makePayment(data)"
             :disabled="!['created', 'overdue'].includes(data.status)" v-tooltip.top="'Efetuar Pagamento'" />
-          <!-- <Button v-if="operator.$id === data.operator.$id" icon="pi pi-dollar" rounded @click="handlePayment(data)"
-          :disabled="!['created', 'overdue'].includes(data.status)" v-tooltip.top="'Efetuar Pagamento'"
-          severity="success" /> -->
-          <Button v-if="accessAdmin" icon="pi pi-trash" rounded @click="deletePayment(data)"
+          <Button aria-label="Excluir Pagamento" v-if="accessAdmin" icon="pi pi-trash" rounded @click="deletePayment(data)"
             :disabled="data.status === 'paid'" severity="danger" v-tooltip.top="'Excluir Pagamento'" />
         </template>
 
         <template v-if="accessAdmin" #extra-button-page-end>
           <InputGroup>
-            <Select :options="months" v-model="selectedMonth" optionValue="value" optionLabel="label" />
+            <Select :options="months" v-model="selectedMonth" optionValue="value" optionLabel="label" aria-label="Mês da exportação" />
             <InputGroupAddon>
-              <Button severity="success" icon="ri-file-excel-line" v-tooltip.top="'Exportar'" @click="exportPayments" />
+              <Button aria-label="Exportar" severity="success" icon="ri-file-excel-line" v-tooltip.top="'Exportar'" @click="exportPayments" />
             </InputGroupAddon>
           </InputGroup>
         </template>
@@ -89,7 +86,7 @@ import { GoalService, type IGoal } from "@/services/goal";
 import { formatCurrency } from "@brazilian-utils/brazilian-utils";
 import { useAuthStore } from "@/stores/auth";
 
-const { operator, isAdmin } = useOperator();
+const { operator, authStore } = useOperator();
 const { hasExcessivePendingPayments } = useAuthStore();
 
 const toast = useToast();
@@ -110,7 +107,7 @@ const transactionDialog = ref(false);
 const selectedPayment = ref<IPayment>({} as IPayment);
 
 const accessAdmin = computed(() => {
-  return isAdmin && route.path.includes('management');
+  return authStore.can('finance.manage') && route.path.includes('management');
 })
 
 const selectedMonth = ref('ALL');

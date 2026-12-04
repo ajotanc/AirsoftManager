@@ -1,4 +1,5 @@
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
+import { createOwned, upsertOwned } from "@/services/owned";
 import { ID, Query, type Models } from "appwrite";
 import type { IVehicle } from "./vehicle";
 
@@ -18,10 +19,10 @@ export type ICarpoolDetail = ICarpool<IVehicle<string>>;
 export const CarpoolService = {
   async listByEvent(eventId: string): Promise<ICarpool<IVehicle>[]> {
     try {
-      const response = await tables.listRows<ICarpool<IVehicle>>({
+      const response = await listAllRows<ICarpool<IVehicle>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_CARPOOLS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("vehicle", eventId),
           Query.select(["*", "driver.*", "vehicle.*"]), // Hidrata motorista e veículo
         ],
@@ -34,10 +35,10 @@ export const CarpoolService = {
   },
   async listByVehicles(vehicleId: string[]): Promise<ICarpool<IVehicle>[]> {
     try {
-      const response = await tables.listRows<ICarpool<IVehicle>>({
+      const response = await listAllRows<ICarpool<IVehicle>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_CARPOOLS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("vehicle", vehicleId)
         ],
       });
@@ -48,13 +49,7 @@ export const CarpoolService = {
     }
   },
   async create(data: Partial<ICarpool>): Promise<ICarpool> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_CARPOOLS,
-      rowId: ID.unique(),
-      data: data as ICarpool,
-      permissions
-    });
+    return await createOwned(TABLE_CARPOOLS, ID.unique(), data as ICarpool);
   },
   async upsert(
     rowId: string | undefined,
@@ -63,13 +58,7 @@ export const CarpoolService = {
     try {
       const id = rowId || ID.unique();
 
-      return await tables.upsertRow<ICarpool>({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_CARPOOLS,
-        rowId: id,
-        data,
-        permissions
-      });
+      return await upsertOwned<ICarpool>(TABLE_CARPOOLS, id, data);
     } catch (error) {
       console.error("Erro no upsert:", error);
       throw error;
@@ -88,7 +77,6 @@ export const CarpoolService = {
       tableId: TABLE_CARPOOLS,
       rowId: requestId,
       data: { available_seats },
-      permissions
     });
   }
 };

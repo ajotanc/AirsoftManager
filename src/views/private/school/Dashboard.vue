@@ -12,7 +12,7 @@
     <div v-else class="flex flex-column gap-4">
       <div class="flex flex-column md:flex-row md:align-items-center justify-content-between gap-3">
         <div class="flex flex-column">
-          <h1 class="text-2xl font-bold m-0 text-500">Escola {{ NAME }} - {{ semesterInfo.label }}</h1>
+          <h1 class="text-2xl font-bold m-0 text-900">Escola {{ NAME }} - {{ semesterInfo.label }}</h1>
           <p class="text-500 m-0 mt-1">{{ semesterDescription }}</p>
         </div>
         <div class="flex align-items-center gap-3">
@@ -26,7 +26,9 @@
 
       <div class="grid">
         <div v-for="module in modules" :key="module.category" class="col-12 md:col-6 lg:col-4">
-          <Card class="h-full shadow-3 border-round-xl flex flex-column">
+          <!-- a descrição cresce (flex 1): todos os cards ficam do mesmo tamanho e os botões alinhados na base -->
+          <Card class="h-full shadow-3 border-round-xl flex flex-column"
+            :pt="{ body: { class: 'flex-1' }, caption: { class: 'flex-1' }, subtitle: { class: 'flex-1' } }">
 
             <template #title>
               <div class="flex justify-content-between align-items-center">
@@ -73,7 +75,7 @@
                     </span>
                   </div>
 
-                  <ProgressBar :value="module.progress" :showValue="false" :max="10" style="height: 0.5rem" :pt="{
+                  <ProgressBar aria-label="Progresso do módulo" :value="module.progress" :showValue="false" style="height: 0.5rem" :pt="{
                     value: {
                       style: {
                         backgroundColor: module.progress >= 70 ? 'var(--p-green-500)' : 'var(--p-red-500)'
@@ -90,12 +92,12 @@
                 <Button v-if="module.canTakeTest"
                   :label="readiness.force ? 'Recuperação Bloqueada' : module.buttonLabel"
                   :icon="readiness.force ? 'ri-lock-line' : 'ri-edit-2-line'" class="flex-grow-1"
-                  :severity="readiness.color" :disabled="readiness.force" @click="openTest(module.category)" />
+                  :severity="readiness.color === 'secondary' ? undefined : readiness.color" :disabled="readiness.force" @click="openTest(module.category)" />
 
                 <Button v-else label="Prova" icon="ri-medal-line" severity="success" class="flex-grow-1"
                   @click="openTest(module.category, module.id)" />
 
-                <Button icon="ri-book-read-line" severity="secondary" outlined v-tooltip.top="'Ler Manual'"
+                <Button aria-label="Ler Manual" icon="ri-book-read-line" severity="secondary" outlined class="btn-field" v-tooltip.top="'Ler Manual'"
                   :disabled="!module.url" @click="openManual(module.url!)" />
               </div>
             </template>
@@ -117,7 +119,7 @@
           <template #content>
             <div class="flex flex-column gap-4">
               <div v-for="(group, semesterLabel) in groupedHistory" :key="semesterLabel" class="flex flex-column gap-3">
-                <div class="flex align-items-center gap-2 pb-2 border-bottom-1 border-200">
+                <div class="flex align-items-center gap-2 pb-2 border-bottom-1 border-surface-200">
                   <i class="ri-calendar-event-line text-lg text-primary"></i>
                   <span class="font-bold text-lg text-700">Semestre {{ semesterLabel }}</span>
                   <Tag :value="`${group.length} Prova(s)`" severity="secondary" rounded class="text-xs" />
@@ -126,7 +128,7 @@
                 <div class="grid">
                   <div v-for="item in group" :key="item.$id" class="col-12 md:col-6 lg:col-4">
                     <div @click="openTest(item.category, item.$id)"
-                      class="flex justify-content-between align-items-center p-3 border-round border-1 border-200 surface-card hover:border-primary cursor-pointer transition-all transition-duration-300 shadow-1">
+                      class="flex justify-content-between align-items-center p-3 border-round border-1 border-surface-200 surface-card hover:border-primary cursor-pointer transition-all transition-duration-300 shadow-1">
                       <div class="flex flex-column gap-1">
                         <div class="flex align-items-center gap-2">
                           <span class="font-bold text-800">{{ getModuleLabel(item.category) }}</span>
@@ -197,12 +199,12 @@ onMounted(async () => {
     const info = SchoolService.getSemesterInfo();
     semesterInfo.value = info;
 
-    const { latest, all } = await SchoolService.getAnswers(operator.value.$id, SCHOOL_CATEGORIES);
-    userAnswers.value = latest;
+    const { all } = await SchoolService.getAnswers(operator.value.$id, SCHOOL_CATEGORIES);
+    userAnswers.value = SchoolService.filterSemester(all);
     history.value = all;
 
-    const missingCount = SCHOOL_CATEGORIES.length - userAnswers.value.length;
-    const hasCompletedAll = missingCount === 0;
+    // em dia = aprovado (70%) em todas as categorias; fazer a prova e reprovar não conta
+    const hasCompletedAll = SchoolService.getMissingCertificationsFromAnswers(userAnswers.value).length === 0;
 
     readiness.value = SchoolService.getIReadinessLevel(info.daysRemaining, hasCompletedAll, info.isRecoveryPeriod);
   } catch (error) {
@@ -236,10 +238,9 @@ const approvedModules = computed(() => {
 const manuals = computed(() => findNavItemByKey("manuals"));
 
 const modules = computed(() => {
-  const PASSING_SCORE = 70;
-
   return manuals.value.map(({ category, label, icon, url, description }) => {
-    const answer = userAnswers.value.find(a => a.category === category);
+    const summary = SchoolService.summarizeCategory(userAnswers.value, category as SchoolCategory);
+    const answer = summary.best;
 
     const progressInfo = {
       progress: 0,
@@ -247,8 +248,7 @@ const modules = computed(() => {
       statusSeverity: "warning",
       canTakeTest: true,
       buttonLabel: "Iniciar Prova",
-      hasTakenTest: false,
-      attemptNumber: 0,
+      attemptNumber: summary.attempts,
       questionsCount: 0,
       score: 0,
       correct: 0
@@ -256,21 +256,20 @@ const modules = computed(() => {
 
     if (answer) {
       const percentage = answer.percentage || 0;
-      progressInfo.hasTakenTest = true;
-      progressInfo.attemptNumber = answer.attempt_number || 1;
       progressInfo.progress = percentage;
-      progressInfo.questionsCount = answer.questions?.length || 0;
+      progressInfo.questionsCount = answer.answers?.length || answer.questions?.length || 0;
       progressInfo.score = answer.score || 0;
       progressInfo.correct = answer.correct ?? Math.round((percentage / 100) * (answer.questions?.length || 10));
 
-      if (percentage >= PASSING_SCORE) {
+      if (summary.approved) {
         progressInfo.statusLabel = "Aprovado";
         progressInfo.statusSeverity = "success";
         progressInfo.canTakeTest = false;
       } else {
         progressInfo.statusLabel = "Reprovado";
         progressInfo.statusSeverity = "danger";
-        progressInfo.canTakeTest = true;
+        // duas chances por semestre; esgotadas, só a recuperação regulariza
+        progressInfo.canTakeTest = summary.canRetry;
         progressInfo.buttonLabel = "Refazer Prova";
       }
     } else if (readiness.value.force) {

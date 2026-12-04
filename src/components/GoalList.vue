@@ -46,7 +46,7 @@
                     <span class="text-right font-bold text-blue-500">Meta: {{ formatCurrency(data.target_amount)
                       }}</span>
                   </div>
-                  <ProgressBar :value="calculatePercent(data)" :showValue="false" style="height: 0.5rem;"
+                  <ProgressBar aria-label="Progresso da meta" :value="calculatePercent(data)" :showValue="false" style="height: 0.5rem;"
                     :pt="{ value: { style: { backgroundColor: 'var(--p-yellow-800)' } } }" />
                 </div>
 
@@ -60,7 +60,7 @@
             <template #footer>
               <Button
                 :label="data.isExpired && !data.isCompleted ? 'Prazo Encerrado' : (data.isCompleted ? 'Meta Batida' : 'Contribuir')"
-                :icon="data.isExpired && !data.isCompleted ? 'pi pi-calendar-times' : 'ri-hand-heart-line'" size="small"
+                :icon="data.isExpired && !data.isCompleted ? 'pi pi-calendar-times' : 'ri-hand-heart-line'"
                 class="w-full" :severity="data.isExpired ? 'secondary' : 'warn'" :disabled="!data.canContribute"
                 @click="makeContribute(data)" />
             </template>

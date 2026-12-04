@@ -1,5 +1,6 @@
 import { ID, Query, type Models } from "appwrite";
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { callGeneral } from "@/services/general";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 
 export const TABLE_SCHEDULES = "schedules";
@@ -33,10 +34,10 @@ export const ScheduleService = {
     const startOfMonth = dayjs().startOf('month').toISOString();
     // const endOfMonth = dayjs().endOf('month').toISOString();
 
-    const response = await tables.listRows<ISchedule<IOperator>>({
+    const response = await listAllRows<ISchedule<IOperator>>({
       databaseId: DATABASE_ID,
       tableId: TABLE_SCHEDULES,
-      queries: [
+      queries: [Query.limit(1000), 
         // Query.between("date", startOfMonth, endOfMonth),
         Query.greaterThanEqual("date", startOfMonth),
         Query.orderAsc("date"),
@@ -51,10 +52,10 @@ export const ScheduleService = {
     return response.rows;
   },
   async listNext(): Promise<ISchedule<IOperator>[]> {
-    const response = await tables.listRows<ISchedule<IOperator>>({
+    const response = await listAllRows<ISchedule<IOperator>>({
       databaseId: DATABASE_ID,
       tableId: TABLE_SCHEDULES,
-      queries: [
+      queries: [Query.limit(1000), 
         Query.orderAsc("date"),
         Query.select(["*", "leader.*", "operators.*"]),
         Query.greaterThanEqual("date", new Date().toISOString()),
@@ -70,17 +71,11 @@ export const ScheduleService = {
       tableId: TABLE_SCHEDULES,
       rowId: ID.unique(),
       data,
-      permissions
     });
   },
+  /** O líder altera descrição, data e operadores; admin/administrativo alteram tudo. Quem confere é o servidor. */
   async update(rowId: string, data: Partial<ISchedule>): Promise<ISchedule> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SCHEDULES,
-      rowId,
-      data,
-      permissions
-    });
+    return (await callGeneral<{ schedule: ISchedule }>("schedule.update", { scheduleId: rowId, data })).schedule;
   },
   async upsert(
     rowId: string | undefined,
@@ -106,16 +101,8 @@ export const ScheduleService = {
       rowId,
     });
   },
+  /** O líder (ou admin/administrativo) registra o relatório no servidor: só a partir do dia marcado e uma vez só. */
   async finalize(rowId: string, data: Partial<ISchedule>): Promise<ISchedule> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SCHEDULES,
-      rowId,
-      data: {
-        ...data,
-        status: 'completed'
-      },
-      permissions
-    });
+    return (await callGeneral<{ schedule: ISchedule }>("schedule.finalize", { scheduleId: rowId, data: { report: data.report, attended: data.attended } })).schedule;
   }
 };

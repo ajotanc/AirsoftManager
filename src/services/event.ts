@@ -1,18 +1,18 @@
+import { callGeneral } from "@/services/general";
+import { createOwned } from "@/services/owned";
 import { ID, Query, type Models } from "appwrite";
 import dayjs from "dayjs";
 import {
   tables,
-  permissions,
   DATABASE_ID,
   BUCKET_ID,
+  listAllRows,
 } from "@/services/appwrite";
-import { OperatorService, type IOperator } from "@/services/operator";
-import { XP_VALUES } from "@/constants/airsoft";
+import type { IOperator } from "@/services/operator";
 
 import { type IGuest } from "./guest";
 import type { ICarpool } from "./carpool";
 import { deleteFile, uploadFile } from "@/functions/utils";
-import { BadgeService } from "./badge";
 import type { IFeedback } from "./feedback";
 
 export const TABLE_EVENTS = "events";
@@ -91,7 +91,7 @@ export const EventService = {
     try {
       const reference = dayjs().format("YYYY");
 
-      const response = await tables.listRows<IEvent>({
+      const response = await listAllRows<IEvent>({
         databaseId: DATABASE_ID,
         tableId: TABLE_EVENTS,
         queries: [
@@ -121,7 +121,7 @@ export const EventService = {
       const currentMonth = dayjs().format("MM/YYYY");
       const nextMonth = dayjs().add(1, "month").format("MM/YYYY");
 
-      const response = await tables.listRows<IEvent>({
+      const response = await listAllRows<IEvent>({
         databaseId: DATABASE_ID,
         tableId: TABLE_EVENTS,
         queries: [
@@ -153,7 +153,6 @@ export const EventService = {
       tableId: TABLE_EVENTS,
       rowId,
       data,
-      permissions,
     });
   },
   async update(rowId: string, data: Partial<IEvent>): Promise<IEvent> {
@@ -162,7 +161,6 @@ export const EventService = {
       tableId: TABLE_EVENTS,
       rowId,
       data,
-      permissions,
     });
   },
   async upsert(
@@ -222,72 +220,23 @@ export const EventService = {
       return [];
     }
   },
+  /** Check-in do operador no evento: o servidor confirma, dá o XP do tipo do evento (uma vez só) e atualiza as insígnias. */
   async confirmAttendance(
     rowId: string,
     operatorId: string,
-  ): Promise<IOperator> {
-    try {
-      const event = await tables.getRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_EVENTS,
-        rowId: rowId,
-      });
-
-      const xpMap: Record<string | number, number> = {
-        "1": XP_VALUES.GAME,
-        "2": XP_VALUES.MAINTENANCE,
-        "3": XP_VALUES.PRESENCE,
-        "4": XP_VALUES.COURSE,
-      };
-
-      const xpGain = event.types.reduce((acc: number, t: string | number) => {
-        return acc + (xpMap[t] || 0);
-      }, 0) || XP_VALUES.GAME;
-
-      const operator = await OperatorService.row(operatorId);
-
-      const participation = await tables.listRows({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_PARTICIPATIONS,
-        queries: [
-          Query.equal("event", rowId),
-          Query.equal("operator", operatorId),
-        ],
-      });
-
-      if (participation.total > 0 && participation.rows?.[0]) {
-        await tables.updateRow({
-          databaseId: DATABASE_ID,
-          tableId: TABLE_PARTICIPATIONS,
-          rowId: participation.rows[0].$id,
-          data: { checked_in: true },
-          permissions,
-        });
-      }
-
-      const opWithXp = await BadgeService.addActivityXp(operator, xpGain);
-      return await BadgeService.syncOperatorBadges(opWithXp);
-    } catch (error) {
-      console.error("Erro no check-in:", error);
-      throw error;
-    }
+  ): Promise<{ xp: number; alreadyCheckedIn: boolean }> {
+    return await callGeneral<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin", { eventId: rowId, operatorId });
   },
   async createParticipation(
     rowId: string,
     operatorId: string,
   ): Promise<IParticipation> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_PARTICIPATIONS,
-      rowId: ID.unique(),
-      data: {
+    return await createOwned(TABLE_PARTICIPATIONS, ID.unique(), {
         event: rowId,
         operator: operatorId,
         status: true,
         checked_in: false,
-      },
-      permissions,
-    });
+      });
   },
   async deleteParticipation(participationId: string): Promise<{}> {
     return await tables.deleteRow({
@@ -300,45 +249,15 @@ export const EventService = {
     eventId: string,
     guestId: string,
   ): Promise<IGuestParticipation> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_GUEST_PARTICIPATIONS,
-      rowId: ID.unique(),
-      data: {
+    return await createOwned(TABLE_GUEST_PARTICIPATIONS, ID.unique(), {
         event: eventId,
         guest: guestId,
         checked_in: false,
-      },
-      permissions,
-    });
+      });
   },
-  async confirmVisitorAttendance(
-    participationId: string,
-  ): Promise<IGuestParticipation> {
-    try {
-      const updatedParticipation =
-        await tables.updateRow<IGuestParticipation>({
-          databaseId: DATABASE_ID,
-          tableId: TABLE_GUEST_PARTICIPATIONS,
-          rowId: participationId,
-          data: { checked_in: true },
-          permissions,
-        });
-
-      if (updatedParticipation.guest) {
-        const guest = updatedParticipation.guest as IGuest<IOperator>;
-        const hostOperator = await OperatorService.row(guest.operator.$id);
-
-        if (hostOperator) {
-          await BadgeService.addActivityXp(hostOperator, 25);
-        }
-      }
-
-      return updatedParticipation;
-    } catch (error) {
-      console.error("Erro no check-in do visitante:", error);
-      throw error;
-    }
+  /** Check-in do convidado: o servidor confirma e dá o XP de anfitrião a quem o convidou (uma vez só). */
+  async confirmVisitorAttendance(participationId: string): Promise<{ xp: number; alreadyCheckedIn: boolean }> {
+    return await callGeneral<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin_guest", { participationId });
   },
   async deleteVisitorParticipation(participationId: string): Promise<{}> {
     return await tables.deleteRow({
@@ -350,10 +269,10 @@ export const EventService = {
   async listVisitorParticipations(
     eventId: string,
   ): Promise<IGuestParticipation[]> {
-    const response = await tables.listRows<IGuestParticipation>({
+    const response = await listAllRows<IGuestParticipation>({
       databaseId: DATABASE_ID,
       tableId: TABLE_GUEST_PARTICIPATIONS,
-      queries: [
+      queries: [Query.limit(1000), 
         Query.equal("event", eventId),
         Query.select(["*", "guest.*", "guest.operator.*"]),
       ],
@@ -366,7 +285,6 @@ export const EventService = {
       tableId: TABLE_EVENTS,
       rowId,
       data: { is_finished: true },
-      permissions,
     });
   },
 };

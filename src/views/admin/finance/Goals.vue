@@ -2,7 +2,7 @@
   <div class="card">
     <AppTable title="Meta(s)" :value="goals" :fields="fields" :loading="loading">
       <template #header-actions>
-        <Button label="Nova" icon="pi pi-plus" size="small" @click="newGoal" />
+        <Button label="Nova" icon="pi pi-plus" @click="newGoal" />
       </template>
       <template #extra-columns-end>
         <Column header="Imagem">
@@ -16,64 +16,13 @@
         </Column>
       </template>
       <template #actions="{ data }">
-        <Button icon="pi pi-pencil" text rounded severity="secondary" @click="editGoal(data)" />
-        <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" /> </template>
+        <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editGoal(data)" />
+        <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" /> </template>
     </AppTable>
 
-    <Dialog v-model:visible="goalDialog" header="Meta" modal :style="{ width: '90vw', maxWidth: '667px' }">
-      <Form :resolver="resolver" :initialValues="selectedGoal" @submit="saveGoal" class="grid"
-        :key="selectedGoal.$id || 'new'">
-        <template v-for="{ name, label, component, col, hidden, props } in fields" :key="name">
-          <div :class="`col-12 md:col-${col}`" v-if="!hidden">
-            <FormField v-if="component.name === 'ColorPicker'" :name="name" v-slot="$field" class="flex gap-1">
-              <div class="flex flex-column align-items-center gap-2">
-                <label class="font-bold" :for="name">{{ label }}</label>
-                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
-              </div>
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-            <FormField v-else-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field" class="flex gap-1">
-              <div class="flex align-items-center gap-2">
-                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
-                <label class="font-bold" :for="name">{{ label }}</label>
-              </div>
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-            <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
-              <FloatLabel variant="in">
-                <component :is="component" :id="name" v-bind="props" v-model="$field.value" class="w-full"
-                  :class="{ 'p-invalid': $field.invalid }" fluid />
-                <label :for="name">{{ label }}</label>
-              </FloatLabel>
-
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-          </div>
-        </template>
-
-        <div class="col-12">
-          <FileUpload accept="image/*" :maxFileSize="MAX_FILE_SIZE" fluid chooseLabel="Imagem" @select="onSelectFile"
-            @remove="onRemoveFile" @clear="onClearFiles" :upload-button-props="{ style: { display: 'none' } }">
-            <template #empty>
-              <span>Nenhum comprovante selecionado.</span>
-            </template>
-          </FileUpload>
-        </div>
-
-        <div class="col-12 pb-0">
-          <div class="flex justify-content-end gap-2">
-            <Button label="Cancelar" outlined @click="goalDialog = false" />
-            <Button type="submit" label="Salvar" :disabled="!selectedGoal.file && !selectedGoal.image_url" />
-          </div>
-        </div>
-      </Form>
-    </Dialog>
+    <AppFormDialog v-model:visible="goalDialog" :header="selectedGoal.$id ? 'Editar Meta' : 'Nova Meta'" :fields="fields"
+      :initialValues="selectedGoal" :resolver="resolver" requiredFile :currentFileUrl="selectedGoal.image_url"
+      :loading="saving" @submit="saveGoal" />
   </div>
 </template>
 
@@ -82,20 +31,19 @@ import { ref, onMounted, computed } from "vue";
 import { useToast } from "primevue/usetoast";
 import Column from "primevue/column";
 import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import FloatLabel from "primevue/floatlabel";
 import InputText from "primevue/inputtext";
-import Message from "primevue/message";
-import { Form } from '@primevue/forms';
 import { z } from 'zod';
 import { zodResolver } from "@primevue/forms/resolvers/zod";
-import { DatePicker, InputNumber, Textarea, useConfirm, type FileUploadSelectEvent } from "primevue";
+import { DatePicker, FileUpload, InputNumber, Textarea, useConfirm } from "primevue";
 import { GoalService, type IGoal } from "@/services/goal";
 import { dateToISOString, type IFields } from "@/functions/utils";
 import AppTable from "@/components/AppTable.vue";
+import AppFormDialog from "@/components/AppFormDialog.vue";
 import dayjs from "dayjs";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
+const saving = ref(false);
 
 onMounted(() => {
   loadServices();
@@ -147,6 +95,10 @@ const fields = computed<IFields[]>(() => [
       readonly: true,
     }
   },
+  {
+    name: "file", label: "Imagem", component: FileUpload, col: "12", hiddenTable: true, emptyMessage: "Nenhuma imagem selecionada.",
+    props: { chooseLabel: "Imagem", accept: "image/*", maxFileSize: MAX_FILE_SIZE, "upload-button-props": { style: { display: "none" } } },
+  },
 ]);
 
 const goalSchema = z.object({
@@ -158,24 +110,9 @@ const goalSchema = z.object({
 
 const resolver = ref(zodResolver(goalSchema));
 
-const onSelectFile = async (event: FileUploadSelectEvent) => {
-  const file = Array.isArray(event.files) ? event.files[0] : event.files;
-  selectedGoal.value.file = file;
-};
-
-const onRemoveFile = () => {
-  selectedGoal.value.file = null;
-};
-
-const onClearFiles = () => {
-  selectedGoal.value.file = null;
-};
-
-const saveGoal = async ({ valid, values }: { valid: boolean; values: Partial<IGoal> }) => {
-  if (!valid) return false;
-
+const saveGoal = async (values: Partial<IGoal>, file?: File) => {
+  saving.value = true;
   try {
-    const file = selectedGoal.value.file as File;
     const payload = {
       ...values,
       image_url: selectedGoal.value.image_url,
@@ -200,6 +137,7 @@ const saveGoal = async ({ valid, values }: { valid: boolean; values: Partial<IGo
     console.error("Erro ao salvar:", error);
     toast.add({ severity: "error", summary: "Erro", detail: "Falha ao registrar a meta.", life: 3000 });
   } finally {
+    saving.value = false;
     hideDialog();
   }
 };

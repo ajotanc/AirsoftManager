@@ -4,9 +4,9 @@
     :style="{ width: '90vw', maxWidth: '375px' }">
     <div class="grid">
       <div v-if="payment?.category === 'goal'" class="col-12">
-        <FloatLabel>
-          <InputNumber v-model="localAmount" mode="currency" currency="BRL" locale="pt-BR" :min="1" fluid />
-          <label>Quanto deseja contribuir?</label>
+        <FloatLabel variant="in">
+          <InputNumber v-model="localAmount" mode="currency" currency="BRL" locale="pt-BR" :min="1" fluid input-id="amount" />
+          <label for="amount">Quanto deseja contribuir?</label>
         </FloatLabel>
       </div>
 
@@ -25,7 +25,7 @@
             <label for="pix-copy">Código PIX Copia e Cola</label>
           </IftaLabel>
           <InputGroupAddon>
-            <Button icon="pi pi-copy" @click="copyPix" class="h-full" :disabled="loading" />
+            <Button aria-label="Copiar chave Pix" icon="pi pi-copy" @click="copyPix" class="h-full" :disabled="loading" />
           </InputGroupAddon>
         </InputGroup>
       </div>
@@ -47,7 +47,7 @@
                 <span class="font-medium text-sm text-truncate">{{ file.name }}</span>
                 <span class="text-xs text-400">{{ formatFileSize(file.size) }}</span>
               </div>
-              <Button icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="flex-shrink-0" />
+              <Button aria-label="Remover arquivo" icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="flex-shrink-0" />
             </div>
           </template>
           <template #empty>

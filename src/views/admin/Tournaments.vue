@@ -3,17 +3,17 @@
     <AppTable title="Torneio(s)" :value="tournaments" :fields="tournamentFields" :loading="loading"
       icon="ri-trophy-line">
       <template #header-actions>
-        <Button label="Novo" icon="pi pi-plus" size="small" @click="newTournament" />
+        <Button label="Novo" icon="pi pi-plus" @click="newTournament" />
       </template>
 
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
         <div v-else class="flex gap-2 justify-content-center">
-          <Button icon="pi pi-eye" text rounded severity="info" v-tooltip.top="'Acessar Torneio'"
+          <Button aria-label="Acessar Torneio" icon="pi pi-eye" text rounded severity="info" v-tooltip.top="'Acessar Torneio'"
             @click="viewTournament(data)" />
-          <Button icon="pi pi-pencil" text rounded severity="secondary" v-tooltip.top="'Editar'"
+          <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" v-tooltip.top="'Editar'"
             @click="editTournament(data)" />
-          <Button icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
+          <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
             @click="confirmDelete(data)" />
         </div>
       </template>
@@ -30,6 +30,7 @@ import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
+import AutoComplete from "primevue/autocomplete";
 import Textarea from "primevue/textarea";
 import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
@@ -141,7 +142,8 @@ const tournamentFields = computed<IFields[]>(() => [
       disabled: !selectedTournament.value.is_paid
     }
   },
-  { name: "awards", label: "Prêmios (separados por vírgula)", component: InputText, col: "12", hiddenTable: true, props: { placeholder: "1º Lugar: Troféu, 2º Lugar: Medalha..." } }
+  // chips: digitar e dar Enter (ou vírgula) adiciona o prêmio; o valor já é a lista da coluna
+  { name: "awards", label: "Prêmios (Enter ou vírgula adiciona)", component: AutoComplete, col: "12", hiddenTable: true, props: { multiple: true, typeahead: false, separator: ",", fluid: true } }
 ]);
 
 const tournamentSchema = z.object({
@@ -154,7 +156,7 @@ const tournamentSchema = z.object({
   status: z.string().default('open'),
   is_paid: z.boolean().default(false),
   price: z.number().nullish().optional(),
-  awards: z.string().nullish().optional().transform((awards) => awards && awards.split(",").map((award) => award.trim())),
+  awards: z.array(z.string()).nullish().transform((awards) => (awards ?? []).map((award) => award.trim()).filter(Boolean)), // a coluna é uma lista: vazio vira []
 }).refine((data) => {
   if (data.is_paid && (!data.price || data.price <= 0)) {
     return false;
@@ -247,6 +249,7 @@ const editTournament = (tournament: ITournament) => {
   selectedTournament.value = {
     ...tournament,
     date: dayjs(tournament.date).format("DD/MM/YYYY"),
+    awards: tournament.awards ?? [],
   };
 
   tournamentDialog.value = true;

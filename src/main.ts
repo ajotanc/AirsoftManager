@@ -60,6 +60,14 @@ app.use(ToastService);
 app.use(ConfirmationService);
 
 app.use(PrimeVue, {
+  // Acessibilidade: avatar é decorativo (o nome vem ao lado); itens ocultos do carrossel não recebem foco;
+  // nome acessível dos seletores de mês/ano do calendário vira o texto visível.
+  pt: {
+    avatar: { image: { alt: "" } },
+    carousel: { item: ({ context }: any) => (context?.active ? {} : { inert: "" }) },
+    // span do dia não tem papel: aria-selected é inválido nele, então vira botão com aria-pressed
+    datepicker: { day: ({ context }: any) => ({ role: "button", "aria-selected": undefined, "aria-pressed": context?.selected ? "true" : "false" }), selectMonth: { "aria-label": undefined }, selectYear: { "aria-label": undefined } },
+  },
   theme: {
     preset: ExodoPreset,
     options: {

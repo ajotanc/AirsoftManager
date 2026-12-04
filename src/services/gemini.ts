@@ -1,3 +1,4 @@
+import { callGeneral } from '@/services/general';
 import { DUE_DATE, TEAM_MOTTO, TEAM_NAME } from '@/constants/airsoft';
 
 export type BroadcastPromptType = 'school_reminder' | 'recovery_reminder' | 'birthday_reminder' | 'monthly_fee_reminder' | 'custom';
@@ -28,20 +29,10 @@ export const GeminiService = {
     }
 
     try {
-      const response = await fetch('/api/generate-broadcast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data?.text) {
-          return `${data.text}${linkText}`;
-        }
-      }
+      const { text } = await callGeneral<{ text: string }>('broadcast.generate', params);
+      if (text) return `${text}${linkText}`;
     } catch (error) {
-      console.warn("Edge function indisponível. Utilizando modelo fallback.", error);
+      console.warn("Gerador indisponível. Utilizando modelo fallback.", error);
     }
 
     return `${this.getFallbackMessage(params)}${linkText}`;

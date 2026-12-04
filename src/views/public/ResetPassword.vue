@@ -10,7 +10,7 @@
         class="flex flex-column gap-3">
         <div class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <Password name="password" :feedback="false" toggleMask class="w-full" fluid />
+            <Password inputId="password" name="password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" fluid />
             <label for="password">Senha</label>
           </FloatLabel>
           <template v-if="$form.password?.invalid">
@@ -35,6 +35,7 @@ import type { FormSubmitEvent } from '@primevue/forms';
 import { zodResolver } from '@primevue/forms/resolvers/zod';
 import z from 'zod';
 import { useOperator } from '@/composables/useOperator';
+import { passwordErrorMessage } from '@/functions/passwordError';
 
 const route = useRoute();
 const router = useRouter();
@@ -71,7 +72,7 @@ const handleSubmit = async ({ valid, values }: FormSubmitEvent) => {
       toast.add({ severity: 'success', summary: 'Sucesso', detail: 'Senha alterada! Faça login agora.', life: 3000 });
       router.push('/login');
     } catch (e) {
-      toast.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível trocar a senha.', life: 3000 });
+      toast.add({ severity: 'error', summary: 'Erro', detail: passwordErrorMessage(e) || 'Não foi possível trocar a senha.', life: 3000 });
     } finally {
       loading.value = false;
     }

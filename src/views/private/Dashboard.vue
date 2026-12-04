@@ -111,16 +111,12 @@
     </template>
   </div>
 
-  <nav v-if="isAdmin" class="admin-nav-container shadow-3">
-    <div v-for="(item, index) in adminActions" :key="index" class="nav-item">
-      <router-link v-if="item.to" :to="item.to" class="nav-link">
-        <i :class="[item.icon, 'nav-icon']"></i>
-        <span v-if="item.label" class="nav-label">{{ item.label }}</span>
-      </router-link>
-      <button v-else @click="item.command" class="nav-link btn-action">
-        <i :class="[item.icon, 'nav-icon']"></i>
-        <span v-if="item.label" class="nav-label">{{ item.label }}</span>
-      </button>
+  <nav v-if="visibleActions.length" class="admin-nav-container shadow-3" aria-label="Atalhos de gestão">
+    <div v-for="(item, index) in visibleActions" :key="index" class="nav-item">
+      <Button v-if="item.to" as="router-link" :to="item.to" :icon="item.icon" rounded class="no-underline"
+        :aria-label="item.label" v-tooltip.top="item.label" />
+      <Button v-else type="button" :icon="item.icon" rounded class="no-underline" :aria-label="item.label"
+        v-tooltip.top="item.label" @click="item.command" />
     </div>
   </nav>
 
@@ -130,11 +126,13 @@
 </template>
 
 <script setup lang="ts">
+import { storeToRefs } from "pinia";
 import { computed, ref } from "vue";
 import { useQuery } from "@tanstack/vue-query";
 import router from "@/router";
 
 import Card from "primevue/card";
+import Button from "primevue/button";
 import Level from "@/components/operators/Level.vue";
 import EventList from "@/components/EventList.vue";
 import BirthdayList from "@/components/BirthdayList.vue";
@@ -151,14 +149,17 @@ import { SchoolService } from "@/services/school";
 import { useOperator } from "@/composables/useOperator";
 import { useSettingsStore } from "@/stores/settings";
 import type { AdminAction } from "@/functions/utils";
+import type { Capability } from "@/constants/permissions";
 
-const { operator, isActiveOperator, isAdmin, authStore: { isVisitor } } = useOperator();
+const { operator, isActiveOperator, authStore } = useOperator();
+const { isVisitor } = authStore;
 const { $id, arsenal, loadout } = operator.value;
 
 const openScannerDialog = ref(false);
 const openBroadcastDialog = ref(false);
 
-const { isTournamentActive, showTacticalMap } = useSettingsStore();
+// storeToRefs: desestruturar a store congelava o valor de quando a tela abre (o mapa sumia se as configurações chegassem depois)
+const { isTournamentActive, showTacticalMap } = storeToRefs(useSettingsStore());
 
 const {
   data: missingCerts,
@@ -186,32 +187,16 @@ function onDetect(operatorId?: string) {
   }
 };
 
-const adminActions = ref<AdminAction[]>([
-  {
-    icon: 'ri-group-line',
-    to: '/management/operators'
-  },
-  {
-    icon: 'ri-wallet-line',
-    to: '/management/finance/payments'
-  },
-  {
-    icon: 'ri-megaphone-line',
-    command: () => openBroadcastDialog.value = true
-  },
-  {
-    icon: 'ri-calendar-event-line',
-    to: '/management/events'
-  },
-  {
-    icon: 'ri-calendar-schedule-line',
-    to: '/management/schedules'
-  },
-  {
-    icon: 'ri-health-book-line',
-    command: () => openScannerDialog.value = true
-  },
-]);
+// atalhos de gestão do painel: cada um aparece só para quem tem a capacidade correspondente
+const adminActions: AdminAction[] = [
+  { label: 'Operadores', icon: 'ri-group-line', to: '/management/operators', can: ['operators.view'] },
+  { label: 'Pagamentos', icon: 'ri-wallet-line', to: '/management/finance/payments', can: ['finance.manage'] },
+  { label: 'Gerar comunicado', icon: 'ri-megaphone-line', command: () => openBroadcastDialog.value = true, can: ['broadcast.generate'] },
+  { label: 'Eventos', icon: 'ri-calendar-event-line', to: '/management/events', can: ['events.view', 'events.manage'] },
+  { label: 'Cronogramas', icon: 'ri-calendar-schedule-line', to: '/management/schedules', can: ['schedules.manage'] },
+  { label: 'Ler QR do operador', icon: 'ri-health-book-line', command: () => openScannerDialog.value = true, can: ['operators.personal_data'] },
+];
+const visibleActions = computed(() => adminActions.filter((action) => authStore.canAny(action.can as Capability[])));
 
 </script>
 
@@ -231,25 +216,5 @@ const adminActions = ref<AdminAction[]>([
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.nav-item .nav-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  border-radius: var(--p-button-border-radius);
-  text-decoration: none;
-  color: var(--p-blue-500);
-  background-color: var(--p-blue-100);
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
-}
-
-.nav-item .nav-link:hover {
-  background-color: var(--p-blue-200);
 }
 </style>

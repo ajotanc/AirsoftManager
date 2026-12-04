@@ -1,5 +1,7 @@
 import { ID, type Models } from "appwrite";
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { createOwned, upsertOwned } from "@/services/owned";
+import { callGeneral } from "@/services/general";
+import { tables, DATABASE_ID } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 import type { IEvent } from "./event";
 
@@ -15,13 +17,7 @@ export interface IFeedback<Op = string | IOperator, Ev = string | IEvent> extend
 
 export const FeedbackService = {
   async create(data: IFeedback): Promise<IFeedback> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_FEEDBACKS,
-      rowId: ID.unique(),
-      data,
-      permissions
-    });
+    return await createOwned(TABLE_FEEDBACKS, ID.unique(), data);
   },
   async upsert(
     rowId: string | undefined,
@@ -30,29 +26,15 @@ export const FeedbackService = {
     try {
       const id = rowId || ID.unique();
 
-      return await tables.upsertRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_FEEDBACKS,
-        rowId: id,
-        data,
-        permissions
-      });
+      return await upsertOwned(TABLE_FEEDBACKS, id, data);
     } catch (error) {
       console.error("Erro no upsert:", error);
       throw error;
     }
   },
-  async toggleLike(rowId: string, operatorId: string, currentLikes: string[]) {
-    const newLikes = currentLikes.includes(operatorId)
-      ? currentLikes.filter(id => id !== operatorId)
-      : [...currentLikes, operatorId];
-
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_FEEDBACKS,
-      rowId,
-      data: { likes: newLikes }
-    });
+  /** Curtir/descurtir no servidor: só a função mexe nas curtidas de um feedback que é de outro operador. */
+  async toggleLike(rowId: string, _operatorId: string, _currentLikes: string[]) {
+    return (await callGeneral<{ feedback: IFeedback }>("feedback.like", { feedbackId: rowId })).feedback;
   },
   async delete(rowId: string): Promise<{}> {
     return await tables.deleteRow({

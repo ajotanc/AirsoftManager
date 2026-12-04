@@ -3,7 +3,7 @@
     <AppTable title="Cronograma(s)" :value="schedules" :fields="scheduleFields" :loading="loading"
       icon="ri-calendar-schedule-line">
       <template #header-actions>
-        <Button label="Novo" icon="pi pi-plus" size="small" @click="newSchedule" />
+        <Button label="Novo" icon="pi pi-plus" @click="newSchedule" />
       </template>
 
       <template #extra-columns-start>
@@ -28,9 +28,9 @@
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
         <div v-else class="flex gap-2 justify-content-center">
-          <Button icon="pi pi-pencil" text rounded severity="secondary" @click="editSchedule(data)"
+          <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editSchedule(data)"
             :disabled="['completed', 'canceled'].includes(data.status)" />
-          <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"
+          <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"
             :disabled="['completed', 'canceled'].includes(data.status)" />
         </div>
       </template>

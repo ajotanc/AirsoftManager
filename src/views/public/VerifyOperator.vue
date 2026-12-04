@@ -34,7 +34,7 @@
       <div class="flex flex-column align-items-start gap-3 w-full">
         <div class="flex flex-column gap-1">
           <span class="font-bold uppercase text-sm text-red-500">Ficha Médica</span>
-          <span><strong>Doador de Sangue?</strong> {{ operator.health_plan_name ? 'Sim' : 'Não' }}</span>
+          <span><strong>Doador de Sangue?</strong> {{ operator.is_donor ? 'Sim' : 'Não' }}</span>
         </div>
         <div v-if="operator.health_plan" class="flex flex-column gap-1">
           <span class="font-bold uppercase text-sm text-red-500">Plano de Saúde</span>

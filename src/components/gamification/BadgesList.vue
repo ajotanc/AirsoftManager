@@ -24,9 +24,10 @@
                 {{ badge.label }}
             </span>
             <Button v-if="showActions" @click="toggleFeatured(badge.slug)" severity="warn"
+                :aria-label="(isFeatured(badge.slug) ? 'Remover dos destaques: ' : 'Destacar: ') + badge.label"
                 class="absolute top-0 right-0" :icon="isFeatured(badge.slug) ? 'ri-star-fill' : 'ri-star-line'"
                 :disabled="(operator.featured_badges?.length === 5 && !isFeatured(badge.slug) || !isEarned(badge.slug))"
-                text size="small" />
+                text />
         </div>
     </div>
 </template>

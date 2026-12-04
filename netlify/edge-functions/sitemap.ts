@@ -14,6 +14,8 @@ export default async (request: Request, _context: Context) => {
     "login",
     "register",
     "visitor-registration",
+    "privacy",
+    "terms",
   ];
 
   // Agora cada URL carrega o próprio lastmod (baseado no $updatedAt do documento)

@@ -17,7 +17,7 @@
 
             <div class="flex align-items-center gap-3">
               <span class="text-xl font-bold">Loadout(s)</span>
-              <Button v-if="editable" label="Novo" icon="pi pi-plus" size="small" @click="newUniform"
+              <Button v-if="editable" label="Novo" icon="pi pi-plus" @click="newUniform"
                 :disabled="checkedAmountUniforms" :loading="isLoadingDialog" />
             </div>
 
@@ -52,9 +52,9 @@
         <Column header="Ações" v-if="editable" style="width: 10%; min-width: 8rem" bodyStyle="text-align: center">
           <template #body="{ data: uniform }">
             <div class="flex gap-2 justify-content-center">
-              <Button icon="pi pi-pencil" text rounded severity="info" v-tooltip.top="'Editar'"
+              <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="info" v-tooltip.top="'Editar'"
                 :disabled="isLoadingDialog" @click="editUniform(uniform)" />
-              <Button icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
+              <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
                 :disabled="isLoadingDialog" @click="confirmDelete(uniform)" />
             </div>
           </template>
@@ -86,8 +86,9 @@
       <div class="flex flex-column gap-3">
         <FloatLabel variant="in">
           <Select :options="UNIFORMS_OPTIONS_FILTER" optionLabel="label" optionValue="value" name="type_uniform"
+            inputId="type_uniform" ariaLabelledby="type_uniform_label"
             v-model="selectedUniform.type_uniform" class="w-full" :disabled="!!selectedUniform.$id" fluid />
-          <label>Uniformes</label>
+          <label id="type_uniform_label" for="type_uniform">Uniformes</label>
         </FloatLabel>
         <div
           class="inventory flex flex-column gap-3 relative overflow-hidden border-gray-600 border-1 border-round-lg relative p-3">
@@ -133,7 +134,7 @@
             </div>
           </div>
           <div class="flex justify-content-between align-items-center gap-2 z-1">
-            <Button :icon="shownUniform ? 'pi pi-eye-slash' : 'pi pi-eye'" text @click="shownUniform = !shownUniform" />
+            <Button :icon="shownUniform ? 'pi pi-eye-slash' : 'pi pi-eye'" :aria-label="shownUniform ? 'Ocultar uniforme' : 'Mostrar uniforme'" text @click="shownUniform = !shownUniform" />
             <div class="flex gap-2">
               <Button label="Cancelar" outlined @click="uniformDialog = false" />
               <Button type="submit" label="Salvar" @click="saveUniform" />

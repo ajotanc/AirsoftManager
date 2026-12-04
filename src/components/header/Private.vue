@@ -35,7 +35,7 @@
       <div class="flex align-items-center gap-3" v-if="authStore.operator">
         <div class="flex flex-column align-items-end">
           <span class="text-sm font-bold text-900">{{ authStore.operator.codename }}</span>
-          <span class="text-xs text-500">{{ROLES.find(r => r.value === authStore.operator.role)?.label}}</span>
+          <span class="text-xs text-500">{{ authStore.roleName(authStore.operator.role) }}</span>
         </div>
         <Avatar :image="authStore.operator.avatar" :icon="!authStore.operator.avatar ? 'pi pi-user' : undefined"
           shape="circle" size="large" @click="toggleUserMenu" class="cursor-pointer" />
@@ -47,7 +47,7 @@
   <div
     class="md:hidden sticky top-0 z-5 bg-gray-50 flex align-items-center justify-content-between p-2 border-bottom-1 surface-border">
     <img src="/images/exd.webp" :alt="TEAM_NAME" class="h-3rem" @click="router.push('/dashboard')">
-    <Button icon="pi pi-bars" @click="visible = true" severity="secondary" text />
+    <Button icon="pi pi-bars" aria-label="Abrir menu" @click="visible = true" severity="secondary" text />
   </div>
 
   <Drawer v-model:visible="visible" header="Menu" :closable="true" :block-scroll="true">
@@ -58,7 +58,7 @@
             <img src="/images/exd.webp" :alt="TEAM_NAME" class="h-3rem">
             <span class="font-bold text-xl uppercase text-900 ml-2">{{ TEAM_NAME }}</span>
           </span>
-          <Button type="button" @click="closeCallback" icon="pi pi-times" rounded text severity="secondary"></Button>
+          <Button type="button" @click="closeCallback" icon="pi pi-times" aria-label="Fechar menu" rounded text severity="secondary"></Button>
         </div>
 
         <div class="overflow-y-auto mt-2">
@@ -145,9 +145,9 @@
               shape="circle" size="large" />
             <div class="flex flex-column flex-1">
               <span class="font-bold text-sm text-900">{{ authStore.operator.codename }}</span>
-              <span class="text-xs text-500">{{ROLES.find(r => r.value === authStore.operator.role)?.label}}</span>
+              <span class="text-xs text-500">{{ authStore.roleName(authStore.operator.role) }}</span>
             </div>
-            <Button icon="pi pi-sign-out" text rounded severity="danger" @click.stop="handleLogout" />
+            <Button icon="pi pi-sign-out" aria-label="Sair" text rounded severity="danger" @click.stop="handleLogout" />
           </div>
         </div>
       </div>
@@ -158,7 +158,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import Avatar from "primevue/avatar";
-import { ROLES, TEAM_NAME } from "@/constants/airsoft";
+import { TEAM_NAME } from "@/constants/airsoft";
 import { useOperator } from "@/composables/useOperator";
 import { navItems, userMenuItems, handleLogout } from "@/constants/navigation";
 import router from '@/router';

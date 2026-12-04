@@ -1,4 +1,4 @@
-import { tables, DATABASE_ID, permissions } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 import type { ITournament, ITournamentMatch, ITournamentTeam } from "./tournament";
 import type { IOperator } from "./operator";
@@ -36,13 +36,26 @@ export const TACTICAL_POINTS = {
   mmi_right: 5
 };
 
+/**
+ * Relações (operator, match, tournament) vão como id, não como objeto: o objeto inteiro do torneio levava
+ * campos como `teams` e o Appwrite recusava ("Unknown attribute"), e campos do sistema ($id, $createdAt...) não devem ser enviados.
+ */
+const toRankingData = <T extends Partial<IRanking>>(data: T): Record<string, unknown> => {
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (key.startsWith('$')) continue;
+    clean[key] = value && typeof value === 'object' && '$id' in value ? (value as { $id: string }).$id : value;
+  }
+  return clean;
+};
+
 export const RankingService = {
   async listByTournament(tournamentId: string): Promise<IRanking[]> {
     try {
-      const response = await tables.listRows<IRanking>({
+      const response = await listAllRows<IRanking>({
         databaseId: DATABASE_ID,
         tableId: TABLE_RANKINGS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.select([
             "*",
             "operator.*",
@@ -64,8 +77,7 @@ export const RankingService = {
       databaseId: DATABASE_ID,
       tableId: TABLE_RANKINGS,
       rowId: ID.unique(),
-      data,
-      permissions
+      data: toRankingData(data) as unknown as IRanking,
     });
   },
   async update(rowId: string, data: Partial<IRanking>): Promise<IRanking> {
@@ -73,8 +85,7 @@ export const RankingService = {
       databaseId: DATABASE_ID,
       tableId: TABLE_RANKINGS,
       rowId,
-      data,
-      permissions
+      data: toRankingData(data) as Partial<IRanking>,
     });
   },
   async upsert(

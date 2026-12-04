@@ -57,10 +57,10 @@
           <div class="flex flex-column flex-1 p-2 pb-0">
             <div class="flex w-full justify-content-between">
               <div class="info">
-                <QrcodeVue :value="operator.$id" :size="60" background="#fff" :margin="2" render-as="svg" />
+                <QrcodeVue aria-label="QR Code do operador" :value="operator.$id" :size="60" background="#fff" :margin="2" render-as="svg" />
               </div>
               <div class="info">
-                <QrcodeVue value="https://instagram.com/exodoairsoft" :size="60" background="#fff" :margin="2"
+                <QrcodeVue aria-label="QR Code do Instagram da equipe" value="https://instagram.com/exodoairsoft" :size="60" background="#fff" :margin="2"
                   render-as="svg" />
               </div>
             </div>

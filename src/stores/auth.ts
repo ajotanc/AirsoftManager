@@ -11,6 +11,8 @@ import {
 } from "@/services/operator";
 import { PaymentService, type IPayment } from "@/services/payment";
 import { DUE_DATE, MONTHLY_FEE, TEAM_NAME } from "@/constants/airsoft";
+import { RoleService, type IRole } from "@/services/role";
+import { CAPABILITY_KEYS, type Capability } from "@/constants/permissions";
 import { SchoolService, type SchoolCategory } from '@/services/school';
 import { useSettingsStore } from "@/stores/settings";
 
@@ -19,6 +21,8 @@ export const useAuthStore = defineStore("auth", {
     user: null as Models.User<Models.Preferences> | null,
     operator: {} as IOperator,
     loading: true,
+    /** Cargos cadastrados em Configurações (tabela roles): dizem o que cada cargo pode fazer. */
+    roles: [] as IRole[],
   }),
 
   getters: {
@@ -47,18 +51,35 @@ export const useAuthStore = defineStore("auth", {
       const pendingCount = payments.filter(p => p.category === 'monthly_fee' && p.status === 'created').length;
       return pendingCount > settings.maxPendingPayments;
     },
-    isArmorer: (state) => state.operator && state.operator.role === 'armorer',
-    isEventManagement: (state) => state.operator && ['admin', 'event', 'media', 'administrative'].includes(state.operator.role),
-    isAdministrativeManagement: (state) => state.operator && state.operator.role === 'administrative',
-    isFinancialManagement: (state) => state.operator && state.operator.role === 'financial',
-    isAdmin: (state) => state.operator && state.operator.role === "admin",
-    isManager: (state) => state.operator && !["recruit", "operator", "visitor"].includes(state.operator.role),
+    currentRole: (state): IRole | undefined => state.roles.find((role) => role.$id === state.operator?.role),
+    /** O que o cargo atual pode fazer. O Administrador (travado) sempre pode tudo. Sem o cargo cadastrado, não pode nada. */
+    capabilities(): Set<Capability> {
+      const role = this.currentRole;
+      return new Set<Capability>(role?.locked ? CAPABILITY_KEYS : (role?.capabilities ?? []));
+    },
+    /** Só UX (menu e telas): a barreira de verdade é o Appwrite e a função General, que conferem as mesmas capacidades. */
+    can(): (capability: Capability) => boolean {
+      return (capability) => this.capabilities.has(capability);
+    },
+    canAny(): (capabilities: Capability[]) => boolean {
+      return (capabilities) => capabilities.some((capability) => this.capabilities.has(capability));
+    },
+    /** Tem alguma capacidade de gestão (mostra a seção "Gestão" do menu). */
+    canManage(): boolean {
+      return this.capabilities.size > 0 && [...this.capabilities].some((capability) => capability !== "school.view");
+    },
+    roleName: (state) => (key?: string) => state.roles.find((role) => role.$id === key)?.name ?? key ?? "",
+    /** Cargos que o usuário pode atribuir: só os que não têm capacidade além das dele (o servidor confere de novo). */
+    assignableRoles(): IRole[] {
+      return this.roles.filter((role) => role.locked ? this.capabilities.size === CAPABILITY_KEYS.length : role.capabilities.every((capability) => this.capabilities.has(capability)));
+    },
     missingCertifications: (state): SchoolCategory[] => {
       const schoolAnswers = state.operator.school_answers || [];
       return SchoolService.getMissingCertificationsFromAnswers(schoolAnswers);
     },
     isSchoolLocked(): boolean {
-      if (this.isVisitor) return false;
+      // a escola é de quem tem school.view (recruta e visitante ficam de fora): sem ela, nada o empurra para as provas
+      if (this.isVisitor || !this.capabilities.has("school.view")) return false;
 
       const baseDone = this.isProfileComplete && this.hasArsenal && this.hasLoadout;
       if (!baseDone) return false;
@@ -83,11 +104,14 @@ export const useAuthStore = defineStore("auth", {
       try {
         this.user = await account.get();
         if (this.user) {
-          const [op, payments, schoolAnswers] = await Promise.all([
+          const [op, payments, schoolAnswers, roles] = await Promise.all([
             OperatorService.row(this.user.$id),
             PaymentService.listByOperator(this.user.$id),
-            SchoolService.listCurrentSemesterAnswers(this.user.$id)
+            SchoolService.listCurrentSemesterAnswers(this.user.$id),
+            RoleService.list(),
           ]);
+
+          this.roles = roles;
 
           this.operator = op || {} as IOperator;
           this.operator.payments = payments;
@@ -99,6 +123,14 @@ export const useAuthStore = defineStore("auth", {
       } finally {
         this.loading = false;
       }
+    },
+    /** Depois de salvar um cargo com sucesso: troca ou acrescenta na lista local (sem pedir tudo de novo ao servidor). */
+    setRole(role: IRole) {
+      this.roles = [...this.roles.filter((item) => item.$id !== role.$id), role].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    },
+    /** Depois de apagar um cargo com sucesso: tira da lista local. */
+    dropRole(key: string) {
+      this.roles = this.roles.filter((item) => item.$id !== key);
     },
     async fetchOperator() {
       if (!this.user) return;
@@ -114,7 +146,7 @@ export const useAuthStore = defineStore("auth", {
         this.operator = {} as IOperator;
       }
     },
-    async register(role: string, email: string, password: string, name: string, team?: string) {
+    async register(role: string, email: string, password: string, name: string, team?: string, consentVersion?: string) {
       try {
         const userAccount = await account.create({
           userId: ID.unique(),
@@ -143,7 +175,10 @@ export const useAuthStore = defineStore("auth", {
           badges: [],
           featured_badges: [],
           birth_date: null,
-          team
+          team,
+          // aceite dos Termos de Uso e da Política de Privacidade: data e versão aceitas
+          consent_accepted_at: consentVersion ? new Date().toISOString() : undefined,
+          consent_version: consentVersion
         };
 
         const operator = await OperatorService.create(payload as IOperator, userAccount.$id);

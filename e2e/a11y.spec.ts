@@ -1,0 +1,20 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// O app só tem tema claro (darkModeSelector: false); páginas públicas, sem login.
+const pages = ["/", "/login", "/register", "/forgot-password"];
+const widths = [320, 375, 390];
+
+for (const path of pages) {
+  for (const width of widths) {
+    test(`axe WCAG A/AA em ${path} a ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ") + " " + n.html.slice(0, 400)).join(" | ")}`)).toEqual([]);
+    });
+  }
+}

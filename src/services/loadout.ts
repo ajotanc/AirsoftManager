@@ -1,4 +1,5 @@
-import { tables, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
+import { createOwned, upsertOwned } from "@/services/owned";
 import { ID, Query, type Models } from "appwrite";
 
 export const TABLE_LOADOUTS = "loadouts";
@@ -38,10 +39,10 @@ export const LoadoutService = {
   },
   async list() {
     try {
-      const response = await tables.listRows({
+      const response = await listAllRows({
         databaseId: DATABASE_ID,
         tableId: TABLE_LOADOUTS,
-        queries: [Query.orderDesc("$createdAt")],
+        queries: [Query.limit(1000), Query.orderDesc("$createdAt")],
       });
 
       return response.rows;
@@ -63,12 +64,7 @@ export const LoadoutService = {
       rowId = ID.unique();
     }
 
-    return await tables.upsertRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_LOADOUTS,
-      rowId,
-      data,
-    });
+    return await upsertOwned(TABLE_LOADOUTS, rowId, data);
   },
   async delete(rowId: string) {
     return await tables.deleteRow({
@@ -78,11 +74,6 @@ export const LoadoutService = {
     });
   },
   async create(data: ILoadout, rowId: string): Promise<ILoadout> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_LOADOUTS,
-      rowId,
-      data,
-    });
+    return await createOwned(TABLE_LOADOUTS, rowId, data);
   },
 };

@@ -2,14 +2,14 @@
   <div class="card">
     <AppTable title="Convidado(s)" :value="guests" :fields="fields" :loading="loading" icon="ri-group-3-line">
       <template #header-actions>
-        <Button label="Novo" icon="pi pi-plus" size="small" @click="newGuest" />
+        <Button label="Novo" icon="pi pi-plus" @click="newGuest" />
       </template>
 
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
         <div v-else class="flex gap-2 justify-content-center">
-          <Button icon="pi pi-pencil" text rounded severity="secondary" @click="editGuest(data)" />
-          <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
+          <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editGuest(data)" />
+          <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
         </div>
       </template>
     </AppTable>

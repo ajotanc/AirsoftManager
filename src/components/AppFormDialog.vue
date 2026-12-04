@@ -6,21 +6,32 @@
       <template v-for="field in fields" :key="field.name">
         <div :class="`col-12 md:col-${field.col || 12}`" v-if="!field.hidden">
           <FormField :name="field.name" v-slot="$field" class="flex flex-column gap-1">
-            <FloatLabel v-if="!['ToggleSwitch', 'ColorPicker', 'Rating', 'FileUpload'].includes(field.component?.name || '')"
+            <!-- campo com visual próprio: o chamador preenche o slot "field-<nome>" (recebe o estado do campo) -->
+            <slot v-if="$slots[`field-${field.name}`]" :name="`field-${field.name}`" :field="$field" :definition="field" />
+
+            <FloatLabel v-else-if="!['ToggleSwitch', 'ColorPicker', 'Rating', 'FileUpload', 'Editor'].includes(field.component?.name || '')"
               variant="in">
-              <component :is="field.component" v-bind="field.props" v-model="$field.value" class="w-full"
+              <component :is="field.component" v-bind="{ ...idProps(field), ...field.props, ...datePickerProps(field) }" v-model="$field.value" class="w-full"
                 :class="{ 'p-invalid': $field.invalid }" fluid
                 @update:model-value="(val: FormValue) => onFieldChange(field.name as keyof T, val)" />
-              <label :for="field.name">{{ field.label }}</label>
+              <label :id="`${field.name}_label`" :for="field.name">{{ field.label }}</label>
             </FloatLabel>
+
+            <template v-else-if="field.component.name === 'Editor'">
+              <label :for="field.name" class="font-bold">{{ field.label }}</label>
+              <component :is="field.component" :id="field.name" v-bind="field.props" v-model="$field.value" class="w-full"
+                :class="{ 'p-invalid': $field.invalid }" />
+            </template>
 
             <template v-else-if="field.component.name === 'Rating'" :name="field.name" class="flex flex-column gap-1">
               <label :for="field.name" class="font-bold">{{ field.label }}</label>
-              <component :is="field.component" :id="field.name" v-bind="field.props" v-model="$field.value"
+              <component :is="field.component" :inputId="field.name" v-bind="field.props" v-model="$field.value"
                 class="w-full" :class="{ 'p-invalid': $field.invalid }" fluid />
             </template>
 
             <template v-else-if="field.component.name === 'FileUpload'">
+              <Image v-if="currentFileUrl && isImageUrl(currentFileUrl)" :src="currentFileUrl" :alt="`${field.label} atual`" class="mb-2"
+                imageClass="w-full" preview />
               <component :is="field.component" v-bind="field.props" fluid
                 @select="(e: FileUploadSelectEvent) => onFileSelect(field.name, e)"
                 @remove="() => onFileClear(field.name)" @clear="() => onFileClear(field.name)">
@@ -36,7 +47,7 @@
                       <span class="font-medium text-sm text-truncate">{{ file.name }}</span>
                       <span class="text-xs text-400">{{ formatFileSize(file.size) }}</span>
                     </div>
-                    <Button icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="flex-shrink-0" />
+                    <Button aria-label="Remover arquivo" icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="flex-shrink-0" />
                   </div>
                 </template>
                 <template #empty>
@@ -74,8 +85,8 @@
 <script setup lang="ts" generic="T extends FormRecord">
 import { ref, computed, watch } from 'vue';
 import { Form, type FormSubmitEvent } from '@primevue/forms';
-import { formatFileSize, type IFields, type AppFormResolver, type FieldChangePayload, type FormRecord, type FormValue } from '@/functions/utils';
-import { Dialog, Button, type FileUploadSelectEvent } from 'primevue';
+import { fieldIdProps, formatFileSize, type IFields, type AppFormResolver, type FieldChangePayload, type FormRecord, type FormValue } from '@/functions/utils';
+import { Dialog, Button, Image, type FileUploadSelectEvent } from 'primevue';
 
 interface Props {
   header: string;
@@ -86,6 +97,8 @@ interface Props {
   cancelLabel?: string;
   loading?: boolean;
   requiredFile?: boolean;
+  /** Arquivo que a linha já tem (ex.: capa do evento): aparece como imagem atual e dispensa um novo envio quando `requiredFile`. */
+  currentFileUrl?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -122,10 +135,18 @@ const disabledButton = computed(() => {
 
   // Pega o valor atual do campo 'file' (ou o nome que você deu ao campo de arquivo)
   // Se o formRef ainda não estiver pronto, checamos o initialValues
-  const fileValue = formRef.value?.states?.file?.value || props.initialValues?.file;
+  const fileValue = formRef.value?.states?.file?.value || props.initialValues?.file || props.currentFileUrl;
 
   return !fileValue;
 });
+
+const isImageUrl = (url: string) => /\/files\/|\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(url);
+
+const idProps = (field: IFields) => fieldIdProps(field.component, field.name);
+
+// todo DatePicker do formulário tem o mesmo visual: ícone dentro do campo (sem botão com fundo), barra de atalhos e variante padrão
+const datePickerProps = (field: IFields) =>
+  field.component?.name === 'DatePicker' ? { showIcon: true, iconDisplay: 'input', showButtonBar: true, variant: 'outlined' } : {};
 
 const onFieldChange = (name: keyof T, value: FormValue) => {
   emit('field-change', { name, value, form: formRef.value, data: props.initialValues });
@@ -133,8 +154,11 @@ const onFieldChange = (name: keyof T, value: FormValue) => {
 
 const onHandleSubmit = (event: FormSubmitEvent) => {
   if (event.valid) {
-    const { file, ...rest } = event.values as T;
-    emit('submit', rest as T, (file instanceof File ? file : undefined));
+    const { file: parsed, ...rest } = event.values as T;
+    // o esquema Zod descarta chaves que ele não declara: o arquivo escolhido é lido do estado do formulário, então o esquema não precisa ter "file"
+    const chosen = formRef.value?.states?.file?.value;
+    const file = parsed instanceof File ? parsed : chosen instanceof File ? chosen : undefined;
+    emit('submit', rest as T, file);
   }
 };
 

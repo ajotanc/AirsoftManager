@@ -1,16 +1,13 @@
+import { callGeneral } from "@/services/general";
 import { QrCodePix } from "qrcode-pix";
 import { ID, Query, type Models } from "appwrite";
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { TEAM_NAME } from "@/constants/airsoft";
 import { deleteFile, uploadFile } from "@/functions/utils";
-import { OperatorService, type IOperator } from "./operator";
-import { CashflowService, type ICashflow } from "./cashflow";
+import type { IOperator } from "./operator";
 import dayjs from "dayjs";
-import { GoalService, type IGoal } from "./goal";
-import { BadgeService } from "./badge";
-import { useOperator } from "@/composables/useOperator";
-
-import { TournamentService, type ITournament } from "./tournament";
+import type { IGoal } from "./goal";
+import type { ITournament } from "./tournament";
 
 export const TABLE_PAYMENTS = "payments";
 const key = import.meta.env.VITE_PIX_KEY;
@@ -34,7 +31,7 @@ export const PaymentService = {
     const reference = dayjs().format("YYYY");
 
     try {
-      const response = await tables.listRows<IPayment>({
+      const response = await listAllRows<IPayment>({
         databaseId: DATABASE_ID,
         tableId: TABLE_PAYMENTS,
         queries: [
@@ -55,7 +52,7 @@ export const PaymentService = {
     const reference = dayjs().format("YYYY");
 
     try {
-      const response = await tables.listRows<IPayment>({
+      const response = await listAllRows<IPayment>({
         databaseId: DATABASE_ID,
         tableId: TABLE_PAYMENTS,
         queries: [
@@ -73,29 +70,19 @@ export const PaymentService = {
       return [];
     }
   },
-  async create(data: IPayment): Promise<IPayment> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_PAYMENTS,
-      rowId: ID.unique(),
-      data,
-      permissions,
-    });
+  /** Cria a cobrança no servidor: o operador só cria para si e nunca já "paga"; financeiro/admin cria para qualquer um. */
+  async create(data: IPayment, paymentId: string = ID.unique()): Promise<IPayment> {
+    return (await callGeneral<{ payment: IPayment }>("payment.create", { paymentId, data })).payment;
   },
   async upsert(
     rowId: string | undefined,
     data: Partial<IPayment>,
   ): Promise<IPayment> {
     try {
-      const id = rowId || ID.unique();
+      // cobrança nova: pela função, que dá ao operador a permissão de ler a própria cobrança
+      if (!rowId) return await this.create(data as IPayment);
 
-      return await tables.upsertRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_PAYMENTS,
-        rowId: id,
-        data,
-        permissions,
-      });
+      return await tables.updateRow<IPayment>({ databaseId: DATABASE_ID, tableId: TABLE_PAYMENTS, rowId, data });
     } catch (error) {
       console.error("Erro no upsert:", error);
       throw error;
@@ -136,97 +123,24 @@ export const PaymentService = {
     try {
       const urlFormatted = await uploadFile(rowId, file, "payment");
 
-      return await tables.updateRow<IPayment>({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_PAYMENTS,
-        rowId,
-        data: {
-          receipt_url: urlFormatted,
-          status: "pending",
-        },
-        permissions,
-      });
+      return (await callGeneral<{ payment: IPayment }>("payment.receipt", { paymentId: rowId, receiptUrl: urlFormatted })).payment;
     } catch (error) {
       console.error("Erro no upsert:", error);
       return {} as IPayment;
     }
   },
-  async confirmPayment(rowId: string): Promise<IPayment> {
-    const payment = await tables.updateRow<IPayment>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_PAYMENTS,
-      rowId,
-      data: {
-        status: "paid",
-      },
-      permissions,
-    });
-
-    await this.cashflow(payment);
-    return payment;
-  },
-  async cashflow(payment: IPayment): Promise<ICashflow> {
-    const { operator, updateState } = useOperator();
-
-    if (payment.goal) {
-      const goal = payment.goal as IGoal;
-      await GoalService.update(goal.$id, {
-        current_amount: goal.current_amount + payment.amount,
-      });
-    }
-
-    const date = dayjs();
-
-    const data = {
-      description: payment.description,
-      amount: payment.amount,
-      type: "income",
-      category: payment.category,
-      reference: payment.reference,
-      date: date.toISOString(),
-      receipt_url: payment.receipt_url,
-      payment: payment.$id,
-    } as ICashflow;
-
-    const response = await CashflowService.create(data);
-
-    const xpAmount = payment.category === "goal" ? 100 : 50;
-    const payingOperator = payment.operator as IOperator;
-
-    const updatedOp = await BadgeService.addActivityXp(
-      payingOperator,
-      xpAmount,
-    );
-
-    if (operator.value.$id === updatedOp.$id) {
-      await updateState(updatedOp);
-    }
-
-    if (payment.category === "enrollment") {
-      await OperatorService.activate(payingOperator.$id);
-    }
-
-    if (payment.category === "tournament_registration") {
-      const tournament = payment.tournament as ITournament;
-      await TournamentService.registerOperator(tournament.$id, payingOperator.$id, "confirmed");
-    }
-
-    return response;
+  /**
+   * Confirma o pagamento no servidor (financeiro/admin): marca como pago, lança no caixa, soma à meta, dá o XP ao pagador e
+   * aplica o efeito da categoria (matrícula ativa o operador). Repetir não duplica nada.
+   */
+  async confirmPayment(rowId: string): Promise<{ status: "paid"; xp: number }> {
+    return await callGeneral<{ status: "paid"; xp: number }>("payment.settle", { paymentId: rowId });
   },
   async contribute(data: IPayment, file: File): Promise<IPayment> {
     const rowId = ID.unique();
     const urlFormatted = await uploadFile(rowId, file, "payment");
 
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_PAYMENTS,
-      rowId,
-      data: {
-        ...data,
-        receipt_url: urlFormatted,
-      },
-      permissions,
-    });
+    return await this.create({ ...data, receipt_url: urlFormatted }, rowId);
   },
   async transaction(data: IPayment, file?: File): Promise<IPayment> {
     const rowId = ID.unique();
@@ -236,16 +150,11 @@ export const PaymentService = {
       data.receipt_url = urlFormatted;
     }
 
-    const payment = await tables.createRow<IPayment>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_PAYMENTS,
-      rowId,
-      data,
-      permissions,
-    });
+    const payment = await this.create(data, rowId);
 
+    // pagamento já lançado como pago: o servidor registra no caixa e dá o XP
     if (payment.status === 'paid') {
-      await this.cashflow(payment);
+      await this.confirmPayment(payment.$id);
     }
 
     return payment;

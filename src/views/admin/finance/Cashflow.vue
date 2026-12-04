@@ -2,10 +2,10 @@
   <div class="card">
     <AppTable title="Transações" :value="cashflowsFiltered" :fields="fields" :loading="loading">
       <template #header-actions>
-        <Button label="Nova" icon="pi pi-plus" size="small" @click="newCashflow" />
+        <Button label="Nova" icon="pi pi-plus" @click="newCashflow" />
       </template>
       <template #header-filter>
-        <Select v-model="selectedMonth" :options="months" optionLabel="label" optionValue="value" />
+        <Select v-model="selectedMonth" :options="months" optionLabel="label" optionValue="value" aria-label="Filtrar por mês" />
       </template>
 
       <template #extra-columns-end>
@@ -13,16 +13,16 @@
           <template #body="{ data }">
             <Skeleton v-if="loading" width="100%" height="1rem" />
             <template v-else>
-              <Image :src="data.receipt_url" :alt="data.title" width="50" height="50" v-if="data.receipt_url"
-                class="overflow-hidden border-circle border-1 border-100" preview style="object-fit: cover;" />
+              <Image :src="data.receipt_url" alt="Comprovante de pagamento" width="50" height="50" v-if="data.receipt_url"
+                class="overflow-hidden border-circle border-1 border-surface-100" preview style="object-fit: cover;" />
             </template>
           </template>
         </Column>
       </template>
       <template #actions="{ data }">
         <template v-if="data.type === 'expense' || !data.payment">
-          <Button icon="pi pi-pencil" text rounded severity="secondary" @click="editCashflow(data)" />
-          <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
+          <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editCashflow(data)" />
+          <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" />
         </template>
       </template>
 
@@ -44,7 +44,7 @@
               <div class="flex flex-column">
                 <span class="text-xs text-color-secondary uppercase font-semibold">Entradas</span>
                 <Skeleton v-if="loading" width="4.5rem" height="1.2rem" />
-                <span v-else class="text-green-400 font-bold text-base">
+                <span v-else class="text-green-700 font-bold text-base">
                   + {{ formatCurrency(totalIncomes) }}
                 </span>
               </div>
@@ -58,7 +58,7 @@
               <div class="flex flex-column">
                 <span class="text-xs text-color-secondary uppercase font-semibold">Saídas</span>
                 <Skeleton v-if="loading" width="4.5rem" height="1.2rem" />
-                <span v-else class="text-red-400 font-bold text-base">
+                <span v-else class="text-red-700 font-bold text-base">
                   - {{ formatCurrency(totalExpenses) }}
                 </span>
               </div>
@@ -81,7 +81,7 @@
                 <span
                   v-else
                   class="font-bold text-base"
-                  :class="currentBalance >= 0 ? 'text-primary' : 'text-red-400'"
+                  :class="currentBalance >= 0 ? 'text-primary' : 'text-red-700'"
                 >
                   {{ formatCurrency(currentBalance) }}
                 </span>
@@ -93,68 +93,17 @@
 
       <template #extra-button-page-end>
         <InputGroup>
-          <Select :options="months" v-model="selectedMonth" optionValue="value" optionLabel="label" />
+          <Select :options="months" v-model="selectedMonth" optionValue="value" optionLabel="label" aria-label="Mês da exportação" />
           <InputGroupAddon>
-            <Button severity="success" icon="ri-file-excel-line" v-tooltip.top="'Exportar'" @click="exportCashflow" />
+            <Button aria-label="Exportar" severity="success" icon="ri-file-excel-line" v-tooltip.top="'Exportar'" @click="exportCashflow" />
           </InputGroupAddon>
         </InputGroup>
       </template>
     </AppTable>
 
-    <Dialog v-model:visible="cashflowDialog" header="Meta" modal :style="{ width: '90vw', maxWidth: '667px' }">
-      <Form :resolver="resolver" :initialValues="selectedCashflow" @submit="saveCashflow" class="grid"
-        :key="selectedCashflow.$id || 'new'">
-        <template v-for="{ name, label, component, col, hidden, props } in fields" :key="name">
-          <div :class="`col-12 md:col-${col}`" v-if="!hidden">
-            <FormField v-if="component.name === 'ColorPicker'" :name="name" v-slot="$field" class="flex gap-1">
-              <div class="flex flex-column align-items-center gap-2">
-                <label class="font-bold" :for="name">{{ label }}</label>
-                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
-              </div>
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-            <FormField v-else-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field" class="flex gap-1">
-              <div class="flex align-items-center gap-2">
-                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
-                <label class="font-bold" :for="name">{{ label }}</label>
-              </div>
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-            <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
-              <FloatLabel variant="in">
-                <component :is="component" :id="name" v-bind="props" v-model="$field.value" class="w-full"
-                  :class="{ 'p-invalid': $field.invalid }" fluid />
-                <label :for="name">{{ label }}</label>
-              </FloatLabel>
-
-              <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                {{ $field.error?.message }}
-              </Message>
-            </FormField>
-          </div>
-        </template>
-
-        <div class="col-12">
-          <FileUpload accept="image/*" :maxFileSize="MAX_FILE_SIZE" fluid chooseLabel="Imagem" @select="onSelectFile"
-            @remove="onRemoveFile" @clear="onClearFiles" :upload-button-props="{ style: { display: 'none' } }">
-            <template #empty>
-              <span>Nenhum comprovante ou NF-e selecionado.</span>
-            </template>
-          </FileUpload>
-        </div>
-
-        <div class="col-12 pb-0">
-          <div class="flex justify-content-end gap-2">
-            <Button label="Cancelar" outlined @click="cashflowDialog = false" />
-            <Button type="submit" label="Salvar" :disabled="!selectedCashflow.file && !selectedCashflow.receipt_url" />
-          </div>
-        </div>
-      </Form>
-    </Dialog>
+    <AppFormDialog v-model:visible="cashflowDialog" :header="selectedCashflow.$id ? 'Editar Transação' : 'Nova Transação'" :fields="fields"
+      :initialValues="selectedCashflow" :resolver="resolver" requiredFile :currentFileUrl="selectedCashflow.receipt_url"
+      :loading="saving" @submit="saveCashflow" />
   </div>
 </template>
 
@@ -163,16 +112,13 @@ import { ref, onMounted, computed } from "vue";
 import { useToast } from "primevue/usetoast";
 import Column from "primevue/column";
 import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import FloatLabel from "primevue/floatlabel";
-import Message from "primevue/message";
-import { Form } from '@primevue/forms';
 import { z } from 'zod';
 import { zodResolver } from "@primevue/forms/resolvers/zod";
-import { DatePicker, InputNumber, InputText, Select, useConfirm, type FileUploadSelectEvent } from "primevue";
+import { DatePicker, InputNumber, InputText, Select, useConfirm } from "primevue";
 import { CashflowService, type ICashflow } from "@/services/cashflow";
 import { dateToISOString, export2Excel, formatCurrency, toSentenceCase, type IFields } from "@/functions/utils";
 import AppTable from "@/components/AppTable.vue";
+import AppFormDialog from "@/components/AppFormDialog.vue";
 import { CASHFLOW_TYPES, TRANSACTION_CATEGORIES, MAX_FILE_SIZE } from "@/constants/airsoft";
 import dayjs from "dayjs";
 import Image from "primevue/image";
@@ -186,6 +132,7 @@ import type { IOperator } from "@/services/operator";
 
 const toast = useToast();
 const confirm = useConfirm();
+const saving = ref(false);
 
 const selectedMonth = ref('ALL');
 
@@ -294,6 +241,10 @@ const fields = computed<IFields[]>(() => [
       filter: true,
     },
   },
+  {
+    name: "file", label: "Comprovante ou NF-e", component: FileUpload, col: "12", hiddenTable: true, emptyMessage: "Nenhum comprovante ou NF-e selecionado.",
+    props: { chooseLabel: "Imagem", accept: "image/*", maxFileSize: MAX_FILE_SIZE, "upload-button-props": { style: { display: "none" } } },
+  },
 ]);
 
 const cashflowSchema = z.object({
@@ -302,29 +253,13 @@ const cashflowSchema = z.object({
   type: z.string({ error: "Tipo obrigatório" }),
   category: z.string({ error: "Categoria obrigatória" }),
   date: z.custom().refine((date) => date instanceof Date || typeof date === 'string', "Data obrigatória").transform((date) => dateToISOString(date as Date | string)),
-  file: z.any().optional()
 });
 
 const resolver = ref(zodResolver(cashflowSchema));
 
-const onSelectFile = async (event: FileUploadSelectEvent) => {
-  const file = Array.isArray(event.files) ? event.files[0] : event.files;
-  selectedCashflow.value.file = file;
-};
-
-const onRemoveFile = () => {
-  selectedCashflow.value.file = null;
-};
-
-const onClearFiles = () => {
-  selectedCashflow.value.file = null;
-};
-
-const saveCashflow = async ({ valid, values }: { valid: boolean; values: Partial<ICashflow> }) => {
-  if (!valid) return false;
-
+const saveCashflow = async (values: Partial<ICashflow>, file?: File) => {
+  saving.value = true;
   try {
-    const file = selectedCashflow.value.file as File;
     const payload = {
       ...values,
       receipt_url: selectedCashflow.value.receipt_url,
@@ -349,6 +284,7 @@ const saveCashflow = async ({ valid, values }: { valid: boolean; values: Partial
     console.error("Erro ao salvar:", error);
     toast.add({ severity: "error", summary: "Erro", detail: "Falha ao registrar a meta.", life: 3000 });
   } finally {
+    saving.value = false;
     cashflowDialog.value = false;
   }
 };

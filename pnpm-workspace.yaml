@@ -1,5 +1,5 @@
 allowBuilds:
   esbuild: true
-  exifreader: set this to true or false
+  exifreader: true
   sharp: true
   vue-demi: true

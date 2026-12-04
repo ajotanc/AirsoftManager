@@ -1,5 +1,6 @@
-import { tables, DATABASE_ID } from "@/services/appwrite";
-import { ID, Query, type Models } from "appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
+import { callGeneral } from "@/services/general";
+import { Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
 
 export const TABLE_SKILL_RATINGS = "skill_ratings";
@@ -27,10 +28,10 @@ export const RatingService = {
   },
   async list(): Promise<IRating[]> {
     try {
-      const response = await tables.listRows<IRating>({
+      const response = await listAllRows<IRating>({
         databaseId: DATABASE_ID,
         tableId: TABLE_SKILL_RATINGS,
-        queries: [Query.orderDesc("$createdAt")],
+        queries: [Query.limit(1000), Query.orderDesc("$createdAt")],
       });
 
       return response.rows;
@@ -39,55 +40,22 @@ export const RatingService = {
       return [];
     }
   },
-  async create(data: IRating, rowId: string): Promise<IRating> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SKILL_RATINGS,
-      rowId,
-      data,
-    });
+  /** Dá (ou refaz) a nota a um companheiro no servidor: uma nota por par, de 1 a 5 em cada habilidade. */
+  async upsert(_rowId: string | undefined, data: Partial<IRating>): Promise<IRating> {
+    return (await callGeneral<{ rating: IRating }>("rating.save", { target: data.target, attributes: data.attributes })).rating;
   },
-  async update(rowId: string, data: IRating): Promise<IRating> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SKILL_RATINGS,
-      rowId,
-      data,
-    });
-  },
-  async upsert(
-    rowId: string | undefined,
-    data: Partial<IRating>
-  ): Promise<IRating> {
-    try {
-      const id = rowId || ID.unique();
-
-      return await tables.upsertRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_SKILL_RATINGS,
-        rowId: id,
-        data,
-      });
-    } catch (error) {
-      console.error("Erro no upsert:", error);
-      throw error;
-    }
-  },
+  /** Retira a própria nota. */
   async delete(rowId: string): Promise<{}> {
-    return await tables.deleteRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SKILL_RATINGS,
-      rowId,
-    });
+    return await callGeneral("rating.delete", { ratingId: rowId });
   },
   async getRatingsForTarget(
     targetId: string
   ): Promise<{ rows: IRating[]; total: number }> {
     try {
-      return await tables.listRows<IRating>({
+      return await listAllRows<IRating>({
         databaseId: DATABASE_ID,
         tableId: TABLE_SKILL_RATINGS,
-        queries: [Query.equal("target", targetId)],
+        queries: [Query.limit(1000), Query.equal("target", targetId)],
       });
     } catch (error) {
       console.error("Erro ao buscar arsenais:", error);
@@ -96,10 +64,10 @@ export const RatingService = {
   },
   async getRatingsForVoter(voterId: string): Promise<IRating[]> {
     try {
-      const response = await tables.listRows<IRating>({
+      const response = await listAllRows<IRating>({
         databaseId: DATABASE_ID,
         tableId: TABLE_SKILL_RATINGS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.select(["*", "voter.*", "target.*"]),
           Query.equal("voter", voterId),
         ],

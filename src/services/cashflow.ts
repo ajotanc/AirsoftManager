@@ -1,5 +1,5 @@
 import { ID, Query, type Models } from "appwrite";
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { deleteFile, uploadFile } from "@/functions/utils";
 import dayjs from "dayjs";
 import type { IPayment } from "./payment";
@@ -23,7 +23,7 @@ export const CashflowService = {
     try {
       const reference = dayjs().format("YYYY");
 
-      const response = await tables.listRows<ICashflow>({
+      const response = await listAllRows<ICashflow>({
         databaseId: DATABASE_ID,
         tableId: TABLE_CASHFLOW,
         queries: [
@@ -46,7 +46,7 @@ export const CashflowService = {
     try {
       const referenceYear = year ? year.toString() : dayjs().format("YYYY");
 
-      const response = await tables.listRows<ICashflow<T>>({
+      const response = await listAllRows<ICashflow<T>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_CASHFLOW,
         queries: [
@@ -69,7 +69,6 @@ export const CashflowService = {
       tableId: TABLE_CASHFLOW,
       rowId: ID.unique(),
       data,
-      permissions,
     });
   },
   async upsert(
@@ -100,7 +99,6 @@ export const CashflowService = {
           ...data,
           reference,
         },
-        permissions,
       });
     } catch (error) {
       console.error("Erro no upsert:", error);

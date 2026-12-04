@@ -1,6 +1,5 @@
 import imageCompression from 'browser-image-compression';
 import dayjs from 'dayjs';
-import ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { type FormResolverOptions } from '@primevue/forms';
@@ -77,10 +76,13 @@ export interface ViaCepResponse {
 }
 
 export interface AdminAction {
-  label?: string;
+  /** Nome do atalho (vira o aria-label e a dica do botão, que só tem ícone). */
+  label: string;
   icon: string;
   to?: string;
   command?: () => void;
+  /** Quem tem ao menos uma destas capacidades vê o atalho (só UX; o servidor confere de novo). */
+  can: string[];
 }
 
 export type StringRequired = string | null | undefined;
@@ -348,7 +350,7 @@ export const formatFileSize = (bytes: number): string => {
 };
 
 export const getSpecialtyLabel = (val?: number) => {
-  return CATEGORIES_OPTIONS.find(a => a.value === val)?.label || 'Indisponível';
+  return CATEGORIES_OPTIONS.find(a => a.value === val)?.label || 'Sem especialidade';
 };
 
 export const getAvailabilityLabel = (val?: string) => {
@@ -357,7 +359,7 @@ export const getAvailabilityLabel = (val?: string) => {
 };
 
 export const getMaintenanceStatusLabel = (val?: string) => {
-  return MAINTENANCE_STATUS_TYPES.find(a => a.value === val)?.label || 'Indisponível';
+  return MAINTENANCE_STATUS_TYPES.find(a => a.value === val)?.label || 'Sem status';
 };
 
 export const getMaintenanceTypeLabel = (val?: string) => {
@@ -421,13 +423,19 @@ export const limitWords = (text: string, limit: number) => {
     .trim() + "...";
 };
 
+/** A data vem das configurações como dd/mm/aaaa (ou ISO, na variável de ambiente); o parser padrão leria dd/mm como mm/dd. */
+export const parseRegistrationDate = (value: string) => dayjs(value, ["DD/MM/YYYY", "YYYY-MM-DD"], true);
+
 export const checkRegistrationPeriod = () => {
   const settings = useSettingsStore();
 
   if (!settings.registrationStartDate) return false;
 
   const now = dayjs();
-  const startDate = dayjs(settings.registrationStartDate);
+  const startDate = parseRegistrationDate(settings.registrationStartDate);
+
+  if (!startDate.isValid()) return false;
+
   const endDate = startDate.add(20, 'day');
 
   return now.isAfter(startDate) && now.isBefore(endDate) && settings.recruitmentIsOpen;
@@ -467,6 +475,7 @@ export const export2Excel = async <T extends object>(
 ) => {
   if (!data || !data.length) return;
 
+  const { default: ExcelJS } = await import('exceljs'); // só carrega ao exportar (a biblioteca é grande)
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
@@ -566,3 +575,14 @@ export const invoice = (payment: IPayment): { overdue: boolean; days: string } =
     days: `${days} dia${days > 1 ? 's' : ''}`
   }
 }
+
+const NATIVE_INPUT_COMPONENTS = ['InputText', 'Textarea', 'InputMask'];
+
+/**
+ * Liga o rótulo ao campo: componentes com input nativo recebem `id`; os demais (Select, DatePicker,
+ * InputNumber...) recebem `inputId` e `ariaLabelledby`, apontando para o `<label :id="`${name}_label`">`.
+ */
+export const fieldIdProps = (component: { name?: string } | undefined, name: string) =>
+  NATIVE_INPUT_COMPONENTS.includes(component?.name || '')
+    ? { id: name }
+    : { inputId: name, ariaLabelledby: `${name}_label` };

@@ -1,6 +1,6 @@
 <template>
   <div :style="{ position: 'relative', height, width }">
-    <Radar :data="chartConfig" :options="RADAR_OPTIONS" />
+    <Radar role="img" aria-label="Gráfico radar com as estatísticas do operador" :data="chartConfig" :options="RADAR_OPTIONS" />
   </div>
 </template>
 

@@ -14,7 +14,7 @@
 
             <div class="flex align-items-center gap-3">
               <span class="text-xl font-bold">Arsenal</span>
-              <Button v-if="editable" label="Novo" icon="pi pi-plus" size="small" @click="newWeapon" />
+              <Button v-if="editable" label="Novo" icon="pi pi-plus" @click="newWeapon" />
             </div>
 
             <IconField iconPosition="left">
@@ -37,16 +37,16 @@
           bodyStyle="text-align: center">
           <template #body="{ data: weapon }">
             <div class="flex gap-2 justify-content-start align-items-center">
-              <Button as="a" :href="weapon.invoice" target="_blank" rel="noopener" v-if="weapon.invoice"
+              <Button aria-label="Nota Fiscal" as="a" :href="weapon.invoice" target="_blank" rel="noopener" v-if="weapon.invoice"
                 icon="pi pi-file-pdf" text rounded severity="secondary" v-tooltip.top="'Nota Fiscal'" download
                 style="text-decoration: none;" />
-              <Button v-if="qrcode" icon="pi pi-qrcode" text rounded severity="secondary" v-tooltip.top="'QRCode'"
+              <Button aria-label="QRCode" v-if="qrcode" icon="pi pi-qrcode" text rounded severity="secondary" v-tooltip.top="'QRCode'"
                 @click="openQrDialog(weapon)" />
-              <Button icon="pi pi-history" text rounded severity="secondary" v-tooltip.top="'Manutenções'"
+              <Button aria-label="Manutenções" icon="pi pi-history" text rounded severity="secondary" v-tooltip.top="'Manutenções'"
                 @click="openHistoryMaintenance(weapon)" />
-              <Button icon="pi pi-pencil" text rounded severity="info" v-tooltip.top="'Editar'"
+              <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="info" v-tooltip.top="'Editar'"
                 @click="editWeapon(weapon)" />
-              <Button icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
+              <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
                 @click="confirmDelete(weapon)" />
             </div>
           </template>
@@ -67,7 +67,7 @@
         <FormField v-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field" class="flex flex-column gap-1">
           <div class="flex gap-2">
             <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
-            <label :for="name">{{ label }}</label>
+            <label :id="`${name}_label`" :for="name">{{ label }}</label>
           </div>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
             {{ $field.error?.message }}
@@ -75,9 +75,9 @@
         </FormField>
         <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
           <FloatLabel variant="in">
-            <component :is="component" :id="name" v-bind="props" v-model="$field.value" class="w-full"
+            <component :is="component" v-bind="{ ...fieldIdProps(component, name), ...props }" v-model="$field.value" class="w-full"
               :class="{ 'p-invalid': $field.invalid }" fluid />
-            <label :for="name">{{ label }}</label>
+            <label :id="`${name}_label`" :for="name">{{ label }}</label>
           </FloatLabel>
 
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
@@ -91,11 +91,11 @@
           <template #header="{ chooseCallback, clearCallback, files }">
             <div class="flex flex-wrap justify-between items-center flex-1 gap-4">
               <div class="flex gap-2">
-                <Button @click="chooseCallback" icon="pi pi-file-pdf" rounded variant="outlined" severity="secondary"
+                <Button aria-label="Anexar Nota Fiscal" @click="chooseCallback" icon="pi pi-file-pdf" rounded variant="outlined" severity="secondary"
                   :disabled="files.length === 1" v-tooltip.top="'Anexar Nota Fiscal'"></Button>
-                <Button @click="uploadInvoice" icon="pi pi-save" rounded variant="outlined" severity="success"
+                <Button aria-label="Upload" @click="uploadInvoice" icon="pi pi-save" rounded variant="outlined" severity="success"
                   :disabled="files.length === 0" :loading="uploading" v-tooltip.top="'Upload'"></Button>
-                <Button @click="clearCallback" icon="pi pi-times" rounded variant="outlined" severity="danger"
+                <Button aria-label="Limpar" @click="clearCallback" icon="pi pi-times" rounded variant="outlined" severity="danger"
                   :disabled="files.length === 0" v-tooltip.top="'Limpar'"></Button>
               </div>
             </div>
@@ -140,7 +140,7 @@
             <div class="text-xs font-bold mb-2 text-gray-600">
               {{ selectedWeapon.name }}
             </div>
-            <QrcodeVue :value="generateUrl(selectedWeapon.$id)" :size="200" level="H" background="#ffffff"
+            <QrcodeVue aria-label="QR Code de verificação do armamento" :value="generateUrl(selectedWeapon.$id)" :size="200" level="H" background="#ffffff"
               foreground="#000000" />
             <div class="text-xs mt-2 text-gray-600">
               ID: {{ selectedWeapon.$id }}
@@ -211,8 +211,8 @@ import InputNumber from "primevue/inputnumber";
 import FileUpload, { type FileUploadSelectEvent } from "primevue/fileupload";
 import { WEAPON_TYPES, CATEGORIES, WEAPON_TYPES_OPTIONS, CATEGORIES_OPTIONS } from "@/constants/airsoft";
 import { ArsenalService, type IArsenal } from "@/services/arsenal";
-import { InputMask, ToggleSwitch, useConfirm } from "primevue";
-import { formatDate, getMaintenanceStatusLabel, getMaintenanceTypeLabel, getSearchableKeys, type IFields } from "@/functions/utils";
+import { ToggleSwitch, useConfirm } from "primevue";
+import { formatDate, getMaintenanceStatusLabel, getMaintenanceTypeLabel, getSearchableKeys, type IFields, fieldIdProps } from "@/functions/utils";
 import ColumnContent from "../ColumnContent.vue";
 import { MaintenanceService, type IMaintenance } from "@/services/maintenance";
 import type { IOperator } from "@/services/operator";
@@ -296,9 +296,10 @@ const fields = computed<IFields[]>(() => [
   },
   { name: "fps", label: "FPS", component: InputNumber, col: '4' },
   {
-    name: "joule", label: "Joule", component: InputMask, col: '4', props: {
-      mask: "9.99", inputmode: "numeric"
-    }
+    name: "joule", label: "Joule", component: InputNumber, col: '4', props: {
+      mode: 'decimal', minFractionDigits: 2, maxFractionDigits: 2, min: 0, locale: 'pt-BR'
+    },
+    callback: (value) => (value === null || value === undefined || value === '' ? '' : Number(value).toFixed(2).replace('.', ','))
   },
   {
     name: "maintenance_at", label: "Última Manutenção", component: DatePicker, col: '4',
@@ -322,7 +323,7 @@ const weaponSchema = z.object({
   name: z.string("Nome é obrigatório!").min(2, "O nome precisa ter ao menos 2 caractere!"),
   type: z.number({ error: "Selecione o tipo" }),
   category: z.number({ error: "Selecione a categoria" }),
-  joule: z.coerce.number({ error: "Informe o Joule" }).gt(0, { error: "Joule deve ser maior que 0.00" }).transform((value) => value ? value.toFixed(2) : ''),
+  joule: z.number({ error: "Informe o Joule" }).gt(0, { error: "Joule deve ser maior que 0.00" }),
   fps: z.number({ error: "Informe o FPS" }).max(550, { error: "FPS deve ser menor ou igual a 550" }).gt(0, { error: "FPS deve ser maior que 0" }),
   maintenance_at: z.custom().refine((date) => date instanceof Date || typeof date === 'string', "Data obrigatória").transform((date) => date && formatDate(date).toISOString()).nullish().optional(),
   is_favorite: z.boolean().nullish(),

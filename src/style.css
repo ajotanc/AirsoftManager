@@ -1,3 +1,9 @@
+/* Tailwind sem preflight (reset global), para coexistir com o PrimeFlex até a migração. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@plugin "tailwindcss-primeui";
+
 :root {
   --font-family: "Google Sans Flex Variable", system-ui, -apple-system, sans-serif;
 }
@@ -155,4 +161,60 @@ body {
   50% {
     opacity: 0;
   }
+}
+/* Botão com texto tem a mesma altura dos campos (input/select com FloatLabel "in" = 46px); os só com ícone ficam compactos */
+.p-button:not(.p-button-icon-only) {
+  min-height: 2.875rem;
+}
+
+/* Botão dentro do grupo de input: quadrado 1:1 com a altura do campo (a largura acompanha a altura que o grupo estica), mantendo o canto externo arredondado do grupo */
+.p-inputgroupaddon:has(.p-button) {
+  padding: 0;
+  overflow: hidden;
+  flex: none;
+  width: auto;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+}
+.p-inputgroupaddon .p-button {
+  border-radius: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Spinner do botão em carregamento: um pouco maior para acompanhar o texto de 46px de altura */
+.p-button .p-button-loading-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Botão só com ícone é sempre quadrado 1:1 (40px). Ao lado de campos/botões de 46px, use a classe .btn-field para chegar nos 46px. */
+.p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.p-button-icon-only.btn-field:not(.p-button-sm):not(.p-button-lg) {
+  width: 2.875rem;
+  height: 2.875rem;
+}
+
+/* Ícone de campo (calendário do DatePicker, setas do InputNumber em linha): quadrado 1:1 com a altura do campo (46px) */
+.p-datepicker > .p-datepicker-dropdown,
+.p-inputnumber-horizontal .p-inputnumber-button {
+  width: 2.875rem;
+  height: auto;
+  align-self: stretch;
+}
+
+/* Cabeçalho e rodapé de tabela: campos sem rótulo flutuante têm ~34px, então os botões seguem a mesma altura (e os só de ícone são 34x34, 1:1) */
+.p-datatable-header .p-button:not(.p-button-icon-only),
+.p-datatable-footer .p-button:not(.p-button-icon-only),
+.p-paginator .p-button:not(.p-button-icon-only) {
+  min-height: 0;
+}
+.p-datatable-header .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
+.p-datatable-footer .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
+.p-paginator .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
+  width: 2.125rem;
+  height: 2.125rem;
 }

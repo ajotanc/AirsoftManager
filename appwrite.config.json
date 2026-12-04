@@ -41,58 +41,32 @@
     },
     "functions": [
         {
-            "$id": "694034c8001fdaa2f137",
-            "name": "Payment MercadoPago",
+            "$id": "general",
+            "name": "General",
             "runtime": "node-22",
-            "path": "functions/Payment MercadoPago",
-            "entrypoint": "/",
+            "path": "functions/General",
+            "entrypoint": "src/main.js",
             "execute": [
-                "any"
+                "users",
+                "guests"
             ],
             "enabled": true,
             "logging": true,
             "events": [],
-            "schedule": "",
-            "timeout": 15,
-            "commands": "npm install",
+            "schedule": "0 11 1 * *",
+            "timeout": 30,
+            "commands": "",
             "scopes": [
                 "databases.read",
                 "databases.write",
-                "collections.read",
-                "collections.write",
-                "attributes.read",
-                "attributes.write",
-                "indexes.read",
-                "indexes.write",
-                "documents.read",
-                "documents.write"
-            ],
-            "deploymentRetention": 0
-        },
-        {
-            "$id": "6970254e0028502152c5",
-            "name": "MonthlyFee",
-            "runtime": "node-22",
-            "path": "functions/MonthlyFee",
-            "entrypoint": "/",
-            "execute": [],
-            "enabled": true,
-            "logging": true,
-            "events": [],
-            "schedule": "0 13 1 * *",
-            "timeout": 15,
-            "commands": "npm install",
-            "scopes": [
-                "databases.read",
-                "databases.write",
-                "collections.read",
-                "collections.write",
-                "attributes.read",
-                "attributes.write",
-                "indexes.read",
-                "indexes.write",
-                "documents.read",
-                "documents.write"
+                "tables.read",
+                "tables.write",
+                "columns.read",
+                "columns.write",
+                "rows.read",
+                "rows.write",
+                "users.read",
+                "users.write"
             ],
             "deploymentRetention": 0
         }
@@ -1313,8 +1287,7 @@
                 "create(\"users\")",
                 "read(\"users\")",
                 "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"guests\")"
+                "delete(\"users\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "payments",
@@ -2708,10 +2681,9 @@
         {
             "$id": "carpool_requests",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cEventsManage\")",
+                "delete(\"label:cEventsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "carpool_requests",
@@ -2757,10 +2729,9 @@
         {
             "$id": "visitors",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cGuestsManage\")",
+                "delete(\"label:cGuestsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "guests",
@@ -2782,15 +2753,6 @@
                     "required": false,
                     "array": false,
                     "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "phone",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 11,
                     "default": null,
                     "encrypt": false
                 },
@@ -2828,15 +2790,15 @@
         {
             "$id": "skill_ratings",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cSettingsManage\")",
+                "update(\"label:cSettingsManage\")",
+                "delete(\"label:cSettingsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "skill_ratings",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "voter",
@@ -2877,10 +2839,9 @@
         {
             "$id": "participations",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cEventsManage\")",
+                "delete(\"label:cEventsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "participations",
@@ -2931,10 +2892,9 @@
         {
             "$id": "loadouts",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cArmoryManage\")",
+                "delete(\"label:cArmoryManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "loadouts",
@@ -3059,11 +3019,9 @@
         {
             "$id": "arsenals",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"any\")"
+                "update(\"label:cArmoryManage\")",
+                "delete(\"label:cArmoryManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "arsenals",
@@ -3137,12 +3095,12 @@
                 },
                 {
                     "key": "joule",
-                    "type": "string",
+                    "type": "double",
                     "required": false,
                     "array": false,
-                    "size": 4,
                     "default": null,
-                    "encrypt": false
+                    "min": -1.7976931348623157e+308,
+                    "max": 1.7976931348623157e+308
                 },
                 {
                     "key": "invoice",
@@ -3173,15 +3131,15 @@
         {
             "$id": "maintenance",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cArmoryManage\")",
+                "update(\"label:cArmoryManage\")",
+                "delete(\"label:cArmoryManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "maintenance",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "status",
@@ -3244,12 +3202,12 @@
                 },
                 {
                     "key": "joule",
-                    "type": "string",
+                    "type": "double",
                     "required": false,
                     "array": false,
-                    "size": 4,
                     "default": null,
-                    "encrypt": false
+                    "min": -1.7976931348623157e+308,
+                    "max": 1.7976931348623157e+308
                 },
                 {
                     "key": "fps",
@@ -3266,16 +3224,12 @@
         {
             "$id": "operators",
             "$permissions": [
-                "create(\"users\")",
-                "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"guests\")"
+                "read(\"users\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "operators",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "codename",
@@ -3321,33 +3275,6 @@
                     "max": 5
                 },
                 {
-                    "key": "identity",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 11,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "general_registration",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 25,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "blood_type",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 3,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
                     "key": "birth_date",
                     "type": "datetime",
                     "required": false,
@@ -3356,151 +3283,11 @@
                     "format": ""
                 },
                 {
-                    "key": "mother_name",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "father_name",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
                     "key": "phone",
                     "type": "string",
                     "required": false,
                     "array": false,
                     "size": 11,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "cep",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 8,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "address",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "address_number",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "neighborhood",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "city",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "state",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 2,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "health_plan",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": null
-                },
-                {
-                    "key": "health_plan_name",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "health_plan_number",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "emergency_contact",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "emergency_contact_phone",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 11,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "allergies",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "continuous_medication",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": null
-                },
-                {
-                    "key": "medication_details",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 255,
                     "default": null,
                     "encrypt": false
                 },
@@ -3614,33 +3401,6 @@
                     "encrypt": false
                 },
                 {
-                    "key": "xp",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "level",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
-                    "key": "prestige",
-                    "type": "integer",
-                    "required": false,
-                    "array": false,
-                    "default": 0,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
-                },
-                {
                     "key": "name",
                     "type": "string",
                     "required": false,
@@ -3655,15 +3415,6 @@
                     "required": false,
                     "array": false,
                     "default": null
-                },
-                {
-                    "key": "badges",
-                    "type": "string",
-                    "required": false,
-                    "array": true,
-                    "size": 255,
-                    "default": null,
-                    "encrypt": false
                 },
                 {
                     "key": "featured_badges",
@@ -3702,22 +3453,6 @@
                     "encrypt": false
                 },
                 {
-                    "key": "is_online",
-                    "type": "boolean",
-                    "required": false,
-                    "array": false,
-                    "default": null
-                },
-                {
-                    "key": "last_seen",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
-                    "size": 50,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
                     "key": "courses",
                     "type": "string",
                     "required": false,
@@ -3737,6 +3472,22 @@
                     "twoWayKey": "operator",
                     "onDelete": "setNull",
                     "side": "parent"
+                },
+                {
+                    "key": "consent_accepted_at",
+                    "type": "datetime",
+                    "required": false,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "consent_version",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 16,
+                    "encrypt": false
                 }
             ],
             "indexes": []
@@ -3744,15 +3495,15 @@
         {
             "$id": "rankings",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cTournamentsManage\")",
+                "update(\"label:cTournamentsManage\")",
+                "delete(\"label:cTournamentsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "rankings",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "kills",
@@ -3895,15 +3646,15 @@
         {
             "$id": "cashflow",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cFinanceManage\")",
+                "update(\"label:cFinanceManage\")",
+                "delete(\"label:cFinanceManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "cashflow",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "description",
@@ -3994,10 +3745,9 @@
         {
             "$id": "carpools",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cEventsManage\")",
+                "delete(\"label:cEventsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "carpools",
@@ -4061,16 +3811,16 @@
         {
             "$id": "events",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"guests\")"
+                "read(\"guests\")",
+                "create(\"label:cEventsManage\")",
+                "update(\"label:cEventsManage\")",
+                "delete(\"label:cEventsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "events",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "title",
@@ -4272,15 +4022,15 @@
         {
             "$id": "schedules",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cSchedulesManage\")",
+                "update(\"label:cSchedulesManage\")",
+                "delete(\"label:cSchedulesManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "schedules",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "type",
@@ -4365,10 +4115,9 @@
         {
             "$id": "feedbacks",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cOperatorsManage\")",
+                "delete(\"label:cOperatorsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "feedbacks",
@@ -4432,10 +4181,7 @@
         {
             "$id": "school_questions",
             "$permissions": [
-                "create(\"users\")",
-                "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "read(\"users\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "school_questions",
@@ -4456,15 +4202,6 @@
                     "type": "string",
                     "required": false,
                     "array": true,
-                    "size": 1024,
-                    "default": null,
-                    "encrypt": false
-                },
-                {
-                    "key": "correct_option",
-                    "type": "string",
-                    "required": false,
-                    "array": false,
                     "size": 1024,
                     "default": null,
                     "encrypt": false
@@ -4502,10 +4239,7 @@
         {
             "$id": "school_answers",
             "$permissions": [
-                "create(\"users\")",
-                "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "read(\"users\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "school_answers",
@@ -4570,6 +4304,76 @@
                     "twoWayKey": "school_answers",
                     "onDelete": "setNull",
                     "side": "child"
+                },
+                {
+                    "key": "correct",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "score",
+                    "type": "double",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "min": -1.7976931348623157e+308,
+                    "max": 1.7976931348623157e+308
+                },
+                {
+                    "key": "percentage",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "passed",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "keys",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "default": null,
+                    "size": 1024,
+                    "encrypt": false
+                },
+                {
+                    "key": "semester",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 16,
+                    "encrypt": false
+                },
+                {
+                    "key": "exam",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 64,
+                    "encrypt": false
+                },
+                {
+                    "key": "question_ids",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "default": null,
+                    "size": 64,
+                    "encrypt": false
                 }
             ],
             "indexes": []
@@ -4577,15 +4381,15 @@
         {
             "$id": "tournament_matches",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cTournamentsManage\")",
+                "update(\"label:cTournamentsManage\")",
+                "delete(\"label:cTournamentsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "tournament_matches",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "top_side",
@@ -4677,15 +4481,15 @@
         {
             "$id": "tournament_teams",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cTournamentsManage\")",
+                "update(\"label:cTournamentsManage\")",
+                "delete(\"label:cTournamentsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "tournament_teams",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "name",
@@ -4735,15 +4539,15 @@
         {
             "$id": "goals",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cFinanceManage\")",
+                "update(\"label:cFinanceManage\")",
+                "delete(\"label:cFinanceManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "goals",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "title",
@@ -4804,10 +4608,9 @@
         {
             "$id": "visitor_participations",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cEventsManage\")",
+                "delete(\"label:cEventsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "guest_participations",
@@ -4851,16 +4654,16 @@
         {
             "$id": "settings",
             "$permissions": [
-                "read(\"guests\")",
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "read(\"guests\")",
+                "create(\"label:cSettingsManage\")",
+                "update(\"label:cSettingsManage\")",
+                "delete(\"label:cSettingsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "settings",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "tactical_map",
@@ -4928,12 +4731,12 @@
                 },
                 {
                     "key": "monthly_fee",
-                    "type": "integer",
+                    "type": "double",
                     "required": false,
                     "array": false,
                     "default": null,
-                    "min": -9223372036854775808,
-                    "max": 9223372036854775807
+                    "min": -1.7976931348623157e+308,
+                    "max": 1.7976931348623157e+308
                 },
                 {
                     "key": "max_pending_payments",
@@ -4943,6 +4746,40 @@
                     "default": null,
                     "min": -9223372036854775808,
                     "max": 9223372036854775807
+                },
+                {
+                    "key": "blue_team",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "yellow_team",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "rangers",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "split_teams",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
                 }
             ],
             "indexes": []
@@ -4950,11 +4787,10 @@
         {
             "$id": "payments",
             "$permissions": [
-                "create(\"users\")",
-                "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"guests\")"
+                "read(\"label:cFinanceManage\")",
+                "create(\"label:cFinanceManage\")",
+                "update(\"label:cFinanceManage\")",
+                "delete(\"label:cFinanceManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "payments",
@@ -5053,15 +4889,15 @@
         {
             "$id": "tournaments",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cTournamentsManage\")",
+                "update(\"label:cTournamentsManage\")",
+                "delete(\"label:cTournamentsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "tournaments",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "name",
@@ -5192,10 +5028,9 @@
         {
             "$id": "vehicles",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "update(\"label:cOperatorsManage\")",
+                "delete(\"label:cOperatorsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "vehicles",
@@ -5265,15 +5100,15 @@
         {
             "$id": "tournament_registrations",
             "$permissions": [
-                "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")"
+                "create(\"label:cTournamentsManage\")",
+                "update(\"label:cTournamentsManage\")",
+                "delete(\"label:cTournamentsManage\")"
             ],
             "databaseId": "69402ceb0012610399be",
             "name": "tournament_registrations",
             "enabled": true,
-            "rowSecurity": true,
+            "rowSecurity": false,
             "columns": [
                 {
                     "key": "operator",
@@ -5310,6 +5145,422 @@
                 }
             ],
             "indexes": []
+        },
+        {
+            "$id": "school_answer_keys",
+            "name": "Gabarito da escola",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": false,
+            "$permissions": [],
+            "columns": [
+                {
+                    "key": "correct_option",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 1024,
+                    "encrypt": false
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "school_exams",
+            "name": "Provas abertas da escola",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": false,
+            "$permissions": [],
+            "columns": [
+                {
+                    "key": "operator",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 64,
+                    "encrypt": false
+                },
+                {
+                    "key": "mode",
+                    "type": "varchar",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "size": 16,
+                    "encrypt": false
+                },
+                {
+                    "key": "categories",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "default": null,
+                    "size": 16,
+                    "encrypt": false
+                },
+                {
+                    "key": "questions",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "default": null,
+                    "size": 64,
+                    "encrypt": false
+                },
+                {
+                    "key": "expires_at",
+                    "type": "datetime",
+                    "required": false,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "used",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "operator_progress",
+            "name": "Progresso dos operadores",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": false,
+            "$permissions": [
+                "read(\"users\")"
+            ],
+            "columns": [
+                {
+                    "key": "xp",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "level",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 1,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "prestige",
+                    "type": "integer",
+                    "required": false,
+                    "array": false,
+                    "default": 0,
+                    "min": -9223372036854775808,
+                    "max": 9223372036854775807
+                },
+                {
+                    "key": "badges",
+                    "type": "varchar",
+                    "required": false,
+                    "array": true,
+                    "default": null,
+                    "size": 255,
+                    "encrypt": false
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "operator_private",
+            "$permissions": [
+                "read(\"label:cOperatorsPersonalData\")"
+            ],
+            "databaseId": "69402ceb0012610399be",
+            "name": "Dados pessoais dos operadores",
+            "enabled": true,
+            "rowSecurity": true,
+            "columns": [
+                {
+                    "key": "identity",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 11,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "general_registration",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 25,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "blood_type",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 3,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "mother_name",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "father_name",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "cep",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 8,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "address",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "address_number",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "neighborhood",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "city",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "state",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 2,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "health_plan",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "health_plan_name",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "health_plan_number",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "emergency_contact",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "emergency_contact_phone",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 11,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "allergies",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "continuous_medication",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": null
+                },
+                {
+                    "key": "medication_details",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "visitor_private",
+            "name": "Telefone dos convidados",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": true,
+            "$permissions": [
+                "read(\"label:cGuestsManage\")",
+                "update(\"label:cGuestsManage\")",
+                "delete(\"label:cGuestsManage\")"
+            ],
+            "columns": [
+                {
+                    "key": "phone",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 11,
+                    "default": null,
+                    "encrypt": false
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "operator_presence",
+            "name": "Presença dos operadores",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": true,
+            "$permissions": [
+                "read(\"users\")"
+            ],
+            "columns": [
+                {
+                    "key": "is_online",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                },
+                {
+                    "key": "last_seen",
+                    "type": "datetime",
+                    "required": false,
+                    "array": false,
+                    "default": null,
+                    "format": ""
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "roles",
+            "name": "Cargos",
+            "databaseId": "69402ceb0012610399be",
+            "enabled": true,
+            "rowSecurity": false,
+            "$permissions": [
+                "read(\"users\")"
+            ],
+            "columns": [
+                {
+                    "key": "name",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 80,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "description",
+                    "type": "string",
+                    "required": false,
+                    "array": false,
+                    "size": 255,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "capabilities",
+                    "type": "string",
+                    "required": false,
+                    "array": true,
+                    "size": 64,
+                    "default": null,
+                    "encrypt": false
+                },
+                {
+                    "key": "system",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                },
+                {
+                    "key": "locked",
+                    "type": "boolean",
+                    "required": false,
+                    "array": false,
+                    "default": false
+                }
+            ],
+            "indexes": []
         }
     ],
     "buckets": [
@@ -5318,11 +5569,19 @@
             "$permissions": [
                 "create(\"users\")",
                 "read(\"users\")",
-                "update(\"users\")",
-                "delete(\"users\")",
-                "read(\"guests\")"
+                "read(\"guests\")",
+                "update(\"label:cEventsManage\")",
+                "update(\"label:cFinanceManage\")",
+                "update(\"label:cArmoryManage\")",
+                "update(\"label:cOperatorsManage\")",
+                "update(\"label:cSettingsManage\")",
+                "delete(\"label:cEventsManage\")",
+                "delete(\"label:cFinanceManage\")",
+                "delete(\"label:cArmoryManage\")",
+                "delete(\"label:cOperatorsManage\")",
+                "delete(\"label:cSettingsManage\")"
             ],
-            "fileSecurity": false,
+            "fileSecurity": true,
             "name": "General",
             "enabled": true,
             "maximumFileSize": 5000000,

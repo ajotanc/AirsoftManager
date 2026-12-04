@@ -4,9 +4,12 @@
       <h1 class="text-2xl font-bold m-0 text-900">Transparência Financeira</h1>
       <div class="flex">
         <InputGroup>
-          <Select v-model="selectedYear" :options="years" @change="loadServices" placeholder="Ano" class="w-10rem" />
+          <FloatLabel variant="in" class="w-10rem">
+            <Select v-model="selectedYear" input-id="year" :options="years" @change="loadServices" fluid />
+            <label for="year">Ano</label>
+          </FloatLabel>
           <InputGroupAddon>
-            <Button icon="pi pi-refresh" @click="loadServices" :loading="loading" severity="secondary" />
+            <Button aria-label="Atualizar" icon="pi pi-refresh" @click="loadServices" :loading="loading" severity="secondary" />
           </InputGroupAddon>
         </InputGroup>
       </div>
@@ -30,7 +33,7 @@
             </div>
           </div>
 
-          <ProgressBar :value="percentage" :showValue="false" style="height: 0.5rem;"
+          <ProgressBar aria-label="Progresso da arrecadação" :value="percentage" :showValue="false" style="height: 0.5rem;"
             :pt="{ value: { style: { backgroundColor: 'var(--p-yellow-900)' } } }" />
 
           <div class="mt-2 text-xs flex justify-content-between align-items-center">
@@ -43,7 +46,7 @@
                 </span>
               </template>
             </div>
-            <span>{{ percentage }}% concluído</span>
+            <span class="white-space-nowrap font-bold">{{ percentage }}%</span>
           </div>
         </div>
       </div>
@@ -118,7 +121,7 @@
         <div class="card shadow-3 p-4 border-round bg-white">
           <span class="text-xl font-bold block mb-4">Evolução Mensal (R$)</span>
           <div class="chart-container">
-            <Chart type="bar" :data="barData" :options="barOptions" class="h-full" />
+            <Chart type="bar" :canvasProps="{ role: 'img', 'aria-label': 'Gráfico de barras das receitas e despesas' }" :data="barData" :options="barOptions" class="h-full" />
           </div>
         </div>
       </div>
@@ -127,7 +130,7 @@
         <div class="card shadow-3 p-4 border-round bg-white">
           <span class="text-xl font-bold block mb-4">Gastos por Categoria</span>
           <div class="chart-container">
-            <Chart type="doughnut" :data="pieData" :options="pieOptions" class="h-full" />
+            <Chart type="doughnut" :canvasProps="{ role: 'img', 'aria-label': 'Gráfico de rosca da distribuição financeira' }" :data="pieData" :options="pieOptions" class="h-full" />
           </div>
         </div>
       </div>
@@ -136,7 +139,7 @@
         <div class="card shadow-3 p-4 border-round bg-white">
           <div class="flex justify-content-between align-items-center mb-4">
             <span class="text-xl font-bold">Últimas Movimentações</span>
-            <Button label="Histórico" icon="pi pi-list" class="p-button-text" @click="cashflowDialog = true" />
+            <Button label="Histórico" icon="pi pi-list" text @click="cashflowDialog = true" />
           </div>
 
           <ul v-if="cashflows.length > 0" class="list-none p-0 m-0">
@@ -176,6 +179,7 @@ import { ref, onMounted, computed } from "vue";
 import Chart from 'primevue/chart';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
+import FloatLabel from 'primevue/floatlabel';
 import Dialog from 'primevue/dialog';
 import InputGroup from 'primevue/inputgroup';
 import InputGroupAddon from 'primevue/inputgroupaddon';

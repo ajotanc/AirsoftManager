@@ -24,6 +24,18 @@ export const EVENT_TYPES = {
   8: "Mídia"
 };
 
+/** Graduação por estrelas (operator.rating). 0 ou vazio é Novato. */
+export const RATING_RANKS: Record<number, string> = {
+  0: "Novato",
+  1: "Recruta",
+  2: "Oficial Êxodo",
+  3: "Especialista",
+  4: "Veterano",
+  5: "Comando",
+};
+
+export const getRatingRank = (rating?: number | null): string | undefined => RATING_RANKS[Math.max(0, Math.min(5, Math.round(rating ?? 0)))];
+
 export const XP_VALUES = {
   GAME: 100,
   MAINTENANCE: 200,
@@ -232,18 +244,7 @@ export const UNIFORMS_OPTIONS = Object.entries(UNIFORMS).map(
 
 export const PMC_EXCEPTIONS = ["helmet", "ski_mask"];
 
-export const ROLES = [
-  { label: "Administrador", value: "admin" },
-  { label: "Armaria", value: "armorer" },
-  { label: "Gestão Administrativa", value: "administrative" },
-  { label: "Financeiro", value: "financial" },
-  { label: "Eventos", value: "event" },
-  { label: "Comunicação & Mídias", value: "media" },
-  { label: "Operador", value: "operator" },
-  { label: "Recruta", value: "recruit" },
-  { label: "Padrão & Equipamentos", value: "uniform" },
-  { label: "Visitante", value: "visitor" },
-];
+// Os cargos não ficam mais aqui: são cadastrados em Configurações > Cargos (tabela roles). Ver src/constants/permissions.ts.
 
 export const SHIRT_SIZES = ["PP", "P", "M", "G", "GG", "XG"];
 export const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];

@@ -2,81 +2,24 @@
     <div class="card">
         <AppTable title="Evento(s)" :value="events" :fields="fields" :loading="loading" icon="ri-calendar-event-line">
             <template #header-actions>
-                <Button label="Novo" icon="pi pi-plus" size="small" @click="newEvent" />
+                <Button v-if="authStore.can('events.manage')" label="Novo" icon="pi pi-plus" @click="newEvent" />
             </template>
             <template #actions="{ data }">
-                <Button icon="pi pi-pencil" rounded severity="info" v-tooltip.top="'Editar'" @click="editEvent(data)"
+                <Button v-if="authStore.can('events.manage')" aria-label="Editar" icon="pi pi-pencil" rounded severity="info" v-tooltip.top="'Editar'" @click="editEvent(data)"
                     :disabled="data.is_finished" />
-                <Button icon="pi pi-link" @click="goToEvent(data.$id)" rounded v-tooltip.top="'Detalhes'" />
-                <ButtonShare :event="data" icon="pi pi-copy" rounded severity="warn"
+                <Button aria-label="Detalhes" icon="pi pi-link" @click="goToEvent(data.$id)" rounded v-tooltip.top="'Detalhes'" />
+                <ButtonShare :event="data" aria-label="Copiar conteúdo" icon="pi pi-copy" rounded severity="warn"
                     v-tooltip.top="'Copiar Conteúdo'" />
-                <ButtonShare :event="data" icon="pi pi-share-alt" rounded severity="help"
+                <ButtonShare :event="data" aria-label="Compartilhar" icon="pi pi-share-alt" rounded severity="help"
                     v-tooltip.top="'Compartilhar'" />
-                <Button icon="pi pi-trash" rounded severity="danger" v-tooltip.top="'Excluir'"
+                <Button v-if="authStore.can('events.manage')" aria-label="Excluir" icon="pi pi-trash" rounded severity="danger" v-tooltip.top="'Excluir'"
                     @click="confirmDelete(data)" :disabled="data.is_finished" />
             </template>
         </AppTable>
 
-        <Dialog v-model:visible="eventDialog" header="Detalhes do Evento" modal
-            :style="{ width: '90vw', maxWidth: '667px' }">
-            <Form :resolver="resolver" :initialValues="selectedEvent" @submit="saveEvent"
-                :key="selectedEvent.$id || 'new'" class="grid">
-                <template v-for="{ name, component, label, col, props, hidden } in fields" :key="name">
-                    <div :class="`col-12 md:col-${col || 12}`" v-if="!hidden">
-                        <FormField v-if="component.name === 'Editor'" :name="name" v-slot="$field"
-                            class="flex flex-column gap-1">
-                            <label :for="name" class="font-bold">{{ label }}</label>
-                            <Editor v-model="$field.value" editorStyle="height: 260px"
-                                placeholder="Escreva os detalhes da operação aqui..." />
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                        <FormField v-else-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field"
-                            class="flex flex-column gap-1">
-                            <div class="flex align-items-center gap-2">
-                                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value"
-                                    fluid />
-                                <label :for="name" class="font-bold">{{ label }}</label>
-                            </div>
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                        <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
-                            <FloatLabel variant="in">
-                                <component :is="component" :id="name" v-bind="props" v-model="$field.value"
-                                    class="w-full" :class="{ 'p-invalid': $field.invalid }" fluid />
-                                <label :for="name">{{ label }}</label>
-                            </FloatLabel>
-
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                    </div>
-                </template>
-                <div class="col-12">
-                    <Image v-if="preview || selectedEvent.thumbnail"
-                        :src="(preview ?? selectedEvent.thumbnail ?? undefined) as string | undefined" class="mb-3"
-                        imageClass="w-full" preview />
-                    <FileUpload accept="image/*" :maxFileSize="MAX_FILE_SIZE" fluid chooseLabel="Imagem"
-                        @select="onSelectFile" @remove="onRemoveFile" @clear="onClearFiles" :multiple="false"
-                        :upload-button-props="{ style: { display: 'none' } }">
-                        <template #empty>
-                            <span>Nenhum imagem selecionado.</span>
-                        </template>
-                    </FileUpload>
-                </div>
-                <div class="col-12 pb-0">
-                    <div class="flex justify-content-end gap-2">
-                        <Button label="Cancelar" outlined @click="eventDialog = false" />
-                        <Button type="submit" label="Salvar"
-                            :disabled="!selectedEvent.file && !selectedEvent.thumbnail" />
-                    </div>
-                </div>
-            </Form>
-        </Dialog>
+        <AppFormDialog v-model:visible="eventDialog" :header="selectedEvent.$id ? 'Editar Evento' : 'Novo Evento'" :fields="fields"
+            :initialValues="selectedEvent" :resolver="resolver" requiredFile :currentFileUrl="selectedEvent.thumbnail"
+            :loading="saving" @submit="saveEvent" />
     </div>
 </template>
 
@@ -84,24 +27,24 @@
 import { ref, onMounted } from "vue";
 import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import FloatLabel from "primevue/floatlabel";
 import InputText from "primevue/inputtext";
 import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import InputMask from "primevue/inputmask";
 import FileUpload from "primevue/fileupload";
 import MultiSelect from "primevue/multiselect";
-import Message from "primevue/message";
-import { Form } from '@primevue/forms';
 import { z } from 'zod';
 import { zodResolver } from "@primevue/forms/resolvers/zod";
-import { InputNumber, ToggleSwitch, useConfirm, type FileUploadSelectEvent } from "primevue";
+import { InputNumber, ToggleSwitch, useConfirm } from "primevue";
 import { EventService, type IEvent } from "@/services/event";
 import { formatDate, goToEvent, type IFields } from "@/functions/utils";
 import { EVENT_TYPES, RULES } from "@/constants/airsoft";
 import Editor from "primevue/editor";
 import ButtonShare from "@/components/ButtonShare.vue";
+import AppFormDialog from "@/components/AppFormDialog.vue";
+import { useOperator } from "@/composables/useOperator";
+
+const { authStore } = useOperator();
 
 onMounted(() => {
     loadServices();
@@ -127,7 +70,7 @@ const confirm = useConfirm();
 const eventDialog = ref(false);
 const selectedEvent = ref({} as IEvent);
 
-const preview = ref<string | ArrayBuffer | null>(null);
+const saving = ref(false);
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -151,11 +94,9 @@ const missionSchema = z.object({
 
 const resolver = ref(zodResolver(missionSchema));
 
-const saveEvent = async ({ valid, values }: { valid: boolean; values: Partial<IEvent> }) => {
-    if (!valid) return false;
-
+const saveEvent = async (values: Partial<IEvent>, file?: File) => {
+    saving.value = true;
     try {
-        const file = selectedEvent.value.file as File;
         const payload = {
             ...values,
             location_coords: await getCoordinates(values.location_url!),
@@ -188,6 +129,7 @@ const saveEvent = async ({ valid, values }: { valid: boolean; values: Partial<IE
             life: 4000,
         });
     } finally {
+        saving.value = false;
         hideDialog();
     }
 };
@@ -207,10 +149,8 @@ const fields: IFields[] = [
     },
     {
         name: 'description', label: 'Briefing da Missão', component: Editor, col: '12', props: {
-            rows: 5,
-            cols: 30,
-            style: "resize: none",
-            editorStyle: "height: 12.5rem"
+            editorStyle: "height: 260px",
+            placeholder: "Escreva os detalhes da operação aqui..."
         },
         isHtml: true
     },
@@ -254,6 +194,10 @@ const fields: IFields[] = [
         component: ToggleSwitch,
         col: "6"
     },
+    {
+        name: "file", label: "Imagem", component: FileUpload, col: "12", hiddenTable: true, emptyMessage: "Nenhuma imagem selecionada.",
+        props: { chooseLabel: "Imagem", accept: "image/*", maxFileSize: MAX_FILE_SIZE, multiple: false, "upload-button-props": { style: { display: "none" } } },
+    },
 ];
 
 const getCoordinates = async (url: string) => {
@@ -262,32 +206,6 @@ const getCoordinates = async (url: string) => {
     return coords;
 }
 
-
-const onSelectFile = async (event: FileUploadSelectEvent) => {
-    const file = Array.isArray(event.files) ? event.files[0] : event.files;
-
-    if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-        preview.value = reader.result;
-    };
-
-    reader.readAsDataURL(file);
-
-    selectedEvent.value.file = file;
-};
-
-const onRemoveFile = () => {
-    preview.value = null;
-    selectedEvent.value.file = null;
-};
-
-const onClearFiles = () => {
-    preview.value = null;
-    selectedEvent.value.file = null;
-};
 
 const confirmDelete = (event: IEvent) => {
     confirm.require({

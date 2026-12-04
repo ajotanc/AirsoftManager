@@ -10,7 +10,7 @@
         <template v-else>
           <div class="p-2 h-full w-full">
             <Card
-              class="h-full border-1 border-200 flex flex-column overflow-hidden shadow-2 surface-card tournament-card">
+              class="h-full border-1 border-surface-200 flex flex-column overflow-hidden shadow-2 surface-card tournament-card">
               <template #title>
                 <div class="flex flex-column gap-2">
                   <!-- Badges Header -->
@@ -52,7 +52,7 @@
 
                   <!-- Awards Section -->
                   <div v-if="tournament.awards && tournament.awards.length > 0"
-                    class="flex flex-column mt-auto pt-3 border-top-1 border-100">
+                    class="flex flex-column mt-auto pt-3 border-top-1 border-surface-100">
                     <div class="flex flex-column gap-1">
                       <div v-for="(award, idx) in tournament.awards" :key="idx"
                         class="flex align-items-center gap-2 text-xs font-medium px-2 py-1 border-round"
@@ -67,8 +67,7 @@
 
               <template #footer>
                 <div class="mt-auto pt-2">
-                  <Button label="Ver Torneio" icon="pi pi-bolt" aria-label="Ver detalhes do torneio"
-                    class="w-full p-button-sm p-button-warning font-bold shadow-1"
+                  <Button label="Ver Torneio" icon="pi pi-bolt" aria-label="Ver detalhes do torneio" severity="warn" class="w-full font-bold shadow-1"
                     @click="goToTournament(tournament.$id)" />
                 </div>
               </template>

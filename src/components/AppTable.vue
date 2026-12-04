@@ -5,7 +5,7 @@
       paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
       :rowsPerPageOptions="[20, 40, 60, 80, 100]"
       :currentPageReportTemplate="`Exibindo {first} a {last} de {totalRecords} ${resourceName}`"
-      tableStyle="min-width: 60rem" size="small">
+      tableStyle="min-width: 60rem">
       <template #header v-if="header">
         <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
           <div class="flex align-items-center gap-3">
@@ -18,7 +18,7 @@
 
             <IconField iconPosition="left">
               <InputIcon><i class="pi pi-search" /></InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Procurar..." fluid />
+              <InputText v-model="filters['global'].value" placeholder="Procurar..." aria-label="Procurar" fluid />
             </IconField>
           </div>
         </div>
@@ -122,6 +122,15 @@ const getSearchableString = (item: T, fields: IFields[]) => {
         return String((val as FormRecord)[optLabelKey] ?? "");
       }
 
+      // lista (ex.: operadores de um cronograma): String() de objetos populados do Appwrite lança erro, então usa o rótulo de cada item
+      if (Array.isArray(val)) {
+        return val.map((item) => {
+          if (item && typeof item === 'object') return String((item as FormRecord)[optLabelKey] ?? "");
+          const option = options.find((opt) => opt && String(opt[optValueKey]) === String(item));
+          return String(option?.[optLabelKey] ?? item ?? "");
+        }).join(' ');
+      }
+
       const option = options.find((opt) => opt && String(opt[optValueKey]) === String(val));
       if (option) return String(option[optLabelKey] ?? "");
 
@@ -142,6 +151,9 @@ const getSearchableString = (item: T, fields: IFields[]) => {
     if (compName === 'DatePicker') {
       return dayjs(val as string | number | Date).format('DD/MM/YYYY');
     }
+
+    // objeto populado do Appwrite (relação) sem regra de rótulo: String() dele lança erro e esvaziaria a tabela inteira
+    if (typeof val === 'object') return "";
 
     return String(val);
   }).join(' ').toLowerCase().replace(/\s+/g, ' ').trim();

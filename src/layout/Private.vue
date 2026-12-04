@@ -1,10 +1,15 @@
 <template>
   <div class="flex flex-column w-full min-h-screen">
     <Header />
-    <Breadcrumb v-if="items.length > 0" :home="home" :model="items" />
+    <Breadcrumb v-if="items.length > 0" :home="home" :model="items"
+      :pt="{ itemLink: ({ context }: any) => ({ 'aria-label': context?.item?.icon && !context.item.label ? 'Início' : undefined }) }" />
     <router-view />
-    <div class="text-center p-3 text-500 text-sm">
+    <div class="text-center p-3 text-600 text-sm">
       AJOTA {{ year }} &copy; {{ description }}
+      <span class="mx-2" aria-hidden="true">·</span>
+      <RouterLink to="/privacy" class="footer-link">Privacidade</RouterLink>
+      <span class="mx-2" aria-hidden="true">·</span>
+      <RouterLink to="/terms" class="footer-link">Termos</RouterLink>
     </div>
   </div>
 </template>
@@ -71,3 +76,10 @@ watch(
   { immediate: true }
 );
 </script>
+<style scoped>
+.footer-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+</style>

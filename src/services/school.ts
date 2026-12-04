@@ -1,11 +1,15 @@
-import { ID, Query, type Models } from "appwrite";
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { Query, type Models } from "appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import dayjs from "dayjs";
 import type { IOperator } from "./operator";
-import { fisherYatesShuffle } from "@/functions/utils";
+import { callGeneral } from "@/services/general";
 
 export const TABLE_SCHOOL_QUESTIONS = "school_questions";
 export const TABLE_SCHOOL_ANSWERS = "school_answers";
+
+/** Regras da escola: aprovação com 70% e duas chances por prova em cada semestre. */
+export const SCHOOL_PASSING_PERCENTAGE = 70;
+export const SCHOOL_MAX_ATTEMPTS = 2;
 
 export type SchoolCategory = 'rescom' | 'fta' | 'sar';
 export const SCHOOL_CATEGORIES = ['fta', 'sar', 'rescom'] as SchoolCategory[];
@@ -13,7 +17,8 @@ export const SCHOOL_CATEGORIES = ['fta', 'sar', 'rescom'] as SchoolCategory[];
 export interface ISchoolQuestion extends Models.Row {
   text: string;
   options: string[];
-  correct_option: string;
+  /** Só provas antigas ainda trazem o gabarito aqui; as novas são corrigidas no servidor (função General). */
+  correct_option?: string;
   type: string;
   category: SchoolCategory;
   difficulty: string;
@@ -29,6 +34,50 @@ export interface ISchoolAnswer<To = string | IOperator, Tq = string | ISchoolQue
   score?: number;
   percentage?: number;
   correct?: number;
+  /** Gravados pela função General ao corrigir a prova. */
+  passed?: boolean;
+  /** Resposta certa de cada questão, na ordem de `answers` (para a revisão da prova). */
+  keys?: string[];
+  /** Ids das questões na ordem da prova (a relação `questions` não garante ordem). */
+  question_ids?: string[];
+  semester?: string;
+  exam?: string;
+}
+
+export interface ISchoolExamQuestion {
+  $id: string;
+  text: string;
+  options: string[];
+  category: SchoolCategory;
+  difficulty: string;
+  type: string;
+}
+
+export interface ISchoolExam {
+  examId: string;
+  mode: 'category' | 'recovery';
+  categories: SchoolCategory[];
+  questions: ISchoolExamQuestion[];
+}
+
+export interface ISchoolExamResult {
+  category: SchoolCategory;
+  answers: string[];
+  keys: string[];
+  correct: number;
+  total: number;
+  score: number;
+  percentage: number;
+  passed: boolean;
+  attempt: number;
+}
+
+export interface ISchoolExamSubmission {
+  mode: 'category' | 'recovery';
+  semester: string;
+  approved: boolean;
+  xp: number;
+  results: ISchoolExamResult[];
 }
 
 export interface IReadinessLevel {
@@ -111,16 +160,21 @@ export const SchoolService = {
       ]
     });
 
+    const order = answer.question_ids ?? [];
+    if (order.length && Array.isArray(answer.questions)) {
+      const byId = new Map((answer.questions as ISchoolQuestion[]).map((question) => [question.$id, question]));
+      answer.questions = order.map((id) => byId.get(id)).filter(Boolean) as ISchoolQuestion[];
+    }
+
     return this.organizeAnswers(answer);
   },
   async getAnswers(operatorId: string, categories: SchoolCategory[]): Promise<{ latest: ISchoolAnswer[], all: ISchoolAnswer[] }> {
     const { start, end } = SchoolService.getSemesterInfo();
 
-    const allResponse = await tables.listRows<ISchoolAnswer>({
+    const allResponse = await listAllRows<ISchoolAnswer>({
       databaseId: DATABASE_ID,
       tableId: TABLE_SCHOOL_ANSWERS,
       queries: [
-        Query.select(["*", "questions.*"]),
         Query.equal("operator", operatorId),
         Query.equal("category", categories),
         Query.orderDesc("completed_at"),
@@ -154,22 +208,13 @@ export const SchoolService = {
 
     return Array.from(latestMap.values());
   },
-  async getRandomQuestions(category: 'rescom' | 'fta' | 'sar', limit = 10): Promise<ISchoolQuestion[]> {
-    const response = await tables.listRows<ISchoolQuestion>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SCHOOL_QUESTIONS,
-      queries: [
-        Query.equal("category", category),
-        Query.limit(100)
-      ]
-    });
-
-    return fisherYatesShuffle<ISchoolQuestion>(response.rows).slice(0, limit);
+  /** Abre uma prova no servidor: devolve as questões sorteadas SEM o gabarito. Recusa quem já foi aprovado ou esgotou as tentativas. */
+  startExam(input: { mode: 'category'; category: SchoolCategory } | { mode: 'recovery' }): Promise<ISchoolExam> {
+    return callGeneral<ISchoolExam>('school.start', input);
   },
-  async getRecoveryQuestions(limitPerCategory = 10): Promise<ISchoolQuestion[]> {
-    const promises = SCHOOL_CATEGORIES.map(cat => this.getRandomQuestions(cat, limitPerCategory));
-    const results = await Promise.all(promises);
-    return results.flat();
+  /** Envia as respostas ({ idDaQuestão: opção }); o servidor corrige, grava a prova e dá o XP. */
+  submitExam(examId: string, answers: Record<string, string>): Promise<ISchoolExamSubmission> {
+    return callGeneral<ISchoolExamSubmission>('school.submit', { examId, answers });
   },
   getApprovedCategories(answers: ISchoolAnswer[], targetDate?: string | Date | dayjs.Dayjs | null): SchoolCategory[] {
     const { start, end } = this.getSemesterInfo(targetDate);
@@ -183,13 +228,41 @@ export const SchoolService = {
       if (!inSemester) continue;
 
       const organized = this.organizeAnswers(raw);
-      const isPassed = (organized.percentage ?? 0) >= 70 || (organized.score ?? 0) >= 7;
+      const isPassed = raw.passed === true || (organized.percentage ?? 0) >= SCHOOL_PASSING_PERCENTAGE || (organized.score ?? 0) >= SCHOOL_PASSING_PERCENTAGE / 10;
       if (isPassed) {
         approved.add(organized.category);
       }
     }
 
     return Array.from(approved);
+  },
+  /** Respostas concluídas dentro do semestre (ou do semestre da data informada). */
+  filterSemester(answers: ISchoolAnswer[], targetDate?: string | Date | dayjs.Dayjs | null): ISchoolAnswer[] {
+    const { start, end } = this.getSemesterInfo(targetDate);
+    return answers.filter((item) => {
+      if (!item.completed_at) return false;
+      const date = dayjs(item.completed_at);
+      return !date.isBefore(start.startOf('day')) && !date.isAfter(end.endOf('day'));
+    });
+  },
+  /**
+   * Situação de uma categoria no semestre: aprovada se QUALQUER tentativa passou (mesma regra do bloqueio do
+   * sistema); só pode refazer se não aprovou e ainda tem tentativas.
+   */
+  summarizeCategory(answers: ISchoolAnswer[], category: SchoolCategory) {
+    const mine = answers
+      .filter((a) => a.category === category && a.completed_at)
+      .map((a) => this.organizeAnswers(a));
+    const attempts = mine.reduce((max, a) => Math.max(max, a.attempt_number || 0), 0);
+    const passed = mine.find((a) => a.passed === true || (a.percentage ?? 0) >= SCHOOL_PASSING_PERCENTAGE);
+    const latest = [...mine].sort((a, b) => dayjs(b.completed_at).valueOf() - dayjs(a.completed_at).valueOf())[0];
+
+    return {
+      attempts,
+      approved: !!passed,
+      best: passed ?? latest,
+      canRetry: !passed && attempts < SCHOOL_MAX_ATTEMPTS,
+    };
   },
   getMissingCertificationsFromAnswers(answers: ISchoolAnswer[], targetDate?: string | Date | dayjs.Dayjs | null): SchoolCategory[] {
     const approved = this.getApprovedCategories(answers, targetDate);
@@ -203,7 +276,6 @@ export const SchoolService = {
         databaseId: DATABASE_ID,
         tableId: TABLE_SCHOOL_ANSWERS,
         queries: [
-          Query.select(["*", "questions.*"]),
           Query.equal("operator", operatorId),
           Query.greaterThanEqual("completed_at", start.startOf('day').toISOString()),
           Query.lessThanEqual("completed_at", end.endOf('day').toISOString()),
@@ -221,41 +293,6 @@ export const SchoolService = {
   async getMissingCertifications(operatorId: string): Promise<SchoolCategory[]> {
     const answers = await this.listCurrentSemesterAnswers(operatorId);
     return this.getMissingCertificationsFromAnswers(answers);
-  },
-  async create(data: ISchoolAnswer): Promise<ISchoolAnswer> {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SCHOOL_ANSWERS,
-      rowId: ID.unique(),
-      data,
-      permissions
-    });
-  },
-  async update(rowId: string, data: Partial<ISchoolAnswer>): Promise<ISchoolAnswer> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_SCHOOL_ANSWERS,
-      rowId,
-      data,
-      permissions
-    });
-  },
-  async upsert(
-    rowId: string | undefined,
-    data: ISchoolAnswer | Partial<ISchoolAnswer>
-  ): Promise<ISchoolAnswer> {
-    try {
-      const isUpdate = !!rowId;
-
-      if (isUpdate) {
-        return this.update(rowId, data as Partial<ISchoolAnswer>);
-      }
-
-      return this.create(data as ISchoolAnswer);
-    } catch (error) {
-      console.error("Erro no upsert:", error);
-      throw error;
-    }
   },
   organizeAnswers(data: ISchoolAnswer): ISchoolAnswer {
     const questions = (data.questions || []) as ISchoolQuestion[];
@@ -280,47 +317,36 @@ export const SchoolService = {
     };
   },
   calculateScore(answerRow?: ISchoolAnswer): { correct: number, score: number, percentage: number } {
-    if (!answerRow?.answers?.length) {
+    if (!answerRow) return { correct: 0, score: 0, percentage: 0 };
+
+    // 1) nota gravada pela função General (ou pela migração das provas antigas)
+    if (answerRow.percentage !== undefined && answerRow.percentage !== null) {
       return {
-        correct: answerRow?.correct ?? 0,
-        score: answerRow?.score ?? 0,
-        percentage: answerRow?.percentage ?? 0
+        correct: answerRow.correct ?? 0,
+        score: answerRow.score ?? Number(((answerRow.percentage / 100) * 10).toFixed(1)),
+        percentage: answerRow.percentage,
       };
     }
 
+    // 2) prova antiga ainda sem nota gravada: recalcula pelo gabarito das questões, se ele ainda estiver no banco
     const questions = (answerRow.questions || []) as ISchoolQuestion[];
     const answers = (answerRow.answers || []) as string[];
+    const hasKeys = questions.length > 0 && typeof questions[0] === 'object' && questions[0] !== null && !!questions[0].correct_option;
 
-    const hasValidQuestionObjects = Array.isArray(questions) &&
-      questions.length > 0 &&
-      typeof questions[0] === 'object' &&
-      questions[0] !== null &&
-      'correct_option' in questions[0];
+    if (!hasKeys) return { correct: 0, score: 0, percentage: 0 };
 
-    if (!hasValidQuestionObjects) {
-      const isCompleted = !!answerRow.completed_at;
-      return {
-        correct: answerRow.correct ?? (isCompleted ? answers.length : 0),
-        score: answerRow.score ?? (isCompleted ? 10 : 0),
-        percentage: answerRow.percentage ?? (isCompleted ? 100 : 0)
-      };
-    }
-
-    const calculatedCorrect = questions.reduce((acc, q, i) => {
+    const correct = questions.reduce((acc, q, i) => {
       if (!q || !q.correct_option) return acc;
       const userAns = answers[i];
       const ans = (userAns && q.options?.includes(userAns) ? userAns : answers.find(a => !!a && q.options?.includes(a))) || userAns;
       return acc + (ans === q.correct_option ? 1 : 0);
     }, 0);
-
     const total = questions.length || 1;
-    const calculatedScore = Number(((calculatedCorrect / total) * 10).toFixed(1));
-    const calculatedPercentage = Math.round((calculatedCorrect / total) * 100);
 
     return {
-      correct: answerRow.correct ?? calculatedCorrect,
-      score: answerRow.score ?? calculatedScore,
-      percentage: answerRow.percentage ?? calculatedPercentage
+      correct,
+      score: Number(((correct / total) * 10).toFixed(1)),
+      percentage: Math.round((correct / total) * 100),
     };
   }
 };

@@ -7,15 +7,18 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/exd.webp"
+    "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/exd.webp",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@brazilian-utils/brazilian-utils": "^2.0.0",
     "@fontsource-variable/google-sans-flex": "^5.2.3",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "@netlify/edge-functions": "^3.0.3",
-    "@primevue/core": "^5.0.0",
+    "@primeuix/themes": "^3.1.0",
+    "@primevue/core": "4.5.4",
     "@primevue/forms": "^4.5.3",
-    "@primevue/themes": "^4.5.3",
     "@tanstack/vue-query": "^5.92.9",
     "@turf/turf": "^7.4.0",
     "add-to-calendar-button": "^2.13.4",
@@ -30,7 +33,6 @@
     "html-to-image": "^1.11.13",
     "leaflet": "^1.9.4",
     "leaflet-rotate": "^0.2.8",
-    "material-icons": "^1.13.14",
     "pdfjs-dist": "^5.6.205",
     "peerjs": "^1.5.5",
     "pinia": "^3.0.4",
@@ -50,15 +52,22 @@
     "zod": "^4.2.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@netlify/functions": "^5.3.0",
+    "@playwright/test": "^1.65.0",
     "@primevue/auto-import-resolver": "^4.5.4",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/canvas-confetti": "^1.9.0",
     "@types/file-saver": "^2.0.7",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^24.10.4",
     "@vite-pwa/assets-generator": "^1.0.2",
     "@vitejs/plugin-vue": "^6.0.1",
+    "@vue/test-utils": "^2.5.1",
     "@vue/tsconfig": "^0.8.1",
+    "jsdom": "^31.0.0",
+    "tailwindcss": "^4.3.5",
+    "tailwindcss-primeui": "^0.6.1",
     "typescript": "~5.9.3",
     "unplugin-auto-import": "^21.0.0",
     "unplugin-vue-components": "^30.0.0",
@@ -66,6 +75,7 @@
     "vite-plugin-node-polyfills": "^0.25.0",
     "vite-plugin-pwa": "^1.2.0",
     "vite-plugin-static-copy": "^4.1.0",
+    "vitest": "^5.1.0",
     "vue-tsc": "^3.1.4"
   }
 }

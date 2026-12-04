@@ -1,5 +1,6 @@
 import { Context } from "@netlify/edge-functions";
 import { Client, Databases } from "https://deno.land/x/appwrite/mod.ts";
+import { esc } from "./lib/html.ts";
 
 export default async (request: Request, context: Context) => {
   const url = new URL(request.url);
@@ -30,9 +31,9 @@ export default async (request: Request, context: Context) => {
     const originalResponse = await context.next();
     const html = await originalResponse.text();
 
-    const title = `${TEAM_NAME?.toUpperCase()} · ${event.title.toUpperCase()}`;
-    const description = `★★★★★ · ${event.location} · ${new Date(event.date).toLocaleDateString('pt-BR')} às ${event.startTime}h`;
-    const image = event.thumbnail;
+    const title = esc(`${TEAM_NAME?.toUpperCase()} · ${event.title.toUpperCase()}`);
+    const description = esc(`★★★★★ · ${event.location} · ${new Date(event.date).toLocaleDateString('pt-BR')} às ${event.startTime}h`);
+    const image = esc(event.thumbnail);
 
     const metaTags = `
   <title>${title}</title>

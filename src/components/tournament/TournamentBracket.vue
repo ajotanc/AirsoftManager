@@ -16,7 +16,7 @@
                       'cursor-pointer': getSide(match, side)
                     }]">
                       <div class="flex align-items-center gap-2">
-                        <Button v-if="getSide(match, side)" class="button-icon" text icon="ri-arrow-right-s-line"
+                        <Button v-if="getSide(match, side)" aria-label="Mostrar operadores" class="button-icon" text icon="ri-arrow-right-s-line"
                           @click="toggleOperators(match.$id, side)" :class="{
                             'rotate-90': isExpanded(match.$id, side),
                             'winner-arrow': isWinner(match, side)
@@ -29,12 +29,12 @@
 
                       <div class="match-actions">
                         <Button v-if="isBo" :label="getSideScore(match, side).toString() ?? '0'" class="button-icon"
-                          severity="danger" size="small" text readonly />
+                          severity="danger" text readonly />
 
-                        <template v-if="isAdmin && !match.winner && match.top_side && match.bottom_side">
-                          <Button v-if="isBo" class="button-icon" icon="ri-add-line" severity="secondary" size="small"
+                        <template v-if="canPlay && !match.winner && match.top_side && match.bottom_side">
+                          <Button v-if="isBo" aria-label="Adicionar ponto" class="button-icon" icon="ri-add-line" severity="secondary"
                             @click="emit('update-score', match, side)" />
-                          <Button class="button-icon" icon="ri-check-line" severity="success" size="small"
+                          <Button aria-label="Definir vencedor" class="button-icon" icon="ri-check-line" severity="success"
                             @click="onSetWinner(match, side)" :disabled="!canSetWinner(match, side)" />
                         </template>
                       </div>
@@ -44,7 +44,7 @@
                       <div v-if="isExpanded(match.$id, side)" class="operators-drawer">
                         <TournamentStat v-for="op in getOperatorTeam(getSide(match, side)?.$id)" :key="op.$id" :op="op"
                           :stat="getOpStat(match.$id, op.$id)"
-                          :is-admin="isAdmin && !!match.top_side && !!match.bottom_side" :disabled="!!match.winner"
+                          :can-edit="canPlay && !!match.top_side && !!match.bottom_side" :disabled="!!match.winner"
                           @kill="openShotClinic($event, match)" @death="onSetDeath($event, match)" />
                       </div>
                     </transition>
@@ -171,7 +171,7 @@ const emit = defineEmits<{
 }>()
 
 const { authStore } = useOperator();
-const { isAdmin } = authStore;
+const canPlay = computed(() => authStore.can("tournaments.manage"));
 
 const isBo = computed(() => props.tournament.type !== 'knockout')
 

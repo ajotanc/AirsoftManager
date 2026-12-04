@@ -1,4 +1,6 @@
-import { tables, DATABASE_ID, realtime } from "@/services/appwrite";
+import { tables, DATABASE_ID, realtime, listAllRows } from "@/services/appwrite";
+import { callGeneral } from "@/services/general";
+import { upsertOwned } from "@/services/owned";
 import dayjs from "dayjs";
 import { isValidCpf } from "@brazilian-utils/brazilian-utils";
 import { Query, type Models } from "appwrite";
@@ -48,6 +50,9 @@ export interface IOperator extends Models.Row {
   media_consent?: boolean;
   terms_accepted?: boolean;
   terms_accepted_at?: Date;
+  /** Aceite dos Termos de Uso e da Política de Privacidade no cadastro (versão em src/constants/legal.ts). */
+  consent_accepted_at?: string;
+  consent_version?: string;
   quote?: string;
   xp: number;
   level: number;
@@ -162,15 +167,95 @@ export const isOperatorProfileComplete = (operator?: IOperator | null): boolean 
 
 const ONLINE_STALE_MS = 45000;
 
+export const TABLE_OPERATOR_PROGRESS = "operator_progress";
+/** Online/visto por último: tabela só do próprio operador (o id da linha é o id dele), escrita direta sem passar pela função. */
+export const TABLE_OPERATOR_PRESENCE = "operator_presence";
+
+interface IProgress extends Models.Row {
+  xp?: number;
+  level?: number;
+  prestige?: number;
+  badges?: string[];
+}
+
+/**
+ * XP, nível, prestígio e insígnias ficam em operator_progress (só a função General escreve): o operador não consegue
+ * editar o próprio progresso. As telas continuam lendo operator.xp / level / prestige / badges: aqui elas são preenchidas.
+ */
+const withProgress = <T extends IOperator>(op: T, progress?: IProgress): T => ({
+  ...op,
+  xp: progress?.xp ?? 0,
+  level: progress?.level ?? 1,
+  prestige: progress?.prestige ?? 0,
+  badges: progress?.badges ?? [],
+});
+
+const progressById = async (): Promise<Map<string, IProgress>> => {
+  try {
+    const response = await listAllRows<IProgress>({
+      databaseId: DATABASE_ID,
+      tableId: TABLE_OPERATOR_PROGRESS,
+      queries: [Query.limit(1000)],
+    });
+    return new Map(response.rows.map((row) => [row.$id, row]));
+  } catch (error) {
+    console.error("Erro ao buscar progresso dos operadores:", error);
+    return new Map();
+  }
+};
+
+const progressOf = async (rowId: string): Promise<IProgress | undefined> => {
+  try {
+    return await tables.getRow<IProgress>({ databaseId: DATABASE_ID, tableId: TABLE_OPERATOR_PROGRESS, rowId });
+  } catch {
+    return undefined; // operador novo, sem progresso gravado ainda
+  }
+};
+
+export const TABLE_OPERATOR_PRIVATE = "operator_private";
+
+/** Dados pessoais e de saúde: ficam em operator_private (só o dono, admin, administrativo e eventos leem). Mesma lista da função General. */
+const PRIVATE_FIELDS = [
+  "identity", "general_registration", "blood_type", "mother_name", "father_name", "cep", "address", "address_number", "neighborhood", "city", "state",
+  "health_plan", "health_plan_name", "health_plan_number", "emergency_contact", "emergency_contact_phone", "allergies", "continuous_medication", "medication_details",
+] as const;
+
+const withPrivate = <T extends IOperator>(op: T, row?: Models.Row & Record<string, unknown>): T =>
+  row ? { ...op, ...Object.fromEntries(PRIVATE_FIELDS.filter((key) => key in row).map((key) => [key, row[key]])) } : op;
+
+/** Linhas de dados pessoais que o usuário pode ler: a própria, ou todas para admin/administrativo/eventos. */
+const privateById = async (): Promise<Map<string, Models.Row>> => {
+  try {
+    const response = await listAllRows({ databaseId: DATABASE_ID, tableId: TABLE_OPERATOR_PRIVATE, queries: [Query.limit(1000)] });
+    return new Map(response.rows.map((row) => [row.$id, row]));
+  } catch (error) {
+    console.error("Erro ao buscar dados pessoais:", error);
+    return new Map();
+  }
+};
+
+const privateOf = async (rowId: string): Promise<Models.Row | undefined> => {
+  try {
+    return await tables.getRow({ databaseId: DATABASE_ID, tableId: TABLE_OPERATOR_PRIVATE, rowId });
+  } catch {
+    return undefined; // sem permissão (outro operador) ou ainda sem dados
+  }
+};
+
 export const OperatorService = {
   async row(rowId: string): Promise<IOperator> {
     try {
-      return await tables.getRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_OPERATORS,
-        rowId,
-        queries: [Query.select(["*", "arsenal.*", "loadout.*"])],
-      });
+      const [row, progress, personal] = await Promise.all([
+        tables.getRow<IOperator>({
+          databaseId: DATABASE_ID,
+          tableId: TABLE_OPERATORS,
+          rowId,
+          queries: [Query.select(["*", "arsenal.*", "loadout.*"])],
+        }),
+        progressOf(rowId),
+        privateOf(rowId),
+      ]);
+      return withPrivate(withProgress(row, progress), personal);
     } catch (error) {
       console.error("Erro ao buscar usuário:", error);
       return {} as IOperator;
@@ -178,25 +263,31 @@ export const OperatorService = {
   },
   async list(): Promise<IOperator[]> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const response = await listAllRows<IOperator>({
         databaseId: DATABASE_ID,
         tableId: TABLE_OPERATORS,
         queries: [
-          Query.select(["*", "arsenal.*", "loadout.*"]),
+          // school_answers: a coluna "Escola" da gestão precisa das provas (nota e aprovação vêm gravadas nelas)
+          Query.select(["*", "arsenal.*", "loadout.*", "school_answers.*"]),
           Query.orderAsc("codename"),
           Query.limit(1000),
         ],
       });
 
-      return response.rows;
+      const [progress, personal] = await Promise.all([progressById(), privateById()]);
+      return response.rows.map((op) => withPrivate(withProgress(op, progress.get(op.$id)), personal.get(op.$id)));
     } catch (error) {
       console.error("Erro ao buscar usuários:", error);
       return [];
     }
   },
+  /** Dados pessoais e de saúde por operador (admin, administrativo e eventos leem todos; os demais, só o próprio). */
+  async personalById(): Promise<Map<string, IOperator>> {
+    return new Map([...(await privateById())].map(([id, row]) => [id, withPrivate({} as IOperator, row)]));
+  },
   async listActive(): Promise<IOperator[]> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const response = await listAllRows<IOperator>({
         databaseId: DATABASE_ID,
         tableId: TABLE_OPERATORS,
         queries: [
@@ -208,7 +299,8 @@ export const OperatorService = {
         ],
       });
 
-      return response.rows;
+      const progress = await progressById();
+      return response.rows.map((op) => withProgress(op, progress.get(op.$id)));
     } catch (error) {
       console.error("Erro ao buscar usuários:", error);
       return [];
@@ -216,7 +308,7 @@ export const OperatorService = {
   },
   async all(): Promise<IOperator[]> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const response = await listAllRows<IOperator>({
         databaseId: DATABASE_ID,
         tableId: TABLE_OPERATORS,
         queries: [
@@ -225,7 +317,8 @@ export const OperatorService = {
         ],
       });
 
-      return response.rows;
+      const progress = await progressById();
+      return response.rows.map((op) => withProgress(op, progress.get(op.$id)));
     } catch (error) {
       console.error("Erro ao buscar usuários:", error);
       return [];
@@ -233,24 +326,29 @@ export const OperatorService = {
   },
   async listOnline(): Promise<IOperator[]> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const presence = await listAllRows<Models.Row & { is_online?: boolean; last_seen?: string }>({
         databaseId: DATABASE_ID,
-        tableId: TABLE_OPERATORS,
-        queries: [
-          Query.orderAsc("codename"),
-          Query.equal("status", true),
-          Query.equal("is_online", true),
-          Query.limit(1000),
-        ],
+        tableId: TABLE_OPERATOR_PRESENCE,
+        queries: [Query.equal("is_online", true), Query.limit(1000)],
       });
 
-      // Filtra client-side quem não manda heartbeat há muito tempo (sessão morta/travada)
+      // Ignora quem não manda heartbeat há muito tempo (sessão morta/travada)
       const now = Date.now();
-      return response.rows.filter((op) => {
-        if (!op.last_seen) return true; // fallback: sem last_seen, confia no is_online
-        const lastSeenMs = new Date(op.last_seen).getTime();
-        return now - lastSeenMs <= ONLINE_STALE_MS;
-      });
+      const alive = presence.rows.filter((row) => !row.last_seen || now - new Date(row.last_seen).getTime() <= ONLINE_STALE_MS).map((row) => row.$id);
+      if (alive.length === 0) return [];
+
+      const operators: IOperator[] = [];
+      for (let i = 0; i < alive.length; i += 100) {
+        const page = await listAllRows<IOperator>({
+          databaseId: DATABASE_ID,
+          tableId: TABLE_OPERATORS,
+          queries: [Query.equal("$id", alive.slice(i, i + 100)), Query.equal("status", true), Query.orderAsc("codename"), Query.limit(1000)],
+        });
+        operators.push(...page.rows);
+      }
+
+      const progress = await progressById();
+      return operators.map((op) => withProgress(op, progress.get(op.$id)));
     } catch (error) {
       console.error("Erro ao buscar usuários:", error);
       return [];
@@ -258,29 +356,14 @@ export const OperatorService = {
   },
   async setOnlineStatus(rowId: string, isOnline: boolean): Promise<void> {
     try {
-      await tables.updateRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_OPERATORS,
-        rowId,
-        data: {
-          is_online: isOnline,
-          last_seen: new Date().toISOString(),
-        },
-      });
+      await upsertOwned(TABLE_OPERATOR_PRESENCE, rowId, { is_online: isOnline, last_seen: new Date().toISOString() });
     } catch (error) {
       console.error("Erro ao atualizar status online:", error);
     }
   },
   async heartbeat(rowId: string): Promise<void> {
     try {
-      await tables.updateRow({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_OPERATORS,
-        rowId,
-        data: {
-          last_seen: new Date().toISOString(),
-        },
-      });
+      await upsertOwned(TABLE_OPERATOR_PRESENCE, rowId, { last_seen: new Date().toISOString() });
     } catch (error) {
       console.error("Erro ao enviar heartbeat:", error);
     }
@@ -288,10 +371,11 @@ export const OperatorService = {
   subscribeOnlineChanges(callback: (payload: IOperator, event: string) => void): () => void {
     let subscription: IRealtimeSubscription | null = null;
     let isCancelled = false;
+    const codenames = new Map<string, string>();
 
     realtime
       .subscribe(
-        `databases.${DATABASE_ID}.collections.${TABLE_OPERATORS}.documents`,
+        `databases.${DATABASE_ID}.collections.${TABLE_OPERATOR_PRESENCE}.documents`,
         (response: IRealtimeRowEvent) => {
           const events = response.events || [];
           const isRelevant = events.some(
@@ -303,7 +387,17 @@ export const OperatorService = {
           if (!isRelevant) return;
 
           const event = events[events.length - 1] || "";
-          callback(response.payload, event);
+          const { $id } = response.payload;
+          const known = codenames.get($id);
+          if (known) return callback({ ...response.payload, codename: known }, event);
+          // a presença não traz o codinome: busca uma vez e guarda
+          tables
+            .getRow<IOperator>({ databaseId: DATABASE_ID, tableId: TABLE_OPERATORS, rowId: $id, queries: [Query.select(["codename"])] })
+            .then((row) => {
+              codenames.set($id, row.codename);
+              callback({ ...response.payload, codename: row.codename }, event);
+            })
+            .catch(() => undefined);
         }
       )
       .then((sub: IRealtimeSubscription) => {
@@ -324,21 +418,17 @@ export const OperatorService = {
       }
     };
   },
-  async update(rowId: string, data: Partial<IOperator>): Promise<IOperator> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_OPERATORS,
-      rowId,
-      data,
-    });
+  /** O próprio operador grava o perfil. O servidor ignora papel, status, nota, XP e relações. */
+  async update(_rowId: string, data: Partial<IOperator>): Promise<IOperator> {
+    return (await callGeneral<{ operator: IOperator }>("operator.save", { data })).operator;
   },
-  async create(data: IOperator, rowId: string): Promise<IOperator> {
-    return await tables.createRow<IOperator>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_OPERATORS,
-      rowId,
-      data,
-    });
+  /** Gestão (admin/administrativo): nota, cursos, status e papel de qualquer operador. Só o admin mexe em papéis. */
+  async manage(rowId: string, data: Partial<Pick<IOperator, "rating" | "courses" | "status" | "role">>): Promise<IOperator> {
+    return (await callGeneral<{ operator: IOperator }>("operator.manage", { operatorId: rowId, data })).operator;
+  },
+  /** Cadastro da conta recém-criada: o servidor só aceita recruta ou visitante e começa desativado. */
+  async create(data: IOperator, _rowId: string): Promise<IOperator> {
+    return (await callGeneral<{ operator: IOperator }>("operator.register", { role: data.role, data })).operator;
   },
   async changeAvatar(
     operator: IOperator,
@@ -350,18 +440,11 @@ export const OperatorService = {
 
     const urlFormatted = await uploadFile(operator.$id, file, "avatar");
 
-    return await tables.updateRow<IOperator>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_OPERATORS,
-      rowId: operator.$id,
-      data: {
-        avatar: urlFormatted,
-      },
-    });
+    return await this.update(operator.$id, { avatar: urlFormatted });
   },
   async listBirthdays(includeNextMonth: boolean = false): Promise<IOperator[]> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const response = await listAllRows<IOperator>({
         databaseId: DATABASE_ID,
         tableId: TABLE_OPERATORS,
         queries: [
@@ -375,7 +458,8 @@ export const OperatorService = {
       const currentMonth = now.month();
       const nextMonth = now.add(1, "month").month();
 
-      const filtered = response.rows.filter((operator) => {
+      const progress = await progressById();
+      const filtered = response.rows.map((op) => withProgress(op, progress.get(op.$id))).filter((operator) => {
         if (!operator.birth_date) return false;
 
         const birthDate = dayjs(operator.birth_date);
@@ -405,10 +489,10 @@ export const OperatorService = {
   },
   async getByUsername(username: string): Promise<IOperator> {
     try {
-      const response = await tables.listRows<IOperator>({
+      const response = await listAllRows<IOperator>({
         databaseId: DATABASE_ID,
         tableId: TABLE_OPERATORS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.or([
             Query.equal("instagram", username),
             Query.equal("$id", username),
@@ -416,23 +500,16 @@ export const OperatorService = {
         ],
       });
 
-      return response.total === 1
-        ? (response.rows[0] as IOperator)
-        : ({} as IOperator);
+      if (response.total !== 1) return {} as IOperator;
+      const found = response.rows[0] as IOperator;
+      const [progress, personal] = await Promise.all([progressOf(found.$id), privateOf(found.$id)]);
+      return withPrivate(withProgress(found, progress), personal);
     } catch (error) {
       console.error("Erro ao buscar usuário:", error);
       return {} as IOperator;
     }
   },
   async activate(rowId: string): Promise<IOperator> {
-    return await tables.updateRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_OPERATORS,
-      rowId,
-      data: {
-        status: true,
-        role: "operator",
-      },
-    });
+    return await this.manage(rowId, { status: true, role: "operator" });
   },
 };

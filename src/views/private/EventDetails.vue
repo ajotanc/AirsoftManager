@@ -8,7 +8,7 @@
                         class="flex flex-column justify-content-between align-items-start md:flex-row md:align-items-center gap-2">
                         <h1 class="text-4xl font-bold uppercase m-0 break-words">
                             <i
-                                :class="['text-4xl', event.is_finished ? 'ri-checkbox-fill text-green-400' : 'ri-checkbox-indeterminate-fill text-red-600']"></i>
+                                :class="['text-4xl', event.is_finished ? 'ri-checkbox-fill text-green-700' : 'ri-checkbox-indeterminate-fill text-red-600']"></i>
                             {{ event.title }}
                         </h1>
                         <Tag v-if="event.is_finished" value="Finalizado" icon="pi pi-check-circle" severity="warn" />
@@ -32,8 +32,8 @@
                         <span class="flex align-items-center gap-2"><i class="pi pi-calendar"></i> {{
                             formatDate(event.date).toLocaleDateString('pt-BR') }} - {{
                                 event.startTime }} às {{ event.endTime }}</span>
-                        <span v-if="isConfirmed" class="flex align-items-center gap-2 text-green-400 font-bold">
-                            <i class=" pi pi-check-circle text-green-400"></i>Presença Confirmada
+                        <span v-if="isConfirmed" class="flex align-items-center gap-2 text-green-700 font-bold">
+                            <i class=" pi pi-check-circle text-green-700"></i>Presença Confirmada
                         </span>
                     </div>
                     <div class="flex flex-column md:flex-row text-gray-500 gap-2 pt-2">
@@ -60,8 +60,8 @@
                                 severity="help" @click="handleCalendarDynamic" class="w-auto" />
                         </template>
                         <div class="flex flex-row gap-2">
-                            <ButtonShare :event="event" icon="pi pi-copy" outlined v-tooltip.top="'Copiar Missão'" />
-                            <ButtonShare :event="event" :share="true" icon="pi pi-share-alt" outlined
+                            <ButtonShare :event="event" aria-label="Copiar missão" icon="pi pi-copy" outlined v-tooltip.top="'Copiar Missão'" />
+                            <ButtonShare :event="event" :share="true" aria-label="Compartilhar missão" icon="pi pi-share-alt" outlined
                                 v-tooltip.top="'Compartilhar'" />
                         </div>
                         <Button v-if="isFinished" label="Feedback" icon="pi pi-star" severity="warn"
@@ -131,17 +131,17 @@
             </div>
             <div class="col-12 md:col-4">
                 <Card class="bg-blue-900 border-1 border-white-alpha-10 mb-4">
-                    <span class="text-green-500">Controle de Operação</span>
+                    <span class="text-green-700">Controle de Operação</span>
                     <template #content>
-                        <div v-if="isAdmin || isAdministrativeManagement" class="buttons flex flex-column gap-2 mb-3">
-                            <Button v-if="canFinalize" label="Finalizar" icon="pi pi-check" severity="secondary"
+                        <div v-if="can('events.checkin') || can('events.manage')" class="buttons flex flex-column gap-2 mb-3">
+                            <Button v-if="canFinalize && can('events.manage')" label="Finalizar" icon="pi pi-check" severity="secondary"
                                 class="w-full" @click="finalizeEvent" :disabled="isFinished" />
-                            <Button label="Check-in" icon="pi pi-qrcode" class="w-full" severity="success"
+                            <Button v-if="can('events.checkin')" label="Check-in" icon="pi pi-qrcode" class="w-full" severity="success"
                                 @click="openScannerDialog = true" :disabled="!canCheckin" />
-                            <Button label="Adicionar Convidado" icon="pi pi-plus" class="w-full" severity="info"
+                            <Button v-if="can('events.manage')" label="Adicionar Convidado" icon="pi pi-plus" class="w-full" severity="info"
                                 :disabled="availableVisitors.length === 0 || isFinished || !isConfirmed"
                                 @click="newVisitor" />
-                            <Button :label="event.list_open ? 'Fechar Lista Extra' : 'Liberar Lista Extra'"
+                            <Button v-if="can('events.manage')" :label="event.list_open ? 'Fechar Lista Extra' : 'Liberar Lista Extra'"
                                 :icon="event.list_open ? 'pi pi-lock' : 'pi pi-unlock'"
                                 :severity="event.list_open ? 'warn' : 'help'" class="w-full" :disabled="isFinished"
                                 @click="toggleListOpen" />
@@ -166,8 +166,8 @@
 
                                             <div class="flex flex-column gap-1">
                                                 <span class="font-bold line-height-1" :class="{
-                                                    'text-green-500': checked_in,
-                                                    'text-red-400': isFinished && !checked_in,
+                                                    'text-green-700': checked_in,
+                                                    'text-red-700': isFinished && !checked_in,
                                                     'text-700': !isFinished && !checked_in
                                                 }">
                                                     {{ getDisplayName(operator) }}
@@ -186,9 +186,9 @@
                                                 </template>
                                                 <template v-else>
                                                     <i v-if="checked_in"
-                                                        class="ri-check-double-line text-green-500 text-xl"></i>
-                                                    <Button v-else-if="canManualCheckin" icon="ri-rfid-line"
-                                                        severity="secondary" rounded size="small"
+                                                        class="ri-check-double-line text-green-700 text-xl"></i>
+                                                    <Button aria-label="Realizar Check-in Manualmente" v-else-if="canManualCheckin" icon="ri-rfid-line"
+                                                        severity="secondary" rounded
                                                         @click="onDetect(operator.$id)"
                                                         v-tooltip.top="'Realizar Check-in Manualmente'" />
                                                 </template>
@@ -205,7 +205,7 @@
                                             <div class="flex flex-column gap-1">
                                                 <span class="font-bold line-height-1" :class="{
                                                     'text-green-600': checked_in,
-                                                    'text-red-400': isFinished && !checked_in
+                                                    'text-red-700': isFinished && !checked_in
                                                 }">
                                                     {{ guest.codename }} ({{ guest.team || 'Independente' }})
                                                 </span>
@@ -216,11 +216,11 @@
                                                 </small>
                                             </div>
 
-                                            <div v-if="!event.is_finished && isAdmin" class="flex gap-2 ml-auto">
-                                                <Button icon="pi pi-check" severity="success" rounded text
+                                            <div v-if="!event.is_finished && (can('events.checkin') || can('events.manage'))" class="flex gap-2 ml-auto">
+                                                <Button v-if="can('events.checkin')" aria-label="Confirmar Presença" icon="pi pi-check" severity="success" rounded text
                                                     @click="checkInVisitor($id)" :disabled="checked_in"
                                                     v-tooltip.top="'Confirmar Presença'" />
-                                                <Button icon="pi pi-trash" severity="danger" rounded text
+                                                <Button v-if="can('events.manage')" aria-label="Excluir" icon="pi pi-trash" severity="danger" rounded text
                                                     @click="deleteVisitorParticipation($id, guest)"
                                                     :disabled="checked_in" v-tooltip.top="'Excluir'" />
                                             </div>
@@ -230,8 +230,8 @@
                                                     :icon="checked_in ? 'ri-check-double-line' : 'ri-close-line'"
                                                     :value="checked_in ? 'Presente' : 'Faltou'" rounded />
                                             </div>
-                                            <i v-else-if="checked_in && !isAdmin"
-                                                class="ri-check-double-line text-green-500 ml-auto"></i>
+                                            <i v-else-if="checked_in && !can('events.checkin') && !can('events.manage')"
+                                                class="ri-check-double-line text-green-700 ml-auto"></i>
                                         </div>
                                     </div>
 
@@ -239,7 +239,7 @@
                                 </TabPanel>
                             </TabPanels>
                         </Tabs>
-                        <div v-if="isAdmin || isAdministrativeManagement" class="actions">
+                        <div v-if="can('events.health')" class="actions">
                             <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-3 pb-2">
                                 Acesso Rápido
                             </h4>
@@ -305,14 +305,14 @@
                                                 </div>
                                             </div>
                                             <div v-if="!isFinished" class="buttons flex align-items-center gap-1">
-                                                <Button v-if="canRequest(carpool)" icon="pi pi-plus" severity="warn"
-                                                    rounded @click="requestCarpool(carpool)" size="small"
+                                                <Button aria-label="Solicitar Carona" v-if="canRequest(carpool)" icon="pi pi-plus" severity="warn"
+                                                    rounded @click="requestCarpool(carpool)"
                                                     v-tooltip.top="'Solicitar Carona'"
                                                     :disabled="carpool.available_seats === 0 || !isConfirmed" />
                                                 <template v-if="carpool.vehicle.driver === operator.$id">
-                                                    <Button icon="pi pi-pencil" size="small" rounded
+                                                    <Button aria-label="Editar" icon="pi pi-pencil" rounded
                                                         @click="editCarpool(carpool)" v-tooltip.top="'Editar'" />
-                                                    <Button icon="pi pi-trash" size="small" severity="danger" rounded
+                                                    <Button aria-label="Excluir" icon="pi pi-trash" severity="danger" rounded
                                                         @click="deleteCarpool(carpool)" v-tooltip.top="'Excluir'" />
                                                 </template>
                                             </div>
@@ -344,10 +344,10 @@
                                         class="flex text-gray-700 justify-content-between align-items-center gap-3 mb-3">
                                         <span class="text-sm font-bold">{{ request.requester.codename }}</span>
                                         <div v-if="!isFinished" class="flex gap-2">
-                                            <Button icon="pi pi-check" severity="success" rounded size="small"
+                                            <Button aria-label="Aceitar" icon="pi pi-check" severity="success" rounded
                                                 @click="handleUpdateStatus(request, 'accepted')"
                                                 v-tooltip.top="'Aceitar'" />
-                                            <Button icon="pi pi-times" severity="danger" rounded size="small"
+                                            <Button aria-label="Rejeitar" icon="pi pi-times" severity="danger" rounded
                                                 @click="handleUpdateStatus(request, 'rejected')"
                                                 v-tooltip.top="'Rejeitar'" />
                                         </div>
@@ -384,20 +384,19 @@
                                     <span>·</span>
                                     <span>{{ dayjs(feedback.$updatedAt).format('DD/MM/YYYY') }}</span>
                                     <div v-if="feedback.operator.$id === operator.$id" class="flex gap-1">
-                                        <span class="pi pi-pencil text-xs cursor-pointer"
-                                            @click="editFeedback(feedback)"></span>
-                                        <span class="pi pi-trash text-xs text-red-500 cursor-pointer"
-                                            @click="deleteFeedback(feedback)"></span>
+                                        <Button aria-label="Editar feedback" icon="pi pi-pencil" text rounded
+                                            severity="secondary" @click="editFeedback(feedback)" />
+                                        <Button aria-label="Excluir feedback" icon="pi pi-trash" text rounded
+                                            severity="danger" @click="deleteFeedback(feedback)" />
                                     </div>
                                 </div>
                                 <div class="flex align-items-center gap-1">
                                     <span class="text-xs">{{ feedback.likes.length }}</span>
-                                    <span
-                                        class="pi text-xs text-red-500 cursor-pointer transition-transform active:scale-150"
-                                        :class="{
-                                            'pi-heart-fill': feedback.likes?.includes(operator.$id),
-                                            'pi-heart': !feedback.likes?.includes(operator.$id)
-                                        }" @click="handleToggleLike(feedback)" />
+                                    <Button
+                                        :aria-label="feedback.likes?.includes(operator.$id) ? 'Descurtir feedback' : 'Curtir feedback'"
+                                        :aria-pressed="!!feedback.likes?.includes(operator.$id)"
+                                        :icon="feedback.likes?.includes(operator.$id) ? 'pi pi-heart-fill' : 'pi pi-heart'"
+                                        text rounded severity="danger" @click="handleToggleLike(feedback)" />
                                 </div>
                             </div>
                         </div>
@@ -415,7 +414,7 @@
             :style="{ width: '90vw', maxWidth: '375px' }">
             <div class="col-12">
                 <FloatLabel variant="in">
-                    <MultiSelect v-model="selectedVisitors" :options="availableVisitors" optionLabel="codename" filter
+                    <MultiSelect inputId="visitors" ariaLabelledby="visitors_label" v-model="selectedVisitors" :options="availableVisitors" optionLabel="codename" filter
                         :maxSelectedLabels="3" class="w-full" display="chip">
                         <template #option="slotProps">
                             <div class="flex flex-column">
@@ -428,7 +427,7 @@
                         </template>
                         <template #empty>Nenhum visitante disponível</template>
                     </MultiSelect>
-                    <label>Convidados</label>
+                    <label id="visitors_label" for="visitors">Convidados</label>
                 </FloatLabel>
                 <Button label="Adicionar Convidados" icon="pi pi-check-circle" severity="success" class="w-full mt-2"
                     :disabled="selectedVisitors.length === 0" @click="addVisitorParcipations" />
@@ -445,7 +444,7 @@
                         <div class="flex gap-2">
                             <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value"
                                 fluid />
-                            <label :for="name">{{ label }}</label>
+                            <label :id="`${name}_label`" :for="name">{{ label }}</label>
                         </div>
                         <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
                             {{ $field.error?.message }}
@@ -453,9 +452,9 @@
                     </FormField>
                     <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
                         <FloatLabel variant="in">
-                            <component :is="component" :id="name" v-bind="props" v-model="$field.value" class="w-full"
+                            <component :is="component" v-bind="{ ...fieldIdProps(component, name), ...props }" v-model="$field.value" class="w-full"
                                 :class="{ 'p-invalid': $field.invalid }" fluid />
-                            <label :for="name">{{ label }}</label>
+                            <label :id="`${name}_label`" :for="name">{{ label }}</label>
                         </FloatLabel>
 
                         <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
@@ -476,6 +475,7 @@
 </template>
 
 <script setup lang="ts">
+import { fieldIdProps } from "@/functions/utils";
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { Divider, InputMask, InputNumber, InputText, Rating, Select, Textarea, useConfirm } from "primevue";
@@ -501,6 +501,7 @@ import MultiSelect from 'primevue/multiselect';
 import FloatLabel from 'primevue/floatlabel';
 
 import type { IOperator } from '@/services/operator';
+import { callGeneral } from '@/services/general';
 import { GuestService, type IGuest } from '@/services/guest';
 import { CarpoolService, type ICarpool, type ICarpoolDetail } from '@/services/carpool';
 import { VehicleService, type IVehicle } from '@/services/vehicle';
@@ -520,8 +521,7 @@ const route = useRoute();
 const toast = useToast();
 const confirm = useConfirm();
 
-const { operator, isAdmin, authStore } = useOperator();
-const { isAdministrativeManagement } = authStore;
+const { operator, can, authStore } = useOperator();
 
 const rawEvent = ref<IEvent>({} as IEvent);
 const participants = ref<IParticipation<IOperator>[]>([]);
@@ -586,7 +586,7 @@ const canCheckin = computed(() => {
 });
 
 const canManualCheckin = computed(() => {
-    if (!isAdmin.value && !isAdministrativeManagement) return false;
+    if (!can.value('events.checkin')) return false;
     if (!event.value?.date) return false;
 
     const date = dayjs(event.value.date).format('YYYY-MM-DD');
@@ -1264,8 +1264,12 @@ const saveFeedback = async (values: IFeedback) => {
 };
 
 const exportHealth = async () => {
+    // CPF e dados de saúde ficam numa tabela à parte: o servidor devolve só os de quem confirmou presença neste evento
+    const { people } = await callGeneral<{ people: Record<string, IOperator> }>("event.health", { eventId: event.value.$id });
+    const personal = new Map(Object.entries(people));
     const dataToExport = participants.value.map(p => {
-        const { name, birth_date, identity, blood_type, phone, emergency_contact, emergency_contact_phone, allergies, medication_details } = getOperator(p.operator.$id)!;
+        const { name, birth_date, phone } = getOperator(p.operator.$id)!;
+        const { identity, blood_type, emergency_contact, emergency_contact_phone, allergies, medication_details } = personal.get(p.operator.$id) ?? {} as IOperator;
 
         return {
             "Nome Completo": name.trim(),

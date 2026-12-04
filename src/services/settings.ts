@@ -1,4 +1,4 @@
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 
 export const TABLE_SETTINGS = "settings";
@@ -46,7 +46,6 @@ export const SettingsService = {
         tableId: TABLE_SETTINGS,
         rowId: id,
         data,
-        permissions
       });
     }
 
@@ -55,7 +54,6 @@ export const SettingsService = {
       tableId: TABLE_SETTINGS,
       rowId: id,
       data,
-      permissions
     });
   },
   async delete(rowId: string): Promise<boolean> {

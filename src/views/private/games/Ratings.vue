@@ -2,73 +2,15 @@
     <div class="card">
         <AppTable title="Voto(s)" :value="ratings" :fields="fields" :loading="loading" icon="ri-bookmark-3-line">
             <template #header-actions>
-                <Button label="Novo" icon="pi pi-plus" size="small" @click="newRating" />
+                <Button label="Novo" icon="pi pi-plus" @click="newRating" />
             </template>
             <template #actions="{ data }">
-                <Button icon="pi pi-pencil" text rounded severity="secondary" @click="editRating(data)" />
-                <Button icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" /> </template>
+                <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editRating(data)" />
+                <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)" /> </template>
         </AppTable>
 
-        <Dialog v-model:visible="ratingDialog" header="Detalhes do Voto" modal
-            :style="{ width: '90vw', maxWidth: '667px' }">
-            <Form ref="form" :resolver="resolver" :initialValues="selectedRating" @submit="saveRating" class="grid"
-                :key="selectedRating.$id || 'new'">
-                <template v-for="{ name, label, component, col, hidden, props } in fields" :key="name">
-                    <div :class="`col-${col}`" v-if="!hidden">
-                        <FormField v-if="component.name === 'ColorPicker'" :name="name" v-slot="$field"
-                            class="flex gap-1">
-                            <div class="flex flex-column align-items-center gap-2">
-                                <label class="font-bold" :for="name">{{ label }}</label>
-                                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value"
-                                    fluid />
-                            </div>
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                        <FormField v-else-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field"
-                            class="flex gap-1">
-                            <div class="flex align-items-center gap-2">
-                                <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value"
-                                    fluid />
-                                <label class="font-bold" :for="name">{{ label }}</label>
-                            </div>
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                        <FormField v-else-if="component.name === 'Rating'" :name="name" v-slot="$field"
-                            class="flex flex-column gap-1">
-                            <label :for="name" class="font-bold">{{ label }}</label>
-                            <component :is="component" :id="name" v-bind="props" v-model="$field.value" class="w-full"
-                                :class="{ 'p-invalid': $field.invalid }" fluid />
-
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                        <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
-                            <FloatLabel variant="in">
-                                <component :is="component" :id="name" v-bind="props" v-model="$field.value"
-                                    class="w-full" :class="{ 'p-invalid': $field.invalid }" fluid />
-                                <label :for="name">{{ label }}</label>
-                            </FloatLabel>
-
-                            <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
-                                {{ $field.error?.message }}
-                            </Message>
-                        </FormField>
-                    </div>
-                </template>
-
-                <div class="col-12 pb-0">
-                    <div class="flex justify-content-end gap-2">
-                        <Button label="Cancelar" outlined @click="ratingDialog = false" />
-                        <Button type="submit" label="Salvar" />
-                    </div>
-                </div>
-            </Form>
-        </Dialog>
+        <AppFormDialog v-model:visible="ratingDialog" header="Detalhes do Voto" :fields="fields" :initialValues="selectedRating"
+            :resolver="resolver" :loading="saving" @submit="saveRating" />
     </div>
 </template>
 
@@ -76,11 +18,7 @@
 import { ref, onMounted, computed } from "vue";
 import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
-import Dialog from "primevue/dialog";
-import FloatLabel from "primevue/floatlabel";
 import Select from "primevue/select";
-import Message from "primevue/message";
-import { Form, type FormSubmitEvent } from '@primevue/forms';
 import { z } from 'zod';
 import { zodResolver } from "@primevue/forms/resolvers/zod";
 import { SKILL_ATTRIBUTES } from "@/constants/airsoft";
@@ -88,6 +26,7 @@ import { Rating, useConfirm } from "primevue";
 import { RatingService, type IRating } from "@/services/rating";
 import { OperatorService, type IOperator } from "@/services/operator";
 import { type IFields } from "@/functions/utils";
+import AppFormDialog from "@/components/AppFormDialog.vue";
 import { useOperator } from "@/composables/useOperator";
 
 const { operator } = useOperator();
@@ -100,6 +39,7 @@ const toast = useToast();
 const confirm = useConfirm();
 
 const ratingDialog = ref(false);
+const saving = ref(false);
 const selectedRating = ref({} as IRating);
 
 onMounted(() => {
@@ -166,11 +106,10 @@ const availableOperators = computed(() => {
     return operators.value;
 });
 
-const saveRating = async ({ valid, values }: FormSubmitEvent) => {
-    if (!valid) return;
+const saveRating = async (values: Record<string, unknown>) => {
+    const { target, ...attributes } = values as { target: string } & Record<string, number>;
 
-    const { target, ...attributes } = values;
-
+    saving.value = true;
     try {
         const payload = {
             voter: operator.value.$id,
@@ -210,6 +149,8 @@ const saveRating = async ({ valid, values }: FormSubmitEvent) => {
         const err = error as Error;
         console.error("Erro ao salvar:", err);
         toast.add({ severity: "error", summary: "Erro", detail: err.message || "Falha ao registrar voto." });
+    } finally {
+        saving.value = false;
     }
 };
 

@@ -22,9 +22,11 @@
             </div>
         </div>
 
+        <RatingRank :rating="operator.rating" />
+
         <div class="experience flex flex-column align-items-center gap-1 w-full px-4 text-gray-500">
             <span class="text-xs">{{ operator.xp % 200 }} / {{ EXPERIENCE_PER_LEVEL }} XP</span>
-            <ProgressBar :showValue="false" :value="progressValue" style="height: 6px; width: 100%; max-width: 150px;"
+            <ProgressBar aria-label="Progresso de nível" :showValue="false" :value="progressValue" style="height: 6px; width: 100%; max-width: 150px;"
                 :pt="{
                     root: { style: { backgroundColor: 'var(--p-gray-200)', borderRadius: '10px' } },
                     value: { style: { backgroundColor: 'var(--p-red-600)', borderRadius: '10px' } }
@@ -90,6 +92,7 @@ import { LEVELS, EXPERIENCE_PER_LEVEL, TEAM_NAME } from '@/constants/airsoft';
 import { BadgeService } from '@/services/badge';
 import Qrcode from './Qrcode.vue';
 import CourseBadges from './CourseBadges.vue';
+import RatingRank from './RatingRank.vue';
 import type { IOperator } from '@/services/operator';
 import { getSpecialtyLabel, getAvailabilityLabel } from '@/functions/utils'
 

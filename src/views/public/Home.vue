@@ -30,7 +30,7 @@
 
         <div class="flex flex-column sm:flex-row justify-content-center align-items-center gap-3 w-auto">
           <Button :label="registration.label" :icon="registration.icon" :disabled="registration.disabled"
-            :severity="registration.severity" class="text-yellow-900 uppercase shadow-4 w-20rem"
+            :severity="registration.severity" class="text-yellow-900 uppercase shadow-4 w-20rem" :class="{ 'closed-cta': registration.disabled }"
             @click="router.push('/register')" />
 
           <Button label="ÁREA DO OPERADOR" icon="ri-shield-keyhole-line" severity="warn" outlined
@@ -187,7 +187,7 @@
     <div class="py-8 px-4 md:px-8 surface-section surface-border">
       <div class="max-w-7xl mx-auto">
         <div class="text-center mb-6">
-          <span class="text-primary font-bold uppercase mb-2 text-sm"><i
+          <span class="text-primary font-bold uppercase mb-2 text-sm"><i aria-hidden="true"
               class="ri-map-pin-2-fill mr-2"></i>Localização</span>
           <h2 class="text-4xl md:text-5xl font-bold text-900 m-0 uppercase" style="letter-spacing: -0.05em;">Base
             de
@@ -197,7 +197,7 @@
         <div class="border-round overflow-hidden shadow-4 border-1 surface-border" style="height: 400px;">
           <iframe
             src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d4653.956354439633!2d-38.3188768!3d-12.890397799999997!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x71617004427c87f%3A0xdaab4516ec4dc77d!2sArena%20Nego%20Bom!5e1!3m2!1spt-BR!2sbr!4v1775841685770!5m2!1spt-BR!2sbr"
-            width="100%" height="100%" style="border:0;" allowfullscreen loading="lazy"
+            title="Mapa da base de operações" width="100%" height="100%" style="border:0;" allowfullscreen loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
@@ -206,29 +206,34 @@
     <footer class="grid bg-gray-900 flex align-items-center justify-content-between h-15rem p-4">
       <div class="col-12 md:col-4">
         <div class="flex flex-column align-items-center justify-content-center">
-          <Image src="/images/exd.webp" imageClass="w-5rem" />
-          <span class="text-gray-500 text-sm uppercase font-bold"> {{ TEAM_NAME }}</span>
-          <span class="text-gray-500 text-xs uppercase"> {{ TEAM_MOTTO }}</span>
+          <Image src="/images/exd.webp" :alt="TEAM_NAME" imageClass="w-5rem" />
+          <span class="text-gray-300 text-sm uppercase font-bold"> {{ TEAM_NAME }}</span>
+          <span class="text-gray-300 text-xs uppercase"> {{ TEAM_MOTTO }}</span>
         </div>
       </div>
       <div class="col-12 md:col-4">
-        <div class="flex align-items-center justify-content-center">
-          <span class="text-gray-500 text-sm">AJOTA {{ year }} &copy; {{ description }}</span>
+        <div class="flex flex-column align-items-center justify-content-center gap-2">
+          <span class="text-gray-300 text-sm">AJOTA {{ year }} &copy; {{ description }}</span>
+          <span class="text-gray-300 text-sm">
+            <RouterLink to="/privacy" class="text-gray-300">Privacidade</RouterLink>
+            <span class="mx-2" aria-hidden="true">·</span>
+            <RouterLink to="/terms" class="text-gray-300">Termos</RouterLink>
+          </span>
         </div>
       </div>
       <div class="col-12 md:col-4">
         <div class="flex align-items-center justify-content-center gap-2">
-          <a target="_blank" noreferrer href="https://instragram.com/exodoairsoft">
-            <i
-              class="ri-instagram-line text-2xl text-gray-500 hover:text-gray-300 transition-colors transition-duration-300"></i>
+          <a target="_blank" rel="noopener noreferrer" href="https://instagram.com/exodoairsoft" aria-label="Instagram">
+            <i aria-hidden="true"
+              class="ri-instagram-line text-2xl text-gray-300 hover:text-gray-100 transition-colors transition-duration-300"></i>
           </a>
-          <a target="_blank" noreferrer href="https://wa.me/5571999999999">
-            <i
-              class="ri-whatsapp-line text-2xl text-gray-500 hover:text-gray-300 transition-colors transition-duration-300"></i>
+          <a target="_blank" rel="noopener noreferrer" href="https://wa.me/5571999999999" aria-label="WhatsApp">
+            <i aria-hidden="true"
+              class="ri-whatsapp-line text-2xl text-gray-300 hover:text-gray-100 transition-colors transition-duration-300"></i>
           </a>
-          <a target="_blank" noreferrer href="https://tiktok.com/exodoairsoft">
-            <i
-              class="ri-tiktok-line text-2xl text-gray-500 hover:text-gray-300 transition-colors transition-duration-300"></i>
+          <a target="_blank" rel="noopener noreferrer" href="https://tiktok.com/exodoairsoft" aria-label="TikTok">
+            <i aria-hidden="true"
+              class="ri-tiktok-line text-2xl text-gray-300 hover:text-gray-100 transition-colors transition-duration-300"></i>
           </a>
         </div>
       </div>
@@ -265,5 +270,13 @@ const description = import.meta.env.VITE_TITLE;
 <style scoped>
 :deep(.p-button-label) {
   font-weight: bold;
+}
+
+/* recrutamento encerrado: o botão desabilitado precisa continuar legível sobre a foto escura */
+.closed-cta.p-button:disabled {
+  opacity: 1;
+  background: rgb(0 0 0 / 55%);
+  border: 1px solid rgb(255 255 255 / 55%);
+  color: #fff;
 }
 </style>

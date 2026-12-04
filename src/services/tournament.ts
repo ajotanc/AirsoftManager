@@ -1,4 +1,5 @@
-import { tables, DATABASE_ID, permissions } from "@/services/appwrite";
+import { callGeneral } from "@/services/general";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
 import type { IArsenal } from "./arsenal";
@@ -130,10 +131,10 @@ export const TournamentService = {
     try {
       const startOfCurrentMonth = dayjs().startOf('month').toISOString();
 
-      const response = await tables.listRows<ITournament>({
+      const response = await listAllRows<ITournament>({
         databaseId: DATABASE_ID,
         tableId: TABLE_TOURNAMENTS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.greaterThanEqual("date", startOfCurrentMonth),
           Query.orderDesc("date"),
         ],
@@ -151,7 +152,6 @@ export const TournamentService = {
       tableId: TABLE_TOURNAMENTS,
       rowId: id,
       data,
-      permissions
     });
   },
   async delete(rowId: string): Promise<{}> {
@@ -163,24 +163,33 @@ export const TournamentService = {
   },
   async row(rowId: string): Promise<ITournament> {
     try {
-      return await tables.getRow<ITournament>({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_TOURNAMENTS,
-        rowId,
-        queries: [
-          Query.select([
-            "*",
-            "registrations.*",
-            "registrations.operator.*",
-            "teams.*",
-            "teams.operators.*",
-            "matches.*",
-            "matches.top_side.*",
-            "matches.bottom_side.*",
-            "matches.winner.*"
-          ])
-        ]
-      });
+      // `teams.*` a partir do torneio falha no Appwrite ("Attribute not found in schema: teams") e derrubava a
+      // página inteira; por isso os times vêm de uma consulta própria, pela relação inversa (tournament).
+      const [tournament, teams] = await Promise.all([
+        tables.getRow<ITournament>({
+          databaseId: DATABASE_ID,
+          tableId: TABLE_TOURNAMENTS,
+          rowId,
+          queries: [
+            Query.select([
+              "*",
+              "registrations.*",
+              "registrations.operator.*",
+              "matches.*",
+              "matches.top_side.*",
+              "matches.bottom_side.*",
+              "matches.winner.*"
+            ])
+          ]
+        }),
+        tables.listRows<ITournamentTeam>({
+          databaseId: DATABASE_ID,
+          tableId: TABLE_TOURNAMENT_TEAMS,
+          queries: [Query.equal("tournament", rowId), Query.select(["*", "operators.*"]), Query.limit(100)]
+        })
+      ]);
+
+      return { ...tournament, teams: teams.rows };
     } catch (error) {
       console.error("Erro ao buscar torneio:", error);
       return {} as ITournament;
@@ -192,7 +201,6 @@ export const TournamentService = {
       tableId: TABLE_TOURNAMENTS,
       rowId,
       data,
-      permissions
     });
   },
   async updateMatch(rowId: string, data: Partial<ITournamentMatch>): Promise<ITournamentMatch> {
@@ -201,7 +209,6 @@ export const TournamentService = {
       tableId: TABLE_TOURNAMENT_MATCHES,
       rowId,
       data,
-      permissions
     });
   },
   async advanceWinner(match: ITournamentMatch, winnerId: string) {
@@ -231,10 +238,10 @@ export const TournamentService = {
   },
   async getConfirmedRegistrations(tournamentId: string): Promise<ITournamentRegistration[]> {
     try {
-      const response = await tables.listRows<ITournamentRegistration>({
+      const response = await listAllRows<ITournamentRegistration>({
         databaseId: DATABASE_ID,
         tableId: TABLE_TOURNAMENT_REGISTRATIONS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("tournament", tournamentId),
           Query.equal("status", "confirmed")
         ],
@@ -248,10 +255,10 @@ export const TournamentService = {
   },
   async getUserRegistration(tournamentId: string, operatorId: string): Promise<ITournamentRegistration | null> {
     try {
-      const response = await tables.listRows<ITournamentRegistration>({
+      const response = await listAllRows<ITournamentRegistration>({
         databaseId: DATABASE_ID,
         tableId: TABLE_TOURNAMENT_REGISTRATIONS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("tournament", tournamentId),
           Query.equal("operator", operatorId)
         ],
@@ -262,41 +269,20 @@ export const TournamentService = {
       return null;
     }
   },
+  /** Inscreve o próprio operador no servidor: torneio gratuito confirma; pago fica pendente até o financeiro confirmar o pagamento. */
   async registerOperator(
     tournamentId: string,
-    operatorId: string,
-    status: TournamentRegistrationStatus = "confirmed"
+    _operatorId: string,
+    _status: TournamentRegistrationStatus = "confirmed"
   ): Promise<ITournamentRegistration> {
-    const existing = await this.getUserRegistration(tournamentId, operatorId);
-    if (existing) {
-      if (existing.status === status) return existing;
-      return await tables.updateRow<ITournamentRegistration>({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_TOURNAMENT_REGISTRATIONS,
-        rowId: existing.$id,
-        data: { status },
-        permissions,
-      });
-    }
-
-    return await tables.createRow<ITournamentRegistration>({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_TOURNAMENT_REGISTRATIONS,
-      rowId: ID.unique(),
-      data: {
-        tournament: tournamentId,
-        operator: operatorId,
-        status,
-      },
-      permissions,
-    });
+    return (await callGeneral<{ registration: ITournamentRegistration }>("tournament.register", { tournamentId })).registration;
   },
   async listMatches(tournamentId: string): Promise<ITournamentMatch[]> {
     try {
-      const response = await tables.listRows<ITournamentMatch>({
+      const response = await listAllRows<ITournamentMatch>({
         databaseId: DATABASE_ID,
         tableId: TABLE_TOURNAMENT_MATCHES,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("tournament", tournamentId),
         ],
       });
@@ -358,7 +344,6 @@ export const TournamentService = {
             tableId: TABLE_TOURNAMENT_MATCHES,
             rowId: ID.unique(),
             data,
-            permissions // Certifique-se que 'permissions' está definido no escopo
           });
         })
       );

@@ -24,8 +24,8 @@
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
         <div v-else-if="getFinalizeStatus(data).visible" class="flex gap-2 justify-content-center">
-          <Button icon="pi pi-pencil" rounded @click="editSchedule(data)"
-            :disabled="!getFinalizeStatus(data).disabled" />
+          <Button aria-label="Editar" icon="pi pi-pencil" rounded @click="editSchedule(data)"
+            :disabled="getFinalizeStatus(data).disabled" />
         </div>
       </template>
     </AppTable>

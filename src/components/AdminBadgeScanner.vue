@@ -9,7 +9,7 @@
 
       <div class="flex flex-column gap-3">
         <div v-if="loading" class="w-full">
-          <ProgressBar :value="progress" class="mb-2" />
+          <ProgressBar aria-label="Progresso do envio" :value="progress" class="mb-2" />
           <span class="text-sm">Processando operadores...</span>
         </div>
 

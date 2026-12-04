@@ -3,7 +3,7 @@
         <AppTable title="Aniversariantes do Mês" :value="operators" :fields="fields" :loading="loading">
             <template #actions="{ data }">
                 <div v-if="isBirthdayToday(data.birth_date)" class="flex">
-                    <Button icon="pi pi-link" as="a" :href="`/happy-birthday/${data.$id}`" target="_blank"
+                    <Button aria-label="Feliz Aniversário" icon="pi pi-link" as="a" :href="`/happy-birthday/${data.$id}`" target="_blank"
                         rel="noopener" v-tooltip.top="'Feliz Aniversário'" rounded class="no-underline" />
                 </div>
             </template>

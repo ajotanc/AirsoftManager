@@ -16,7 +16,7 @@
           <div class="flex flex-column gap-2 align-items-start">
             <Tag :value="SCHEDULE_TYPES[schedule.type].label" :severity="SCHEDULE_TYPES[schedule.type].severity" />
             <div class="flex flex-column gap-1">
-              <span class="text-xs font-bold opacity-50">HORÁRIO </span>
+              <span class="text-xs font-bold text-600">HORÁRIO </span>
               <div class="flex align-items-center gap-2">
                 <span class="text-primary font-bold">07:00 — 09:00</span>
                 <Tag :value="SCHEDULE_STATUS[schedule.status].label"
@@ -25,7 +25,7 @@
             </div>
             <span class="line-height-2 py-2">{{ schedule.description }}</span>
             <div class="flex flex-column gap-1">
-              <span class="text-xs font-bold opacity-50">LÍDER</span>
+              <span class="text-xs font-bold text-600">LÍDER</span>
               <span class="text-primary font-bold">{{ schedule.leader.codename }}</span>
             </div>
           </div>
@@ -34,7 +34,7 @@
 
           <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center gap-3">
             <div class="flex flex-column gap-2">
-              <span class="text-xs font-bold opacity-50 uppercase">Operadores Escalados</span>
+              <span class="text-xs font-bold text-600 uppercase">Operadores Escalados</span>
               <AvatarGroup>
                 <Avatar :image="schedule.leader.avatar" :icon="!schedule.leader.avatar ? 'pi pi-user' : undefined"
                   shape="circle" class="avatar-group"
@@ -45,8 +45,8 @@
               </AvatarGroup>
             </div>
 
-            <Button v-if="getFinalizeStatus(schedule).visible" label="Relatório" size="small" outlined
-              severity="success" @click="editSchedule(schedule)" :disabled="!getFinalizeStatus(schedule).disabled" />
+            <Button v-if="getFinalizeStatus(schedule).visible" label="Relatório" outlined
+              severity="success" @click="editSchedule(schedule)" :disabled="getFinalizeStatus(schedule).disabled" />
           </div>
         </template>
       </div>
@@ -144,9 +144,12 @@ const schedulesOfTheDay = computed(() => {
 }
 
 :deep(.p-datepicker-day:has(.not-schedule)) {
-  color: var(--p-gray-500);
-  opacity: var(--p-disabled-opacity);
+  color: var(--p-surface-500); /* 5,4:1 no branco; sem opacity, que derrubava o contraste */
   pointer-events: none !important;
+}
+
+:deep(.p-datepicker-day.p-datepicker-day-selected:has(.not-schedule)) {
+  color: var(--p-primary-contrast-color);
 }
 
 :deep(.p-datepicker-today .p-disabled) {

@@ -2,7 +2,7 @@
   <div class="flex align-items-center justify-content-center min-h-screen px-2 py-2">
     <div class="surface-card p-4 shadow-3 border-round w-full lg:w-12">
       <div class="flex justify-content-center align-items-center mb-3">
-        <div class="avatar-wrapper cursor-pointer" @click="triggerFileInput">
+        <Button type="button" unstyled class="avatar-wrapper cursor-pointer" aria-label="Alterar foto de perfil" @click="avatarUpload?.choose()">
           <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi pi-user' : undefined"
             class="text-xl bg-gray-200" size="xlarge" shape="circle" :style="loadingAvatar ? 'opacity: 0.5' : ''" />
 
@@ -13,8 +13,14 @@
           <div v-if="loadingAvatar" class="avatar-loading">
             <i class="pi pi-spin pi-spinner text-white text-2xl font-bold"></i>
           </div>
-          <input type="file" ref="fileInput" class="hidden" accept="image/*" @change="handleUpdateAvatar" />
-        </div>
+        </Button>
+        <!-- seletor de arquivo do PrimeVue (escondido): o botão acima o abre -->
+        <FileUpload ref="avatarUpload" mode="basic" accept="image/*" auto customUpload class="hidden" chooseLabel="Escolher foto de perfil"
+          @select="handleUpdateAvatar" />
+      </div>
+
+      <div class="flex justify-content-center mb-3">
+        <RatingRank :rating="operator.rating" />
       </div>
 
       <Message v-if="!authStore.isProfileComplete" severity="error" class="mb-3" closable>
@@ -32,11 +38,14 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import Avatar from "primevue/avatar";
+import Button from "primevue/button";
+import FileUpload, { type FileUploadSelectEvent } from "primevue/fileupload";
 import Message from "primevue/message";
 
 import { useOperator } from "@/composables/useOperator";
 import { OperatorService, type IOperator } from "@/services/operator";
 import { BadgeService } from "@/services/badge";
+import RatingRank from "@/components/operators/RatingRank.vue";
 import VisitorProfileForm from "@/components/profile/VisitorProfileForm.vue";
 import OperatorProfileForm from "@/components/profile/OperatorProfileForm.vue";
 
@@ -47,7 +56,7 @@ const toast = useToast();
 
 const loading = ref(false);
 const loadingAvatar = ref(false);
-const fileInput = ref<HTMLInputElement | null>(null);
+const avatarUpload = ref<{ choose: () => void } | null>(null);
 
 const handleUpdateProfile = async ({ valid, values }: { valid: boolean; values: Partial<IOperator> }) => {
   if (!valid) return;
@@ -86,16 +95,8 @@ const handleUpdateProfile = async ({ valid, values }: { valid: boolean; values: 
   }
 };
 
-const triggerFileInput = () => {
-  fileInput.value?.click();
-};
-
-const handleUpdateAvatar = async (event: Event) => {
-  const input = event.target as HTMLInputElement;
-
-  if (!input.files || input.files.length === 0) return;
-
-  const file = input.files[0];
+const handleUpdateAvatar = async (event: FileUploadSelectEvent) => {
+  const file = Array.isArray(event.files) ? event.files[0] : event.files;
   if (!file) return;
 
   try {
@@ -132,6 +133,10 @@ const handleUpdateAvatar = async (event: Event) => {
 
 <style scoped>
 .avatar-wrapper {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
   position: relative;
   display: inline-block;
   border-radius: 50%;

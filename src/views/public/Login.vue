@@ -11,7 +11,7 @@
         class="flex flex-column gap-3">
         <div class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <InputText name="email" type="text" class="w-full" fluid />
+            <InputText id="email" name="email" type="text" autocomplete="username" class="w-full" fluid />
             <label for="email">E-mail</label>
           </FloatLabel>
           <Message v-if="$form.email?.invalid" severity="error" size="small" variant="simple">
@@ -21,7 +21,7 @@
 
         <div class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <Password name="password" :feedback="false" toggleMask class="w-full" fluid />
+            <Password inputId="password" name="password" autocomplete="current-password" :inputProps="{ 'aria-expanded': undefined, 'aria-haspopup': undefined }" :feedback="false" toggleMask class="w-full" fluid />
             <label for="password">Senha</label>
           </FloatLabel>
           <Message v-if="$form.password?.invalid" severity="error" size="small" variant="simple">
@@ -35,8 +35,11 @@
       </Form>
 
       <div class="mt-2 text-right">
-        <a @click="router.push('/forgot-password')"
-          class="font-medium no-underline ml-2 text-blue-500 cursor-pointer">Esqueci minha senha</a>
+        <RouterLink to="/forgot-password" class="forgot-link">Esqueci minha senha</RouterLink>
+        <p class="mt-3 mb-0 text-sm text-600">
+          Ao entrar você concorda com os <RouterLink to="/terms" class="forgot-link">Termos de Uso</RouterLink> e a
+          <RouterLink to="/privacy" class="forgot-link">Política de Privacidade</RouterLink>.
+        </p>
       </div>
     </div>
   </div>
@@ -97,3 +100,17 @@ const handleLogin = async ({ valid, values }: FormSubmitEvent) => {
   }
 };
 </script>
+<style scoped>
+.forgot-link {
+  font-weight: 500;
+  color: var(--p-primary-color);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.forgot-link:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+</style>

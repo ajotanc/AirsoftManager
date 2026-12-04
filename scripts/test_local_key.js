@@ -4,7 +4,7 @@ const localEndpoint = "http://localhost:8090/v1";
 const localProjectId = process.env.VITE_APPWRITE_PROJECT_ID;
 const localDatabaseId = process.env.VITE_APPWRITE_DATABASE_ID;
 
-const apiKey = "standard_1c81d9a82d73ff1fd17b37c78a034d78c3cb9c88d4dff12797d7edb0b1a041a70a42f80f971813ef368518d364b085b4c60731768497812587df269d9e857cab9a35c2dfefa8f970e9be0183fe50d8eea014400e5497cfab382a2f4e82f8270b6336df5f258e67baaf80b079330a92d463be158e92f27df5638dfb3866f8509f";
+const apiKey = process.env.APPWRITE_LOCAL_API_KEY; // chave só via ambiente, nunca no código
 
 async function testLocalWithApiKey() {
   try {

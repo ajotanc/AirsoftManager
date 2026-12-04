@@ -1,4 +1,5 @@
-import { tables, permissions, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
+import { upsertOwned } from "@/services/owned";
 import { ID, Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
 
@@ -19,10 +20,10 @@ export interface IVehicle<Tv = string | IOperator> extends Models.Row {
 export const VehicleService = {
   async listByOperator(operatorId: string): Promise<IVehicle[]> {
     try {
-      const response = await tables.listRows<IVehicle>({
+      const response = await listAllRows<IVehicle>({
         databaseId: DATABASE_ID,
         tableId: TABLE_VEHICLES,
-        queries: [Query.equal("driver", operatorId)],
+        queries: [Query.limit(1000), Query.equal("driver", operatorId)],
       });
       return response.rows;
     } catch (error) {
@@ -33,13 +34,7 @@ export const VehicleService = {
   async upsert(rowId: string | undefined, data: Partial<IVehicle>): Promise<IVehicle> {
     const id = rowId || ID.unique();
 
-    return await tables.upsertRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_VEHICLES,
-      rowId: id,
-      data,
-      permissions
-    });
+    return await upsertOwned(TABLE_VEHICLES, id, data);
   },
   async delete(rowId: string): Promise<{}> {
     return await tables.deleteRow({

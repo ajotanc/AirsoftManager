@@ -33,21 +33,21 @@
                         <template #title>
                             <div class="text-lg font-bold text-gold-500 uppercase line-clamp-1">
                                 <i
-                                    :class="['text-xl', event.is_finished ? 'ri-checkbox-fill text-green-400' : 'ri-checkbox-indeterminate-fill text-red-600']"></i>
+                                    :class="['text-xl', event.is_finished ? 'ri-checkbox-fill text-green-700' : 'ri-checkbox-indeterminate-fill text-red-600']"></i>
                                 {{ event.title }}
                             </div>
                         </template>
 
                         <template #content>
-                            <div class="flex flex-column gap-1 text-sm text-gray-300">
+                            <div class="flex flex-column gap-1 text-sm text-gray-600">
                                 <span><i class="pi pi-map-marker mr-1 text-xs"></i>{{ event.location }}</span>
-                                <span><i class="pi pi-calendar mr-1 text-xs text-gray-300"></i>{{
+                                <span><i class="pi pi-calendar mr-1 text-xs text-gray-600"></i>{{
                                     dayjs(event.date).format('DD/MM/YYYY') }}</span>
                             </div>
                         </template>
                         <template #footer>
                             <div class="mt-auto">
-                                <Button label="Ver Missão" size="small" icon="pi pi-search" aria-label="Ver detalhes da missão" fluid @click="goToEvent(event.$id)" />
+                                <Button label="Ver Missão" icon="pi pi-search" fluid @click="goToEvent(event.$id)" />
                             </div>
                         </template>
                     </Card>

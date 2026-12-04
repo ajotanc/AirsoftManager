@@ -10,8 +10,8 @@
       <Form :resolver="resolver" :initialValues="initialValues" @submit="handleRegister" class="flex flex-column gap-4">
         <FormField name="name" v-slot="$field" class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <InputText type="text" class="w-full" v-model="$field.value" fluid />
-            <label>Nome Completo</label>
+            <InputText id="name" type="text" autocomplete="name" class="w-full" v-model="$field.value" fluid />
+            <label for="name">Nome Completo</label>
           </FloatLabel>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
             {{ $field.error.message }}
@@ -19,8 +19,8 @@
         </FormField>
         <FormField name="email" v-slot="$field" class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <InputText type="text" class="w-full" v-model="$field.value" fluid />
-            <label>E-mail</label>
+            <InputText id="email" type="text" autocomplete="email" class="w-full" v-model="$field.value" fluid />
+            <label for="email">E-mail</label>
           </FloatLabel>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
             {{ $field.error.message }}
@@ -28,8 +28,8 @@
         </FormField>
         <FormField v-if="$props.role === 'visitor'" name="team" v-slot="$field" class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <Select :options="TEAMS" class="w-full" v-model="$field.value" fluid filter />
-            <label>Equipe</label>
+            <Select inputId="team" ariaLabelledby="team_label" :options="TEAMS" class="w-full" v-model="$field.value" fluid filter />
+            <label id="team_label" for="team">Equipe</label>
           </FloatLabel>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
             {{ $field.error.message }}
@@ -37,8 +37,8 @@
         </FormField>
         <FormField name="password" v-slot="$field" class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <Password :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
-            <label>Senha</label>
+            <Password inputId="password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
+            <label for="password">Senha</label>
           </FloatLabel>
           <template v-if="$field.invalid">
             <Message v-for="(error, index) of $field.errors" :key="index" severity="error" size="small" class="text-xs"
@@ -47,9 +47,27 @@
         </FormField>
         <FormField name="confirmPassword" v-slot="$field" class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <Password :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
-            <label>Confirmar Senha</label>
+            <Password inputId="confirm_password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
+            <label for="confirm_password">Confirmar Senha</label>
           </FloatLabel>
+          <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
+            {{ $field.error.message }}
+          </Message>
+        </FormField>
+
+        <FormField name="consent" v-slot="$field" class="flex flex-column gap-2">
+          <p id="consent_purpose" class="m-0 text-sm text-600">
+            Usamos seus dados para criar sua conta e gerir sua participação na equipe.
+          </p>
+          <div class="flex align-items-start gap-2">
+            <Checkbox v-model="$field.value" binary inputId="consent" aria-describedby="consent_purpose" />
+            <label for="consent" class="text-sm line-height-3">
+              Li e aceito os
+              <RouterLink to="/terms" target="_blank" class="consent-link">Termos de Uso</RouterLink>
+              e a
+              <RouterLink to="/privacy" target="_blank" class="consent-link">Política de Privacidade</RouterLink>.
+            </label>
+          </div>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
             {{ $field.error.message }}
           </Message>
@@ -74,9 +92,12 @@ import Password from "primevue/password";
 import Button from "primevue/button";
 import FloatLabel from "primevue/floatlabel";
 import Message from "primevue/message";
+import Checkbox from "primevue/checkbox";
 import { useOperator } from "@/composables/useOperator";
 
 import { TEAM_NAME, TEAMS } from "@/constants/airsoft";
+import { LEGAL_VERSION } from "@/constants/legal";
+import { passwordErrorMessage } from "@/functions/passwordError";
 
 const { authStore } = useOperator();
 const router = useRouter();
@@ -88,7 +109,8 @@ const initialValues = ref({
   email: "",
   password: "",
   confirmPassword: "",
-  team: undefined
+  team: undefined,
+  consent: false
 });
 
 const props = defineProps<{
@@ -111,6 +133,7 @@ const resolver = zodResolver(
       .regex(/[0-9]/, { error: "Pelo menos um número." })
       .regex(/[^a-zA-Z0-9]/, { error: "Pelo menos um caractere especial." }),
     confirmPassword: z.string().min(1, { error: "A confirmação é obrigatória." }),
+    consent: z.boolean().refine((value) => value === true, { error: "Aceite os Termos de Uso e a Política de Privacidade para continuar." }),
     team: z.string().nullish().optional()
   })
     .refine((data) => data.password === data.confirmPassword, {
@@ -132,15 +155,22 @@ const handleRegister = async ({ valid, values }: FormSubmitEvent) => {
   if (valid) {
     loading.value = true;
     try {
-      await authStore.register(props.role, values.email, values.password, values.name, values.team);
+      await authStore.register(props.role, values.email, values.password, values.name, values.team, LEGAL_VERSION);
       toast.add({ severity: "success", summary: "Bem-vindo", detail: "Verifique seu e-mail!", life: 5000 });
       router.push("/awaiting-verification");
     } catch (error) {
       const err = error as Error & { error?: string };
-      toast.add({ severity: "error", summary: "Erro", detail: err.error || err.message || "Falha ao registrar.", life: 3000 });
+      toast.add({ severity: "error", summary: "Erro", detail: passwordErrorMessage(err) || err.error || err.message || "Falha ao registrar.", life: 3000 });
     } finally {
       loading.value = false;
     }
   }
 };
 </script>
+<style scoped>
+.consent-link {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+</style>

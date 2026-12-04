@@ -11,7 +11,7 @@
         class="flex flex-column gap-3">
         <div class="flex flex-column gap-2">
           <FloatLabel variant="in">
-            <InputText name="email" type="text" class="w-full" fluid />
+            <InputText id="email" name="email" type="text" autocomplete="email" class="w-full" fluid />
             <label for="email">E-mail</label>
           </FloatLabel>
           <Message v-if="$form.email?.invalid" severity="error" size="small" variant="simple">

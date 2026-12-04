@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import type { Capability } from "@/constants/permissions";
 import { useOperator } from "@/composables/useOperator";
 import { checkRegistrationPeriod } from "@/functions/utils";
 
@@ -11,6 +12,8 @@ const router = createRouter({
       children: [
         { path: "", component: () => import("../views/public/Home.vue") },
         { path: "login", component: () => import("../views/public/Login.vue") },
+        { path: "privacy", component: () => import("../views/public/Privacy.vue"), meta: { title: "Política de Privacidade" } },
+        { path: "terms", component: () => import("../views/public/Terms.vue"), meta: { title: "Termos de Uso" } },
         {
           path: "register",
           component: () => import("../views/public/Register.vue"),
@@ -145,6 +148,7 @@ const router = createRouter({
         {
           path: "/verify/operator/:id",
           component: () => import("../views/public/VerifyOperator.vue"),
+          meta: { can: ["operators.personal_data"] },
         },
         {
           path: "management",
@@ -152,34 +156,41 @@ const router = createRouter({
             {
               path: "settings",
               component: () => import("../views/admin/Settings.vue"),
-              meta: { requiresAdmin: true },
+              meta: { can: ["settings.manage"] },
             },
             {
               path: "operators",
               component: () => import("../views/admin/Operators.vue"),
+              meta: { can: ["operators.view"] },
             },
             {
               path: "events",
               component: () => import("../views/admin/Events.vue"),
+              meta: { can: ["events.view", "events.manage"] },
             },
             {
               path: "tournaments",
               component: () => import("../views/admin/Tournaments.vue"),
+              meta: { can: ["tournaments.manage"] },
             },
             {
               path: "birthdays",
               component: () => import("../views/admin/Birthdays.vue"),
+              meta: { can: ["birthdays.view"] },
             },
             {
               path: "guests",
               component: () => import("../views/admin/Guests.vue"),
+              meta: { can: ["guests.manage"] },
             },
             {
               path: "schedules",
               component: () => import("../views/admin/Schedules.vue"),
+              meta: { can: ["schedules.manage"] },
             },
             {
               path: "finance",
+              meta: { can: ["finance.manage"] },
               children: [
                 {
                   path: "payments",
@@ -197,6 +208,7 @@ const router = createRouter({
             },
             {
               path: "armory",
+              meta: { can: ["armory.manage"] },
               children: [
                 {
                   path: "maintenance",
@@ -257,7 +269,9 @@ router.beforeEach(async (to, _, next) => {
     }
   }
 
-  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+  // Rotas de gestão: exige ao menos uma das capacidades (meta.can, herdado do grupo). Só UX; a barreira real é o Appwrite.
+  const required = to.matched.flatMap((r) => (r.meta.can as Capability[] | undefined) ?? []);
+  if (required.length && !authStore.canAny(required)) {
     return next("/dashboard");
   }
 
@@ -339,6 +353,14 @@ router.beforeEach(async (to, _, next) => {
   }
 
   next();
+});
+
+const defaultTitle = document.title;
+
+// título por página: "Política de Privacidade - Equipe"; páginas sem título mantêm o do index.html
+router.afterEach((to) => {
+  const title = to.meta.title as string | undefined;
+  document.title = title ? `${title} - ${defaultTitle}` : defaultTitle;
 });
 
 export default router;

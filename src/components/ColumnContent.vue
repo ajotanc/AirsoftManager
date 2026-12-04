@@ -4,7 +4,8 @@
   <template v-else>
     <Tag v-if="['Select', 'MultiSelect'].includes(componentName)" :value="displayValue" :severity="severity" />
     <Rating v-else-if="componentName === 'Rating'" :modelValue="Number(cellValue)" readonly :cancel="false" />
-    <ColorPicker v-else-if="componentName === 'ColorPicker'" :modelValue="cellValue" style="pointer-events: none;" />
+    <ColorPicker v-else-if="componentName === 'ColorPicker'" :modelValue="cellValue" style="pointer-events: none;"
+      :pt="{ preview: { 'aria-label': `Cor: ${column.label}`, tabindex: '-1' } }" />
     <div v-else-if="componentName === 'Editor'" v-html="displayValue" class="rich-text-content"></div>
     <template v-else-if="componentName === 'ToggleSwitch'">
       <i v-if="cellValue" :class="[column.icon || PrimeIcons.CHECK, `text-${column.iconColor || 'primary'}-500`]" />
@@ -14,8 +15,8 @@
     <div v-else-if="column.button" class="flex align-items-center gap-2">
       <span>{{ displayValue }}</span>
 
-      <Button v-tooltip.top="column.label" :icon="column.button.icon"
-        :severity="column.button.severity" @click="column.button.callback(data)" rounded outlined size="small" />
+      <Button :aria-label="`Abrir ${column.label}`" v-tooltip.top="column.label" :icon="column.button.icon"
+        :severity="column.button.severity" @click="column.button.callback(data)" rounded outlined />
     </div>
     <template v-else>{{ displayValue }}</template>
   </template>

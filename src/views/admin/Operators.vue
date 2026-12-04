@@ -8,7 +8,7 @@
         paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
         :rowsPerPageOptions="[20, 40, 60, 80, 100]"
         currentPageReportTemplate="Exibindo {first} a {last} de {totalRecords} operadore(s)"
-        tableStyle="min-width: 50rem" v-model:expandedRows="expandedRows" size="small">
+        tableStyle="min-width: 50rem" v-model:expandedRows="expandedRows">
 
         <template #header>
           <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
@@ -65,7 +65,7 @@
                   v-tooltip.top="'Loadout'" />
                 <span
                   :class="['text-xl', 'ri-graduation-cap-line', data.info.hasSchool ? 'text-green-500' : 'text-red-500']"
-                  v-tooltip.top="`Escola: ${data.info.approvedCount}/${SCHOOL_CATEGORIES.length} Provas`" />
+                  v-tooltip.top="`Escola (${semesterLabel}): ${data.info.approvedCount}/${SCHOOL_CATEGORIES.length} Provas`" />
               </div>
             </template>
           </template>
@@ -88,11 +88,17 @@
           <template #body="{ data }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
-              <Rating v-model="data.rating" :readonly="true" />
+              <div class="flex flex-column gap-1">
+                <Rating v-model="data.rating" :readonly="true" :aria-label="`${data.rating || 0} estrelas`" />
+                <span class="text-sm font-bold">{{ getRatingRank(data.rating) }}</span>
+              </div>
             </template>
           </template>
           <template #editor="{ data }">
-            <Rating v-model="data.rating" />
+            <div class="flex flex-column gap-1">
+              <Rating v-model="data.rating" />
+              <span class="text-sm font-bold">{{ getRatingRank(data.rating) }}</span>
+            </div>
           </template>
         </Column>
 
@@ -104,7 +110,7 @@
             </template>
           </template>
           <template #editor="{ data }">
-            <Select :options="ROLES" v-model="data.role" optionLabel="label" optionValue="value" class="w-full" fluid />
+            <Select :options="authStore.assignableRoles" v-model="data.role" optionLabel="name" optionValue="$id" class="w-full" fluid />
           </template>
         </Column>
 
@@ -120,7 +126,7 @@
           </template>
         </Column>
 
-        <Column :rowEditor="true" bodyStyle="text-align: right;" />
+        <Column v-if="authStore.can('operators.manage')" :rowEditor="true" bodyStyle="text-align: right;" />
 
         <template #expansion="{ data: operator }">
           <Details :operator="operator" />
@@ -132,15 +138,15 @@
 
         <template #paginatorstart>
           <div class="flex flex-wrap gap-2 p-2 justify-content-center">
-            <Button icon="ri-reset-right-line" rounded @click="() => refetch()" size="small"
+            <Button aria-label="Atualizar" icon="ri-reset-right-line" rounded @click="() => refetch()"
               v-tooltip.top="'Atualizar'" />
-            <Button type="button" icon="ri-health-book-line" severity="danger" rounded size="small"
+            <Button v-if="authStore.can('operators.personal_data')" aria-label="Ficha Médica" type="button" icon="ri-health-book-line" severity="danger" rounded
               v-tooltip.top="'Ficha Médica'" @click="exportHealth" />
-            <Button type="button" icon="ri-download-2-line" severity="secondary" rounded size="small"
+            <Button v-if="authStore.can('operators.personal_data')" aria-label="Exportar Lista" type="button" icon="ri-download-2-line" severity="secondary" rounded
               v-tooltip.top="'Exportar Lista'" @click="exportData" />
-            <Button type="button" icon="ri-t-shirt-2-line" severity="secondary" rounded size="small"
+            <Button aria-label="Tamanhos de Camisa" type="button" icon="ri-t-shirt-2-line" severity="secondary" rounded
               v-tooltip.top="'Tamanhos de Camisa'" @click="exportShirtSize" />
-            <Button type="button" icon="ri-archive-line" severity="secondary" rounded size="small"
+            <Button aria-label="Exportar Loadouts" type="button" icon="ri-archive-line" severity="secondary" rounded
               v-tooltip.top="'Exportar Loadouts'" @click="exportLoadouts" />
           </div>
         </template>
@@ -173,10 +179,11 @@ import Skeleton from "primevue/skeleton";
 
 import Details from "@/components/operators/Details.vue";
 import CourseBadges from "@/components/operators/CourseBadges.vue";
-import { ROLES, COURSES, UNIFORMS, LOADOUT_ITEMS } from "@/constants/airsoft";
+import { COURSES, UNIFORMS, LOADOUT_ITEMS, getRatingRank } from "@/constants/airsoft";
 
 import { type IOperator, isOperatorProfileComplete, OperatorService } from "@/services/operator";
 import { SchoolService, SCHOOL_CATEGORIES } from "@/services/school";
+
 import type { ILoadout } from "@/services/loadout";
 import { getSearchableKeys } from "@/functions/utils";
 import { export2Excel, getShortName } from "@/functions/utils";
@@ -184,9 +191,12 @@ import Empty from "@/components/Empty.vue";
 import { useOperator } from "@/composables/useOperator";
 import { formatCPF, formatPhone } from "@brazilian-utils/brazilian-utils";
 
+// semestre atual da escola (ex.: 2026.2), mostrado no tooltip das provas
+const semesterLabel = SchoolService.getSemesterInfo().label;
+
 const toast = useToast();
 const queryClient = useQueryClient();
-const { operator, updateState } = useOperator();
+const { operator, updateState, authStore } = useOperator();
 
 const checkOperator = (op: IOperator) => {
   const isProfileComplete = isOperatorProfileComplete(op);
@@ -213,7 +223,7 @@ const enrichOperator = (op: IOperator) => {
 
   Object.defineProperty(enriched, 'role_label', {
     get() {
-      return ROLES.find(r => r.value === this.role)?.label;
+      return authStore.roleName(this.role);
     },
     enumerable: true,
     configurable: true,
@@ -266,7 +276,7 @@ const handleUpdate = async (event: DataTableRowEditSaveEvent<IOperator>) => {
   try {
     const payload = { rating, role, status, courses };
 
-    const operatorUpdated = await OperatorService.update($id, payload);
+    const operatorUpdated = await OperatorService.manage($id, payload);
 
     const updatedWithInfo = enrichOperator(operatorUpdated);
 

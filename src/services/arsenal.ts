@@ -1,11 +1,12 @@
 import { deleteFile, uploadFile } from "@/functions/utils";
-import { tables, DATABASE_ID } from "@/services/appwrite";
+import { createOwned, upsertOwned } from "@/services/owned";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 
 export interface IArsenal extends Models.Row {
   name: string;
   type: number;
-  joule: string;
+  joule: number | null;
   fps: number;
   invoice: string;
   category: number;
@@ -36,10 +37,10 @@ export const ArsenalService = {
   },
   async list() {
     try {
-      const response = await tables.listRows({
+      const response = await listAllRows({
         databaseId: DATABASE_ID,
         tableId: TABLE_ARSENALS,
-        queries: [Query.orderDesc("$createdAt")],
+        queries: [Query.limit(1000), Query.orderDesc("$createdAt")],
       });
 
       return response.rows;
@@ -50,10 +51,10 @@ export const ArsenalService = {
   },
   async listByOperator(operatorId: string): Promise<IArsenal[]> {
     try {
-      const response = await tables.listRows<IArsenal>({
+      const response = await listAllRows<IArsenal>({
         databaseId: DATABASE_ID,
         tableId: TABLE_ARSENALS,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.orderDesc("$createdAt"),
           Query.equal("operator", operatorId),
         ],
@@ -66,12 +67,7 @@ export const ArsenalService = {
     }
   },
   async create(data: IArsenal, rowId: string) {
-    return await tables.createRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_ARSENALS,
-      rowId,
-      data,
-    });
+    return await createOwned(TABLE_ARSENALS, rowId, data);
   },
   async update(rowId: string, data: Partial<IArsenal>) {
     return await tables.updateRow({
@@ -86,12 +82,7 @@ export const ArsenalService = {
       rowId = ID.unique();
     }
 
-    return await tables.upsertRow({
-      databaseId: DATABASE_ID,
-      tableId: TABLE_ARSENALS,
-      rowId,
-      data,
-    });
+    return await upsertOwned(TABLE_ARSENALS, rowId, data);
   },
   async delete(arsenal: IArsenal) {
     if (arsenal.invoice) {

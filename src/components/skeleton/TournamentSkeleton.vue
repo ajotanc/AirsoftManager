@@ -43,7 +43,7 @@
                   <Skeleton width="60px" height="16px" />
                 </div>
                 <div v-for="m in 4" :key="'r1-' + m" class="match-card shadow-3" style="margin-top: 20px;">
-                  <div class="p-2 border-bottom-1 border-200">
+                  <div class="p-2 border-bottom-1 border-surface-200">
                     <Skeleton width="80px" height="20px" />
                   </div>
                   <div class="p-2">
@@ -58,10 +58,10 @@
                 </div>
                 <div v-for="m in 2" :key="'r2-' + m" class="match-card shadow-3" style="margin-top:67px;"
                   :style="[m === 2 ? { marginTop: '114px' } : {}]">
-                  <div class="p-2 border-bottom-1 border-200">
+                  <div class="p-2 border-bottom-1 border-surface-200">
                     <Skeleton width="80px" height="20px" />
                   </div>
-                  <div class="p-2 border-bottom-1 border-200">
+                  <div class="p-2 border-bottom-1 border-surface-200">
                     <Skeleton width="80px" height="20px" />
                   </div>
                 </div>
@@ -72,7 +72,7 @@
                   <Skeleton width="60px" height="16px" />
                 </div>
                 <div v-for="m in 1" :key="'r3-' + m" class="match-card shadow-3" style="margin-top: 162px;">
-                  <div class="p-2 border-bottom-1 border-200">
+                  <div class="p-2 border-bottom-1 border-surface-200">
                     <Skeleton width="80px" height="20px" />
                   </div>
                   <div class="p-2">

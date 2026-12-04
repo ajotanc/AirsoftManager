@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import AutoImport from "unplugin-auto-import/vite";
 import vue from "@vitejs/plugin-vue";
+import tailwindcss from "@tailwindcss/vite";
 import Components from "unplugin-vue-components/vite";
 import { PrimeVueResolver } from "@primevue/auto-import-resolver";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
@@ -14,6 +15,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
+      tailwindcss(),
       AutoImport({
         imports: [
           "vue",
@@ -155,12 +157,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: true,
+      port: 3665,
       allowedHosts: [
         ".ajotanc.com.br",
-        ".ngrok-free.app",
-        ".ngrok.io",
-        ".ngrok-free.dev",
-        ".trycloudflare.com",
       ],
     },
   };

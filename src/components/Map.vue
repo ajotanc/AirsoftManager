@@ -22,16 +22,16 @@
                 <Button :icon="showGrid ? 'ri-grid-fill' : 'ri-grid-line'" severity="secondary" rounded size="small"
                     v-tooltip.top="showGrid ? 'Ocultar Grade Tática' : 'Mostrar Grade Tática'" aria-label="Grade Tática"
                     @click="toggleGrid" />
-                <Button v-if="isAdmin" :icon="isSimulating ? 'ri-walk-fill' : 'ri-walk-line'"
+                <Button v-if="can('map.manage')" :icon="isSimulating ? 'ri-walk-fill' : 'ri-walk-line'"
                     :severity="isSimulating ? 'warn' : 'secondary'" rounded size="small"
                     v-tooltip.top="isSimulating ? 'Parar Simulação GPS' : 'Simular Movimento GPS na Arena'"
                     aria-label="Simular GPS" @click="toggleSimulation" />
-                <Button v-if="isAdmin" :icon="isDrawMode ? 'ri-pencil-fill' : 'ri-pencil-line'"
+                <Button v-if="can('map.manage')" :icon="isDrawMode ? 'ri-pencil-fill' : 'ri-pencil-line'"
                     :severity="isDrawMode ? 'warning' : 'secondary'" rounded size="small"
                     v-tooltip.top="isDrawMode ? 'Desativar Modo Desenho' : 'Ativar Modo Desenho'"
                     aria-label="Modo Desenho" @click="isDrawMode = !isDrawMode" />
             </template>
-            <Button v-if="isAdmin" :icon="isGlobal ? 'ri-earth-fill' : 'ri-earth-line'"
+            <Button v-if="can('map.manage')" :icon="isGlobal ? 'ri-earth-fill' : 'ri-earth-line'"
                 :severity="isGlobal ? 'info' : 'secondary'" rounded size="small" :loading="isTogglingGlobal"
                 v-tooltip.top="isGlobal ? 'Mapa Tático' : 'Mapa Global'" aria-label="Alternar Mapa"
                 @click="toggleGlobalMap" />
@@ -148,9 +148,9 @@
                 <!-- Input de Mensagem -->
                 <div class="chat-input-row pt-3 border-top-1 border-gray-100">
                     <InputGroup>
-                        <InputText v-model="chatInputText" placeholder="Mensagem tática..." size="small"
+                        <InputText v-model="chatInputText" placeholder="Mensagem tática..." aria-label="Mensagem tática" size="small"
                             class="tactical-chat-input" @keyup.enter="sendChatMessage()" />
-                        <Button icon="ri-send-plane-2-line" size="small" :disabled="!chatInputText.trim()"
+                        <Button aria-label="Enviar mensagem" icon="ri-send-plane-2-line" size="small" :disabled="!chatInputText.trim()"
                             @click="sendChatMessage()" />
                     </InputGroup>
                 </div>
@@ -163,6 +163,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import dayjs from 'dayjs';
 import Button from 'primevue/button';
+import { useToast } from 'primevue/usetoast';
 import Drawer from 'primevue/drawer';
 import InputText from 'primevue/inputtext';
 import InputGroup from 'primevue/inputgroup';
@@ -177,9 +178,12 @@ import 'leaflet-rotate';
 import { TEAM_NAME } from '@/constants/airsoft';
 import { openLink } from '@/constants/navigation';
 
-const { operator, isAdmin } = useOperator();
+const { operator, can } = useOperator();
 const settingsStore = useSettingsStore();
 const gps = useGps();
+const toast = useToast();
+// avisos do mapa/GPS como toast (o alert() do navegador trava a tela e não segue o tema)
+const notify = (detail: string) => toast.add({ severity: 'warn', summary: 'Mapa tático', detail, life: 6000 });
 const mapInstance = shallowRef<L.Map | null>(null);
 const gridLayerGroup = shallowRef<L.LayerGroup | null>(null);
 const polylinesLayerGroup = shallowRef<L.LayerGroup | null>(null);
@@ -838,7 +842,7 @@ const isRefreshingLocation = ref(false);
 
 const refreshLocation = async () => {
     if (!gps.isSupported.value) {
-        alert('Geolocalização não é suportada neste navegador.');
+        notify('Geolocalização não é suportada neste navegador.');
         return;
     }
 
@@ -871,7 +875,7 @@ const refreshLocation = async () => {
     } catch (err) {
         const error = err as Error;
         console.error('Erro ao atualizar posição GPS:', error);
-        alert(error.message || 'Não foi possível atualizar o sinal GPS.');
+        notify(error.message || 'Não foi possível atualizar o sinal GPS.');
     } finally {
         isRefreshingLocation.value = false;
     }
@@ -879,7 +883,7 @@ const refreshLocation = async () => {
 
 const startLocationTransmission = () => {
     if (!gps.isSupported.value) {
-        alert('Geolocalização não é suportada neste navegador.');
+        notify('Geolocalização não é suportada neste navegador.');
         return;
     }
 
@@ -946,7 +950,7 @@ const stopLocationTransmission = async () => {
 
 const toggleLocationTransmission = async () => {
     if (!operator.value?.$id) {
-        alert('É necessário estar logado como operador para transmitir localização.');
+        notify('É necessário estar logado como operador para transmitir localização.');
         return;
     }
 
@@ -977,7 +981,7 @@ const toggleSimulation = () => {
     }
 
     if (!operator.value?.$id) {
-        alert('É necessário estar logado como operador para simular.');
+        notify('É necessário estar logado como operador para simular.');
         return;
     }
 
@@ -1581,7 +1585,7 @@ onMounted(async () => {
     };
 
     map.on('click', (e: L.LeafletMouseEvent) => {
-        if (!isAdmin.value) return;
+        if (!can.value('map.manage')) return;
         if (isDrawMode.value || drawnPoints.length > 0) {
             const lat = Number(e.latlng.lat.toFixed(6));
             const lng = Number(e.latlng.lng.toFixed(6));
@@ -1591,7 +1595,7 @@ onMounted(async () => {
 
     // Botão direito no mapa desfaz o último ponto inserido
     map.on('contextmenu', (e: L.LeafletMouseEvent) => {
-        if (!isAdmin.value) return;
+        if (!can.value('map.manage')) return;
         if (isDrawMode.value || drawnPoints.length > 0) {
             L.DomEvent.preventDefault(e.originalEvent);
             if (drawnPoints.length > 0) {

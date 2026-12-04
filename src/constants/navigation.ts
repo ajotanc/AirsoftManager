@@ -4,15 +4,17 @@ import { useAuthStore } from "@/stores/auth";
 import { openPage } from "@/functions/utils";
 
 const authStore = useAuthStore();
-const { value: disabled } = computed(() => !authStore.isActiveOperator);
 
 export interface AppMenuItem extends MenuItem {
   breadcrumb?: boolean;
-  requiresAdmin?: boolean;
   items?: AppMenuItem[];
 }
 
-export const navItems = computed<AppMenuItem[]>(() => [
+export const navItems = computed<AppMenuItem[]>(() => {
+  // calculado a cada avaliação: o menu reage ao login e à ativação do operador
+  const disabled = !authStore.isActiveOperator;
+
+  return [
   {
     label: "Dashboard",
     icon: "ri-home-2-line",
@@ -63,7 +65,7 @@ export const navItems = computed<AppMenuItem[]>(() => [
     visible: !authStore.isVisitor,
     items: [
       { label: "Cronograma", icon: "ri-calendar-schedule-line", url: "/administrative/schedules", disabled },
-      { label: "Escola", icon: "ri-graduation-cap-line", url: "/administrative/school", disabled, visible: authStore.isManager },
+      { label: "Escola", icon: "ri-graduation-cap-line", url: "/administrative/school", disabled, visible: authStore.can("school.view") },
       {
         label: "Financeiro",
         icon: "ri-bank-line",
@@ -114,21 +116,21 @@ export const navItems = computed<AppMenuItem[]>(() => [
           {
             label: "FTA Brasil",
             category: "fta",
-            description: "Esta avaliação valida o conhecimento do operador sobre as normas fundamentais de segurança e convivência, abrangendo desde limites técnicos de potência e distâncias até as condutas éticas e a legislação vigente. O objetivo é garantir a compreensão total sobre as regras de funcionamento das missões e os princípios de honra que sustentam o esporte.",
+            description: "Esta avaliação valida o conhecimento do Manual do Operador FTA Brasil 2025, que adota o compêndio S.A.R. como base dos eventos. Abrange comprometimento pessoal, normas de conduta e a Portaria 002 do COLOG (2010), além dos pontos de extrema atenção: veículos, drones, eventos noturnos, uso de speedloaders, espionagem, interrogatórios, rendição, tiros proibidos, janelas de remuniciamento, e a autoridade dos inspetores e rangers em campo.",
             icon: "ri-shield-flash-line",
             url: "https://drive.google.com/file/d/1RLnEKGevGGdlZ09-EGpe4T73x1IWuHIK/view"
           },
           {
             label: "SAR",
             category: "sar",
-            description: "O foco desta etapa é a capacidade de orientação e apoio logístico em ambientes hostis, tratando de situações onde a navegação precisa e a sinalização correta são vitais para o resgate de aliados. A prova contextualiza o uso de ferramentas de direção e protocolos de auxílio, assegurando a localização e extração de componentes isolados em qualquer terreno.",
+            description: "Esta avaliação valida o conhecimento do manual S.A.R. (Simulação de Ação Real), versão 2026.2, a modalidade que aproxima o jogo da realidade com regras próprias de eliminação. Abrange regras de conduta, equipamentos e loadouts, manejo de munição, as classes (Assalto, SAW, Sniper e DMR), combate, incapacitações e ferimentos críticos, especialistas (médico, armeiro, engenheiro de combate, navegador e comunicador), granadas, minas e pirotecnia, armas secundárias, escudos, drones e fim de jogo.",
             icon: "ri-shield-cross-line",
             url: "https://drive.google.com/file/d/1vUw46NY6prJTZi70Enbtv77ck1pM-dAY/view"
           },
           {
             label: "RESCOM",
             category: "rescom",
-            description: "Esta avaliação valida o conhecimento do operador sobre as normas fundamentais de segurança e convivência, abrangendo desde limites técnicos de potência e distâncias até as condutas éticas e a legislação vigente. O objetivo é garantir a compreensão total sobre as regras de funcionamento das missões e os princípios de honra que sustentam o esporte.",
+            description: "Esta avaliação valida o conhecimento das Regras de Simulação de Combate (RESCOM), o manual da FBDA, a Federação Baiana Desportiva de Airsoft, usado nos treinos e jogos da federação. Abrange segurança e legislação, fardamento (load-out) e o que é proibido vestir, categorias de armas por potência e cadência, equipamentos e acessórios, procedimentos em combate, cura e ferido crítico, auto cura e a súmula do jogo.",
             icon: "ri-shield-star-line",
             url: "https://drive.google.com/file/d/18ng3NR6r6NOQ57MGPQ2V0XZy1rnxvu4U/view"
           },
@@ -139,18 +141,18 @@ export const navItems = computed<AppMenuItem[]>(() => [
   {
     label: "Gestão",
     icon: "ri-briefcase-4-line",
-    visible: authStore.isManager,
+    visible: authStore.canManage,
     items: [
-      { label: "Operadores", icon: "ri-group-line", url: "/management/operators", visible: authStore.isManager },
-      { label: "Eventos", icon: "ri-calendar-event-line", url: "/management/events", visible: authStore.isEventManagement },
-      { label: "Torneios", icon: "ri-trophy-line", url: "/management/tournaments", visible: authStore.isAdmin || authStore.isEventManagement },
-      { label: "Aniversariantes", icon: "ri-cake-2-line", url: "/management/birthdays" },
-      { label: "Convidados", icon: "ri-group-3-line", url: "/management/guests", visible: authStore.isAdmin || authStore.isAdministrativeManagement },
-      { label: "Cronograma", icon: "ri-calendar-schedule-line", url: "/management/schedules", visible: authStore.isAdmin || authStore.isAdministrativeManagement },
+      { label: "Operadores", icon: "ri-group-line", url: "/management/operators", visible: authStore.can("operators.view") },
+      { label: "Eventos", icon: "ri-calendar-event-line", url: "/management/events", visible: authStore.canAny(["events.view", "events.manage"]) },
+      { label: "Torneios", icon: "ri-trophy-line", url: "/management/tournaments", visible: authStore.can("tournaments.manage") },
+      { label: "Aniversariantes", icon: "ri-cake-2-line", url: "/management/birthdays", visible: authStore.can("birthdays.view") },
+      { label: "Convidados", icon: "ri-group-3-line", url: "/management/guests", visible: authStore.can("guests.manage") },
+      { label: "Cronograma", icon: "ri-calendar-schedule-line", url: "/management/schedules", visible: authStore.can("schedules.manage") },
       {
         label: "Financeiro",
         icon: "ri-bank-line",
-        visible: authStore.isAdmin || authStore.isFinancialManagement,
+        visible: authStore.can("finance.manage"),
         items: [
           { label: "Pagamentos", icon: "ri-wallet-line", url: "/management/finance/payments" },
           { label: "Metas", icon: "ri-gift-line", url: "/management/finance/goals" },
@@ -160,15 +162,16 @@ export const navItems = computed<AppMenuItem[]>(() => [
       {
         label: "Armaria",
         icon: "ri-sword-line",
-        visible: authStore.isAdmin || authStore.isArmorer,
+        visible: authStore.can("armory.manage"),
         items: [
           { label: "Manutenção", icon: "ri-hammer-line", url: "/management/armory/maintenance" },
         ]
       },
-      { label: "Configurações", icon: "ri-settings-4-line", url: "/management/settings", visible: authStore.isAdmin },
+      { label: "Configurações", icon: "ri-settings-4-line", url: "/management/settings", visible: authStore.can("settings.manage") },
     ],
   },
-]);
+  ];
+});
 
 export const userMenuItems = computed(() => [
   {

@@ -1,5 +1,5 @@
 import { ID, Query, type Models } from "appwrite";
-import { tables, DATABASE_ID } from "@/services/appwrite";
+import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 import { ArsenalService, type IArsenal } from "./arsenal";
 
@@ -12,7 +12,7 @@ export interface IMaintenance<TOp = string | IOperator, TAr = string | IArsenal>
   operator: TOp;
   arsenal: TAr;
   maintenance_at: Date | string | null;
-  joule?: string;
+  joule?: number | null;
   fps?: number;
   selected?: IOperator;
 }
@@ -32,10 +32,10 @@ export const MaintenanceService = {
   },
   async list(): Promise<IMaintenance<IOperator, IArsenal>[]> {
     try {
-      const response = await tables.listRows<IMaintenance<IOperator, IArsenal>>({
+      const response = await listAllRows<IMaintenance<IOperator, IArsenal>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_MAINTENANCE,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.orderAsc("maintenance_at"),
           Query.select([
             "*",
@@ -53,10 +53,10 @@ export const MaintenanceService = {
   },
   async listByArsenal(arsenalId: string): Promise<IMaintenance<IOperator, IArsenal>[]> {
     try {
-      const response = await tables.listRows<IMaintenance<IOperator, IArsenal>>({
+      const response = await listAllRows<IMaintenance<IOperator, IArsenal>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_MAINTENANCE,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.orderDesc("maintenance_at"),
           Query.select([
             "*",
@@ -75,10 +75,10 @@ export const MaintenanceService = {
   },
   async listByOperator(operatorId: string): Promise<IMaintenance<IOperator, IArsenal>[]> {
     try {
-      const response = await tables.listRows<IMaintenance<IOperator, IArsenal>>({
+      const response = await listAllRows<IMaintenance<IOperator, IArsenal>>({
         databaseId: DATABASE_ID,
         tableId: TABLE_MAINTENANCE,
-        queries: [
+        queries: [Query.limit(1000), 
           Query.equal("operator", operatorId),
           Query.orderDesc("maintenance_at"),
           Query.select(["*", "operator.*", "arsenal.*"])
