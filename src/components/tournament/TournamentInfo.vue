@@ -2,7 +2,7 @@
   <div class="info-grid grid mb-3">
     <div class="info-card col-12">
       <div class="info-card-bg">NAME</div>
-      <div class="info-label">🏆 Nome</div>
+      <div class="info-label"><i class="ri-trophy-line mr-1" aria-hidden="true"></i>Nome</div>
       <div class="info-value">{{ tournament.name }}</div>
       <div class="info-description">{{ tournament.description }}</div>
     </div>
@@ -10,7 +10,7 @@
   <div class="info-grid grid">
     <div class="info-card col-12 md:col-4 lg:col-2">
       <div class="info-card-bg">DATE</div>
-      <div class="info-label">📅 Data</div>
+      <div class="info-label"><i class="ri-calendar-line mr-1" aria-hidden="true"></i>Data</div>
       <div class="info-value">{{ formattedDate }}</div>
     </div>
     <div class="info-card col-12 md:col-4 lg:col-2" :class="{
@@ -18,32 +18,32 @@
       'accent-red': tournament.status === 'finished',
     }">
       <div class="info-card-bg">STA</div>
-      <div class="info-label">🚨 Situação</div>
+      <div class="info-label"><i class="ri-alarm-warning-line mr-1" aria-hidden="true"></i>Situação</div>
       <div class="info-value">{{ STATUS_LABEL[tournament.status] }}</div>
     </div>
     <div class="info-card col-12 md:col-4 lg:col-2">
       <div class="info-card-bg">TYPE</div>
-      <div class="info-label">⚔️ Tipo</div>
+      <div class="info-label"><i class="ri-sword-line mr-1" aria-hidden="true"></i>Tipo</div>
       <div class="info-value">{{ typeLabel }}</div>
     </div>
     <div class="info-card col-12 md:col-4 lg:col-2">
       <div class="info-card-bg">MODE</div>
-      <div class="info-label">👥 Modo</div>
+      <div class="info-label"><i class="ri-team-line mr-1" aria-hidden="true"></i>Modo</div>
       <div class="info-value">{{ tournament.mode }}v{{ tournament.mode }}</div>
     </div>
     <div class="info-card col-12 md:col-4 lg:col-2">
       <div class="info-card-bg">CLS</div>
-      <div class="info-label">🎖️ Classe</div>
+      <div class="info-label"><i class="ri-medal-line mr-1" aria-hidden="true"></i>Classe</div>
       <div class="info-value">{{ classLabel }}</div>
     </div>
     <div class="info-card col-12 md:col-4 lg:col-2" :class="{ 'accent-green': tournament.is_paid }">
       <div class="info-card-bg">{{ tournament.is_paid ? 'PAID' : 'FREE' }}</div>
-      <div class="info-label">💰 Inscrição</div>
+      <div class="info-label"><i class="ri-money-dollar-circle-line mr-1" aria-hidden="true"></i>Inscrição</div>
       <div class="info-value">{{ tournament.is_paid ? `R$ ${formatCurrency(tournament.price)}` : 'Gratuito' }}</div>
     </div>
     <div class="info-card col-12 md:col-12 gold">
       <div class="info-card-bg">AWDS</div>
-      <div class="info-label">🎁 Prêmios</div>
+      <div class="info-label"><i class="ri-gift-line mr-1" aria-hidden="true"></i>Prêmios</div>
       <div class="info-value">
         <div class="flex flex-column md:flex-row awards-list md:gap-3">
           <div v-for="(award, index) in tournament.awards" :key="index" :class="['award-item md:pr-3 md:border-right-1 border-blue-200', {
@@ -60,7 +60,7 @@
       <div class="info-card-bg">JOIN</div>
       <div class="flex flex-column sm:flex-row align-items-start sm:align-items-center justify-content-between gap-3">
         <div>
-          <div class="info-label">📝 Inscrição de Operador</div>
+          <div class="info-label"><i class="ri-file-edit-line mr-1" aria-hidden="true"></i>Inscrição de Operador</div>
           <div class="text-xs text-400 mt-1" v-if="!userRegistration">
             {{ tournament.is_paid ? `Valor: R$ ${formatCurrency(tournament.price)} (via PIX)` : 'Torneio Gratuito' }}
           </div>

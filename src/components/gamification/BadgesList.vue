@@ -9,7 +9,7 @@
 
     <div class="flex flex-wrap justify-content-center gap-3">
         <div v-for="badge in displayedBadges" :key="badge.slug"
-            class="badge-item flex flex-column justify-content-center align-items-center gap-3 p-3 border-2 border-round transition-all transition-duration-300 relative"
+            class="badge-item flex flex-column justify-content-center align-items-center gap-3 p-3 border-2 border-round transition-lift transition-duration-300 relative"
             :class="{
                 'earned-badge': isEarned(badge.slug),
                 'locked-badge': !isEarned(badge.slug),

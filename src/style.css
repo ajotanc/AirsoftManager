@@ -267,3 +267,12 @@ body {
   display: block;
   text-box: trim-both cap alphabetic;
 }
+
+/* transições com propriedades nomeadas (o PrimeFlex só tem colors e transform) */
+.transition-fade {
+  transition-property: opacity, filter, scale;
+}
+
+.transition-lift {
+  transition-property: transform, box-shadow, filter;
+}

@@ -7,7 +7,7 @@ const openMap = async (page: Page) => {
   await loginAs(page, "admin");
   await page.goto("/dashboard");
   const map = page.locator("#tactical-map.leaflet-container");
-  await expect(map.locator(".tactical-rotated-box").filter({ hasText: "HOT ZONE" })).toBeVisible({ timeout: 30000 });
+  await expect(map.locator(".tactical-rotated-box").first()).toBeVisible({ timeout: 30000 });
   await map.scrollIntoViewIfNeeded();
   return map;
 };
@@ -78,6 +78,30 @@ test("áreas do mapa: desenhar, renomear, salvar, ajustar pontos e excluir", asy
     const after = await place();
     expect(Math.abs(after.x - initial.x) + Math.abs(after.y - initial.y), "o ponto não se move").toBeLessThan(6);
     expect(after.scroll).toBe(initial.scroll);
+    // arrastar por dentro move o desenho inteiro, sem arrastar o mapa; depois volta para o lugar
+    const corners = () => vertices.evaluateAll((list) => list.map((item) => item.getBoundingClientRect()).map(({ x, y }) => [x, y]));
+    const drag = async (dx: number, dy: number) => {
+        const [a, b, c] = (await corners()) as [number[], number[], number[]];
+        const x = (a[0]! + b[0]! + c[0]!) / 3 + 7;
+        const y = (a[1]! + b[1]! + c[1]!) / 3 + 25; // abaixo do rótulo, que fica no centro
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 5 });
+        await page.mouse.up();
+        await page.waitForTimeout(400);
+    };
+    const canvas = async () => (await map.boundingBox())!;
+    const start = await corners();
+    const frame = await canvas();
+    await drag(40, -30);
+    await expect(vertices).toHaveCount(3);
+    const moved = await corners();
+    const offset = await canvas();
+    moved.forEach(([x, y], index) => {
+        expect(Math.abs(x! - offset.x - (start[index]![0]! - frame.x) - 40)).toBeLessThan(3);
+        expect(Math.abs(y! - offset.y - (start[index]![1]! - frame.y) + 30)).toBeLessThan(3);
+    });
+    await drag(-40, 30);
     const handle = (await vertices.first().boundingBox())!;
     await page.mouse.move(handle.x + 7, handle.y + 7);
     await page.mouse.down();
@@ -190,7 +214,7 @@ test("rótulo solto: criar fora das áreas, mover, salvar e excluir", async ({ p
 
 test("com zoom, o mapa pode ser arrastado nos dois sentidos", async ({ page }) => {
   const map = await openMap(page);
-  const label = map.locator(".tactical-rotated-box").filter({ hasText: "HOT ZONE" });
+  const label = map.locator(".tactical-rotated-box").first();
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Aumentar Zoom" }).click();
     await page.waitForTimeout(600);

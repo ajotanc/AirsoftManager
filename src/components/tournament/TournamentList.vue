@@ -57,7 +57,7 @@
                       <div v-for="(award, idx) in tournament.awards" :key="idx"
                         class="flex align-items-center gap-2 text-xs font-medium px-2 py-1 border-round"
                         :class="medalClass(idx)">
-                        <span class="text-base">{{ medalEmoji(idx) }}</span>
+                        <i class="ri-medal-fill text-base" aria-hidden="true"></i>
                         <span>{{ award }}</span>
                       </div>
                     </div>
@@ -178,12 +178,6 @@ const medalClass = (idx: number | string) => {
     'bg-orange-100 text-orange-800',            // bronze
   ];
   return classes[index] ?? 'surface-50 text-700';
-};
-
-const medalEmoji = (idx: number | string) => {
-  const index = Number(idx);
-  const emojis = ['🥇', '🥈', '🥉'];
-  return emojis[index] ?? '🎖️';
 };
 
 const goToTournament = (id: string) => {

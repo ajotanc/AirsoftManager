@@ -97,16 +97,16 @@
             <Tag :value="`${activeCount}/${totalMandatoryItems}`" severity="warn" />
           </div>
           <Image :src="getTypeUniform()" alt="Operador"
-            :imageClass="['absolute w-full left-50 opacity-40 transition-all transition-duration-500', { 'z-1 opacity-100': shownUniform }]"
+            :imageClass="['absolute w-full left-50 opacity-40 transition-fade transition-duration-500', { 'z-1 opacity-100': shownUniform }]"
             imageStyle="transform: translate(-50%, -8%);" />
           <div
-            :class="['flex justify-content-center align-items-center relative transition-all transition-duration-500', { 'opacity-40': shownUniform }]">
+            :class="['flex justify-content-center align-items-center relative transition-fade transition-duration-500', { 'opacity-40': shownUniform }]">
             <div class="gap-3" style="display: grid; grid-template-columns: repeat(3, 1fr);">
               <div v-for="(item, index) in GRID_LAYOUT" :key="index">
                 <div v-if="['rating', 'patch'].includes(item)"
                   class="flex justify-content-center align-items-center border-solid text-gray-700 border-gray-600 border-1 border-round-lg bg-black-alpha-20 overflow-hidden square">
                   <Image preview v-if="isStandard" :src="getImage(item)" :alt="item"
-                    imageClass="p-2 transition-all transition-duration-500 square" style="scale: 1.1;" width="80"
+                    imageClass="p-2 square" style="scale: 1.1;" width="80"
                     height="80" />
                   <i v-else class="pi pi-minus-circle"></i>
                 </div>
@@ -117,14 +117,14 @@
                 </div>
 
                 <div v-else
-                  class="flex border-solid border-1 border-round-lg bg-black-alpha-20 transition-all transition-duration-500 cursor-pointer square"
+                  class="flex border-solid border-1 border-round-lg bg-black-alpha-20 transition-colors transition-duration-500 cursor-pointer square"
                   :class="[
                     isEquipped(item)
                       ? 'border-yellow-800'
                       : 'border-gray-600 hover:border-yellow-400'
                   ]" @click="toggleItem(item)">
                   <Image :src="getImage(item)" :alt="item" class="flex overflow-hidden"
-                    :imageClass="['p-2 transition-all transition-duration-500 transition-ease-in-out square']"
+                    :imageClass="['p-2 transition-fade transition-duration-500 transition-ease-in-out square']"
                     :imageStyle="{
                       filter: isEquipped(item) ? 'none' : 'grayscale(100%)',
                       scale: isEquipped(item) ? '1.1' : '1',

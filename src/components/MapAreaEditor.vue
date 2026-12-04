@@ -124,10 +124,57 @@ const snapped = (position: L.LatLng, moving: number | null = null, anchors: ([nu
 // parar o evento do Leaflet (não o nativo) é o que impede o clique de chegar também ao mapa
 const drawPreview = () => {
     preview?.clearLayers();
-    if (!draft.value || !preview) return;
-    // área já salva: clicar dentro dela não encerra a edição (a nova precisa receber pontos ali)
-    drawArea(preview, draft.value, { dashArray: '4, 4', weight: 2, interactive: !isNewArea(draft.value) }, false)
-        .on('click', (event) => L.DomEvent.stopPropagation(event));
+    const area = draft.value;
+    if (!area || !preview) return;
+    const closed = area.points.length >= 3;
+    const polygon = drawArea(preview, area, { dashArray: '4, 4', weight: 2, interactive: closed, className: 'area-movable' }, false);
+    let moved = false;
+    // clicar dentro dela não encerra a edição; a nova continua recebendo pontos ali
+    polygon.on('click', (event) => {
+        L.DomEvent.stopPropagation(event);
+        if (!moved && isNewArea(area)) addPoint((event as L.LeafletMouseEvent).latlng);
+    });
+    if (!closed) return;
+    polygon.on('contextmenu', (event) => {
+        const { originalEvent, latlng } = event as L.LeafletMouseEvent;
+        L.DomEvent.stopPropagation(event);
+        openMenu(originalEvent, area, latlng);
+    });
+    // eventos de ponteiro, para mover também no toque
+    polygon.getElement()?.addEventListener('pointerdown', (event) => {
+        moved = false;
+        if ((event as PointerEvent).button === 0) moveArea(event as PointerEvent, area, polygon, () => { moved = true; });
+    });
+};
+
+/** Arrasta o desenho inteiro: os pontos e os rótulos posicionados andam juntos. */
+const moveArea = (start: PointerEvent, area: IMapArea, polygon: L.Polygon, onMove: () => void) => {
+    const origin = props.map.mouseEventToLatLng(start);
+    const { points, labels } = copy(area);
+    let moving = false;
+    const move = (event: PointerEvent) => {
+        // folga para um clique tremido não virar alteração
+        if (!moving && Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 4) return;
+        moving = true;
+        onMove();
+        const to = props.map.mouseEventToLatLng(event);
+        const shift = ([lat, lng]: [number, number]) => round(L.latLng(lat + to.lat - origin.lat, lng + to.lng - origin.lng));
+        points.forEach((point, index) => { area.points[index] = shift(point); });
+        labels.forEach((label, index) => { if (label.at) area.labels[index]!.at = shift(label.at); });
+        touch(area);
+        polygon.setLatLngs(area.points);
+        drawHandles();
+    };
+    const stop = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', stop);
+        window.removeEventListener('pointercancel', stop);
+        props.map.dragging.enable();
+    };
+    props.map.dragging.disable();
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
 };
 
 const isSelected = (type: 'point' | 'label', index: number) => selected.value?.type === type && selected.value.index === index;
@@ -500,6 +547,10 @@ onBeforeUnmount(() => {
     border: 2px solid var(--p-surface-0);
     box-shadow: 0 0 4px var(--p-surface-950);
     cursor: grab;
+}
+
+.area-movable.leaflet-interactive {
+    cursor: move;
 }
 
 .area-handle-vertex {
