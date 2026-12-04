@@ -65,7 +65,7 @@
                                 v-tooltip.top="'Compartilhar'" />
                         </div>
                         <Button v-if="isFinished" label="Feedback" icon="pi pi-star" severity="warn"
-                            @click="addFeedback" :disabled="hasRating" class="w-auto" />
+                            @click="addFeedback" :disabled="hasRating" class="w-auto btn-icon-height" />
                         <div v-if="hasPendingSchoolCerts"
                             class="flex gap-2 align-items-center p-2 md:py-0 md:px-3 border-1 border-yellow-400 bg-yellow-100 text-yellow-900 border-round text-sm cursor-pointer"
                             @click="$router.push('/administrative/school')">
