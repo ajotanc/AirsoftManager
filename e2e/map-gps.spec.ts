@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { loginAs } from "./session";
+import { loginAs, type Role } from "./session";
 import { rows } from "./api";
 
 // Posição da base azul (a mesma das configurações). O mapa de satélite é externo: nos testes as imagens são simuladas.
@@ -8,9 +8,9 @@ const POSITION = { latitude: -12.890542, longitude: -38.319584 };
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const operatorId = () => JSON.parse(readFileSync("e2e/.auth/operator.json", "utf8")).userId as string;
 
-const openMap = async (page: Page) => {
+const openMap = async (page: Page, role: Role = "operator") => {
   await page.route("**/server.arcgisonline.com/**", (route) => route.fulfill({ body: PIXEL, contentType: "image/png" }));
-  await loginAs(page, "operator");
+  await loginAs(page, role);
   await page.goto("/dashboard");
   await expect(page.locator("#tactical-map.leaflet-container")).toBeVisible({ timeout: 30000 });
 };
@@ -85,5 +85,27 @@ test.describe("mapa tático com GPS negado", () => {
     await expect(page.locator(".p-toast-message").filter({ hasText: /Mapa tático/ })).toBeVisible({ timeout: 15000 });
     await expect(page.locator("#tactical-map.leaflet-container")).toBeVisible();
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe("baixar o mapa tático", () => {
+  test.use({ viewport: { width: 1280, height: 720 }, screen: { width: 1920, height: 1080 } });
+
+  test("quem tem cargo baixa um PNG na resolução da tela", async ({ page }) => {
+    await openMap(page, "admin");
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Baixar Mapa" }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^\d{13}-mapa-tatico\.png$/);
+    await file.saveAs("test-results/mapa-tatico.png");
+    // largura e altura ficam no cabeçalho IHDR do PNG
+    const png = readFileSync("test-results/mapa-tatico.png");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1920, 1080]);
+  });
+
+  test("operador sem cargo não vê o botão", async ({ page }) => {
+    await openMap(page);
+    await expect(page.getByRole("button", { name: "Grade Tática" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Baixar Mapa" })).toHaveCount(0);
   });
 });

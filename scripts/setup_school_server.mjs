@@ -61,6 +61,7 @@ if (phase2) {
   run('./migrate_permissions.mjs', ['labels', ...passthrough])
   run('./migrate_private.mjs', ['create', ...passthrough])
   run('./migrate_audit2.mjs', ['create', ...passthrough])
+  run('./migrate_map_areas.mjs', passthrough)
 }
 
 console.log(dry ? '\nEnsaio concluído: nada foi alterado.' : phase2

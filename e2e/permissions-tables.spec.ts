@@ -42,6 +42,18 @@ test.describe("permissões: tabelas de gestão e do operador", () => {
     expect([401, 403]).toContain((await asUser(operator.cookies, "POST", rowPath("tournament_registrations"), { rowId: "unique()", data: { status: "confirmed" } })).status);
   });
 
+  test("áreas do mapa: operador lê, mas não cria, altera nem apaga", async () => {
+    const operator = session("operator");
+    expect((await asUser(operator.cookies, "GET", rowPath("map_areas"))).status).toBe(200);
+    const row = (await firstRow("map_areas"))!;
+    expect([401, 403]).toContain((await asUser(operator.cookies, "POST", rowPath("map_areas"), { rowId: "unique()", data: { name: "[E2E] x" } })).status);
+    // com o mesmo valor o Appwrite responde 200 sem gravar: a tentativa precisa mudar o nome
+    const attempt = await asUser(operator.cookies, "PATCH", rowPath("map_areas", row.$id), { data: { name: `${row.name}x` } });
+    if (attempt.status < 400) await asKey("PATCH", rowPath("map_areas", row.$id), { data: { name: row.name } });
+    expect([401, 403]).toContain(attempt.status);
+    expect([401, 403]).toContain((await asUser(operator.cookies, "DELETE", rowPath("map_areas", row.$id))).status);
+  });
+
   test("operador não altera as linhas de outro operador (arsenal, loadout, veículo, participação, feedback, carona)", async () => {
     const operator = session("operator");
     const admin = session("admin");

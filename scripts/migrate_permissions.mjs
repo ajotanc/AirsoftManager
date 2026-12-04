@@ -52,6 +52,7 @@ if (mode === 'labels') {
   const managed = {
     operators: ['read("users")'], // escritas só pela função General; a página pública do QR do equipamento usa a ação arsenal.verify
     roles: ['read("users")'], // cargos: só a função escreve (role.save / role.delete)
+    map_areas: ['read("users")', ...writers(['map.manage'])], // áreas do mapa tático (migrate_map_areas.mjs cria a tabela)
     skill_ratings: ['read("users")', ...writers(['settings.manage'])], // a nota passa pela função (rating.save): uma por par, de 1 a 5
     cashflow: ['read("users")', ...writers(['finance.manage'])],
     goals: ['read("users")', ...writers(['finance.manage'])],

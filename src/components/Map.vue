@@ -22,14 +22,17 @@
                 <Button :icon="showGrid ? 'ri-grid-fill' : 'ri-grid-line'" severity="secondary" rounded size="small"
                     v-tooltip.top="showGrid ? 'Ocultar Grade Tática' : 'Mostrar Grade Tática'" aria-label="Grade Tática"
                     @click="toggleGrid" />
+                <Button v-if="authStore.canManage" icon="ri-download-2-line" severity="secondary" rounded size="small"
+                    :loading="isDownloading" v-tooltip.top="'Baixar Mapa'" aria-label="Baixar Mapa"
+                    @click="downloadMap" />
                 <Button v-if="can('map.manage')" :icon="isSimulating ? 'ri-walk-fill' : 'ri-walk-line'"
                     :severity="isSimulating ? 'warn' : 'secondary'" rounded size="small"
                     v-tooltip.top="isSimulating ? 'Parar Simulação GPS' : 'Simular Movimento GPS na Arena'"
                     aria-label="Simular GPS" @click="toggleSimulation" />
                 <Button v-if="can('map.manage')" :icon="isDrawMode ? 'ri-pencil-fill' : 'ri-pencil-line'"
-                    :severity="isDrawMode ? 'warning' : 'secondary'" rounded size="small"
-                    v-tooltip.top="isDrawMode ? 'Desativar Modo Desenho' : 'Ativar Modo Desenho'"
-                    aria-label="Modo Desenho" @click="isDrawMode = !isDrawMode" />
+                    :severity="isDrawMode ? 'warn' : 'secondary'" rounded size="small"
+                    v-tooltip.top="isDrawMode ? 'Salvar e Sair da Edição' : 'Editar Áreas do Mapa'"
+                    aria-label="Modo Edição" @click="isDrawMode = !isDrawMode" />
             </template>
             <Button v-if="can('map.manage')" :icon="isGlobal ? 'ri-earth-fill' : 'ri-earth-line'"
                 :severity="isGlobal ? 'info' : 'secondary'" rounded size="small" :loading="isTogglingGlobal"
@@ -64,6 +67,9 @@
                 :aria-label="isTransmitting ? 'Parar Transmissão' : 'Transmitir Localização'"
                 @click="toggleLocationTransmission" />
         </div>
+
+        <MapAreaEditor v-if="mapInstance && areaLayer" v-model:areas="areas" :map="mapInstance" :group="areaLayer"
+            :guides="areaGuides" :editing="isDrawMode && !isGlobal && can('map.manage')" />
 
         <!-- Drawer de Chat Tático P2P -->
         <Drawer v-model:visible="showChatDrawer" position="right" class="tactical-chat-drawer">
@@ -174,11 +180,15 @@ import { OperatorService, type IOperator } from '@/services/operator';
 import { SettingsService } from '@/services/settings';
 import { TacticalPeerService, activeConnectionCount, type IPeerChatPayload } from '@/services/peer';
 import L from 'leaflet';
+import MapAreaEditor from '@/components/MapAreaEditor.vue';
+import { MapAreaService, type IMapArea } from '@/services/mapArea';
+import { clampCenter, drawArea } from '@/functions/mapAreas';
+import { toPng } from 'html-to-image';
 import 'leaflet-rotate';
 import { TEAM_NAME } from '@/constants/airsoft';
 import { openLink } from '@/constants/navigation';
 
-const { operator, can } = useOperator();
+const { authStore, operator, can } = useOperator();
 const settingsStore = useSettingsStore();
 const gps = useGps();
 const toast = useToast();
@@ -219,6 +229,9 @@ const isMinZoom = computed(() => {
 });
 const showPolylines = ref(true);
 const isDrawMode = ref(false);
+const areas = ref<IMapArea[]>([]);
+const areaGuides = shallowRef<[number, number][][]>([]);
+const areaLayer = shallowRef<L.LayerGroup | null>(null);
 
 const isTransmitting = ref(false);
 const isStartingLocation = ref(false);
@@ -307,7 +320,6 @@ const applyMapMode = (isGlobalMode: boolean) => {
         }
 
         map.setBearing(0);
-        map.setMaxBounds(undefined);
         map.setMinZoom(14);
         map.setMaxZoom(19);
 
@@ -356,7 +368,6 @@ const applyMapMode = (isGlobalMode: boolean) => {
             map.setMinZoom(minZoomLevel);
             map.setMaxZoom(23);
             map.setView(arenaBounds.value.getCenter(), targetZoom, { animate: true });
-            map.setMaxBounds(arenaBounds.value.pad(0.5));
         }
     }
     updateZoomState();
@@ -1098,6 +1109,217 @@ const handleFullscreenChange = () => {
     }, 100);
 };
 
+// posição e rotação da arena
+const ANGLE_DEGREES = -128;
+const centerLat = -12.8905382;
+const centerLng = -38.3192403;
+const metersPerLat = 111320;
+const metersPerLng = 111320 * Math.cos((centerLat * Math.PI) / 180);
+let rotatedMapUrl = '';
+
+/** Grade e zonas da arena. Uma camada do Leaflet só vive em um mapa: a tela e a imagem baixada criam as suas. */
+const createTacticalLayers = (bounds: L.LatLngBounds) => {
+    // Grade tática nativa do mapa (linhas em coordenadas reais a cada 20 metros)
+    const STEP_METERS = 10;
+    const stepLat = STEP_METERS / metersPerLat;
+    const stepLng = STEP_METERS / metersPerLng;
+
+    const south = bounds.getSouth();
+    const north = bounds.getNorth();
+    const west = bounds.getWest();
+    const east = bounds.getEast();
+
+    const gridGroup = L.layerGroup();
+
+    // Linhas verticais (Longitudinais)
+    for (let lng = west; lng <= east + stepLng / 10; lng += stepLng) {
+        L.polyline([
+            [south, lng],
+            [north, lng]
+        ], {
+            color: '#ffffff',
+            weight: 0.1,
+            opacity: 0.75,
+            interactive: false
+        }).addTo(gridGroup);
+    }
+
+    // Linhas horizontais (Latitudinais)
+    for (let lat = south; lat <= north + stepLat / 10; lat += stepLat) {
+        L.polyline([
+            [lat, west],
+            [lat, east]
+        ], {
+            color: '#ffffff',
+            weight: 0.1,
+            opacity: 0.75,
+            interactive: false
+        }).addTo(gridGroup);
+    }
+
+    const shapesGroup = L.layerGroup();
+
+    const areasGroup = L.layerGroup().addTo(shapesGroup);
+
+    // 🚩 BASE A & BASE B (Coordenadas dinâmicas do SettingsStore)
+    L.tooltip({
+        permanent: true,
+        direction: 'center',
+        className: 'tactical-zone-tooltip-bare'
+    })
+        .setContent('<div class="tactical-rotated-box base base-a">A</div>')
+        .setLatLng(settingsStore.blueBaseCoords)
+        .addTo(shapesGroup);
+
+    L.tooltip({
+        permanent: true,
+        direction: 'center',
+        className: 'tactical-zone-tooltip-bare'
+    })
+        .setContent('<div class="tactical-rotated-box base base-b">B</div>')
+        .setLatLng(settingsStore.yellowBaseCoords)
+        .addTo(shapesGroup);
+
+    // ⚠️ LINHA BIFÁSICA DE ALERTA (DUAS CORES: PRETO E AMARELO - TIPO FITA ZEBRADA DE SEGURANÇA)
+    const alertLineCoords: [number, number][] = [[-12.890645, -38.318709], [-12.890985, -38.319142], [-12.890927, -38.319214], [-12.890547, -38.319647], [-12.890362, -38.319479], [-12.89028, -38.31941], [-12.890042, -38.3192], [-12.890645, -38.318709]];
+
+    // 🛑 ZONA PROIBIDA (MÁSCARA E RÓTULOS NA ÁREA EXTERNA ÀS LINHAS DE ALERTA)
+    const outerRing: [number, number][] = [
+        [centerLat - 0.1, centerLng - 0.1],
+        [centerLat - 0.1, centerLng + 0.1],
+        [centerLat + 0.1, centerLng + 0.1],
+        [centerLat + 0.1, centerLng - 0.1]
+    ];
+
+    L.polygon([outerRing, alertLineCoords], {
+        fillOpacity: 0,
+        interactive: false
+    }).addTo(shapesGroup);
+
+    // Rótulos "ZONA PROIBIDA" centralizados nos 4 lados da tela (Topo, Baixo, Esquerda, Direita)
+    const forbiddenLabelsCoords: [number, number][] = [
+        [-12.890876, -38.31954],
+        [-12.890247, -38.318803],
+        [-12.890965, -38.318802],
+        [-12.890158, -38.31954]
+    ];
+
+    const forbiddenLabels = forbiddenLabelsCoords.map((coord) =>
+        L.tooltip({
+            permanent: true,
+            direction: 'center',
+            className: 'tactical-zone-tooltip-bare'
+        })
+            .setContent('<div class="zone-forbidden">ZONA PROIBIDA</div>')
+            .setLatLng(coord)
+            .addTo(shapesGroup)
+    );
+
+    // 1. Linha de fundo contínua (Cor de fundo: Surface 950)
+    L.polyline(alertLineCoords, {
+        pane: 'safetyLinePane',
+        color: 'var(--p-surface-950)',
+        weight: 6,
+        opacity: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+        interactive: false
+    }).addTo(shapesGroup);
+
+    // 2. Linha superior tracejada (Cor de topo: Yellow 500)
+    L.polyline(alertLineCoords, {
+        pane: 'safetyLinePane',
+        color: 'var(--p-yellow-500)',
+        weight: 6,
+        dashArray: '15, 15',
+        opacity: 1,
+        lineCap: 'butt',
+        lineJoin: 'miter',
+        interactive: false
+    }).addTo(shapesGroup);
+
+    return { gridGroup, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels };
+};
+
+/** O mapa precisa deste painel antes de receber as zonas. */
+const createSafetyPane = (map: L.Map) => map.createPane('safetyLinePane', map.getPane('overlayPane'));
+
+const isDownloading = ref(false);
+
+/**
+ * Baixa o mapa tático (sem os operadores) em PNG, na resolução da tela, com a arena ocupando o máximo possível.
+ * A imagem sai de um segundo mapa fora da tela: o mapa visível não é tocado (não pisca).
+ */
+const downloadMap = async () => {
+    const bounds = arenaBounds.value;
+    if (!bounds || !mapWrapperRef.value) return;
+    isDownloading.value = true;
+
+    // dentro do componente para herdar os estilos dos rótulos; o contêiner de fora é que fica longe da tela
+    const holder = document.createElement('div');
+    Object.assign(holder.style, { position: 'absolute', top: '0', left: '-100000px' });
+    const element = document.createElement('div');
+    const resize = (width: number, height: number) => Object.assign(element.style, { width: `${width}px`, height: `${height}px`, background: 'var(--p-surface-950)' });
+    resize(window.screen.width, window.screen.height);
+    holder.append(element);
+    mapWrapperRef.value.append(holder);
+    let map: L.Map | null = null;
+
+    try {
+        // mede no zoom padrão, para linhas e rótulos saírem na mesma proporção da tela
+        const zoom = 20;
+        map = L.map(element, {
+            center: bounds.getCenter(), zoom, rotate: true, rotateControl: false, bearing: Math.abs(ANGLE_DEGREES),
+            zoomControl: false, attributionControl: false, fadeAnimation: false, zoomAnimation: false
+        });
+        createSafetyPane(map);
+        const overlay = L.imageOverlay(rotatedMapUrl, bounds).addTo(map);
+        const { gridGroup, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels } = createTacticalLayers(bounds);
+        areas.value.forEach((area) => drawArea(areasGroup, area));
+
+        const frame = L.bounds(alertLineCoords.map((coords) => map!.latLngToContainerPoint(coords)));
+        const margin = L.point(80, 24); // espaço em px para os rótulos "ZONA PROIBIDA" colados na linha
+        const needed = frame.getSize().add(margin.multiplyBy(2));
+        const scale = Math.min(window.screen.width / needed.x, window.screen.height / needed.y);
+        const width = window.screen.width / scale;
+        const height = window.screen.height / scale;
+        const middle = frame.getCenter();
+        const around: [number, number][] = [
+            [middle.x, frame.min!.y - 12], [middle.x, frame.max!.y + 12],
+            [frame.min!.x - 40, middle.y], [frame.max!.x + 40, middle.y]
+        ];
+        forbiddenLabels.forEach((label, index) => label.setLatLng(map!.containerPointToLatLng(around[index]!)));
+        const frameCenter = map.containerPointToLatLng(middle);
+
+        resize(width, height);
+        map.invalidateSize({ animate: false });
+        map.setView(frameCenter, zoom, { animate: false });
+        // respeita o que está ligado na tela
+        if (showGrid.value) gridGroup.addTo(map);
+        if (showPolylines.value) shapesGroup.addTo(map);
+        await overlay.getElement()!.decode();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const link = document.createElement('a');
+        link.download = `${Date.now()}-mapa-tatico.png`;
+        link.href = await toPng(element, {
+            width,
+            height,
+            canvasWidth: window.screen.width,
+            canvasHeight: window.screen.height,
+            pixelRatio: window.devicePixelRatio,
+        });
+        link.click();
+    } catch (error) {
+        console.error('Erro ao baixar o mapa:', error);
+        notify('Não foi possível gerar a imagem do mapa.');
+    } finally {
+        map?.remove();
+        holder.remove();
+        isDownloading.value = false;
+    }
+};
+
 function rotateImage(src: string, degrees: number): Promise<{ url: string; width: number; height: number; origWidth: number; origHeight: number }> {
     return new Promise((resolve, reject) => {
         const img = new Image();
@@ -1138,12 +1360,9 @@ function rotateImage(src: string, degrees: number): Promise<{ url: string; width
 
 onMounted(async () => {
     const imageUrl = '/images/map.webp';
-    const ANGLE_DEGREES = -128;
 
     const rotatedImage = await rotateImage(imageUrl, ANGLE_DEGREES);
 
-    const centerLat = -12.8905382;
-    const centerLng = -38.3192403;
     const altitude = 94.5;
 
     const rad = (ANGLE_DEGREES * Math.PI) / 180;
@@ -1155,9 +1374,6 @@ onMounted(async () => {
 
     const BOUNDING_WIDTH_METERS = ORIGINAL_WIDTH_METERS * cos + ORIGINAL_HEIGHT_METERS * sin;
     const BOUNDING_HEIGHT_METERS = ORIGINAL_WIDTH_METERS * sin + ORIGINAL_HEIGHT_METERS * cos;
-
-    const metersPerLat = 111320;
-    const metersPerLng = 111320 * Math.cos((centerLat * Math.PI) / 180);
 
     const halfLatOffset = (BOUNDING_HEIGHT_METERS / 2) / metersPerLat;
     const halfLngOffset = (BOUNDING_WIDTH_METERS / 2) / metersPerLng;
@@ -1179,13 +1395,14 @@ onMounted(async () => {
         scrollWheelZoom: true,
         doubleClickZoom: true,
         touchZoom: true,
-        maxBoundsViscosity: 1.0,
         rotate: !isGlobalMap,
         rotateControl: false,
         bearing: isGlobalMap ? 0 : Math.abs(ANGLE_DEGREES)
     });
 
     arenaBounds.value = bounds;
+    rotatedMapUrl = rotatedImage.url;
+    createSafetyPane(map);
 
     const tileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         minZoom: 14,
@@ -1206,50 +1423,19 @@ onMounted(async () => {
         overlayLayer.addTo(map);
     }
 
-    // Grade tática nativa do mapa (linhas em coordenadas reais a cada 20 metros)
-    const STEP_METERS = 10;
-    const stepLat = STEP_METERS / metersPerLat;
-    const stepLng = STEP_METERS / metersPerLng;
-
-    const south = bounds.getSouth();
-    const north = bounds.getNorth();
-    const west = bounds.getWest();
-    const east = bounds.getEast();
-
-    const gridGroup = L.layerGroup();
-
-    // Linhas verticais (Longitudinais)
-    for (let lng = west; lng <= east + stepLng / 10; lng += stepLng) {
-        L.polyline([
-            [south, lng],
-            [north, lng]
-        ], {
-            color: '#ffffff',
-            weight: 0.1,
-            opacity: 0.75,
-            interactive: false
-        }).addTo(gridGroup);
-    }
-
-    // Linhas horizontais (Latitudinais)
-    for (let lat = south; lat <= north + stepLat / 10; lat += stepLat) {
-        L.polyline([
-            [lat, west],
-            [lat, east]
-        ], {
-            color: '#ffffff',
-            weight: 0.1,
-            opacity: 0.75,
-            interactive: false
-        }).addTo(gridGroup);
-    }
-
+    const { gridGroup, shapesGroup, areasGroup, alertLineCoords } = createTacticalLayers(bounds);
+    areaGuides.value = [alertLineCoords];
     gridLayerGroup.value = gridGroup;
     if (!isGlobalMap) {
         gridGroup.addTo(map);
     }
 
-    let isRestoring = false;
+    map.on('dragend', () => {
+        if (isGlobal.value) return;
+        const center = map.getCenter();
+        const clamped = clampCenter(center, bounds);
+        if (!clamped.equals(center)) map.panTo(clamped);
+    });
 
     requestAnimationFrame(() => {
         map.invalidateSize();
@@ -1264,20 +1450,9 @@ onMounted(async () => {
             map.setMinZoom(minZoomLevel);
             map.setMaxZoom(23);
             map.setView(bounds.getCenter(), targetZoom);
-            map.setMaxBounds(bounds.pad(0.5));
 
             map.on('zoomend zoomlevelschange', () => {
                 updateZoomState();
-            });
-
-            map.on('drag', () => {
-                if (isRestoring) return;
-                const padded = bounds.pad(0.5);
-                if (!padded.contains(map.getBounds())) {
-                    isRestoring = true;
-                    map.panInsideBounds(padded, { animate: false });
-                    isRestoring = false;
-                }
             });
         } else {
             map.setMinZoom(16);
@@ -1294,328 +1469,21 @@ onMounted(async () => {
     });
 
     // Camada das Áreas e Polilinhas Táticas
-    const shapesGroup = L.layerGroup();
-
     const labelsGroup = L.layerGroup();
     labelsLayerGroup.value = labelsGroup;
-
-    const existingAreaCoords: [number, number][] = [
-        [-12.890371, -38.318997], [-12.890435, -38.319082], [-12.890513, -38.319019], [-12.890571, -38.319096], [-12.890341, -38.319297], [-12.890334, -38.319287], [-12.890367, -38.319]
-    ];
-
-    const existingAreaPolygon = L.polygon(existingAreaCoords, {
-        color: 'var(--p-orange-500)',
-        fillColor: 'var(--p-orange-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    existingAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-orange">CQB</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    const pumpRoomAreaCoords: [number, number][] = [[-12.890371, -38.318997], [-12.89045, -38.318931], [-12.890513, -38.319019], [-12.890435, -38.319082]];
-
-    const pumpRoomAreaPolygon = L.polygon(pumpRoomAreaCoords, {
-        color: 'var(--p-amber-500)',
-        fillColor: 'var(--p-amber-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    pumpRoomAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-amber">PUMP ROOM</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    const safezoneAreaCoords: [number, number][] = [[-12.890434, -38.319419], [-12.890372, -38.319338], [-12.89028, -38.31941], [-12.890362, -38.319479]];
-
-    const safezoneAreaPolygon = L.polygon(safezoneAreaCoords, {
-        color: 'var(--p-fuchsia-500)',
-        fillColor: 'var(--p-fuchsia-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    safezoneAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-fuchsia">SAFEZONE</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    const warehouseAreaCoords: [number, number][] = [[-12.890869, -38.318994], [-12.890985, -38.319142], [-12.890927, -38.319214], [-12.890799, -38.319046]];
-
-    const warehouseAreaPolygon = L.polygon(warehouseAreaCoords, {
-        color: 'var(--p-pink-500)',
-        fillColor: 'var(--p-pink-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    warehouseAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-pink">WAREHOUSE</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    const hotAreaCoords: [number, number][] = [[-12.890341, -38.319297], [-12.890372, -38.319338], [-12.890434, -38.319419], [-12.890517, -38.319532], [-12.890757, -38.319336], [-12.890571, -38.319096]];
-
-    const hotAreaPolygon = L.polygon(hotAreaCoords, {
-        color: 'var(--p-red-500)',
-        fillColor: 'var(--p-red-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    hotAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-red">HOT ZONE</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    const atlanticForestAreaCoords: [number, number][] = [[-12.89028, -38.31941], [-12.890102, -38.319257], [-12.890042, -38.3192], [-12.890375, -38.318927], [-12.890644, -38.31871], [-12.890869, -38.318994], [-12.890799, -38.319046], [-12.890927, -38.319214], [-12.890547, -38.319647], [-12.890362, -38.319479], [-12.890434, -38.319419], [-12.890517, -38.319532], [-12.890757, -38.319336], [-12.890571, -38.319096], [-12.890513, -38.319019], [-12.89045, -38.318931], [-12.890367, -38.319], [-12.890334, -38.319287], [-12.890372, -38.319338]];
-
-    L.polygon(atlanticForestAreaCoords, {
-        color: 'var(--p-emerald-600)',
-        fillColor: 'var(--p-emerald-600)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    L.tooltip({
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    })
-        .setContent('<div class="tactical-rotated-box zone-emerald">ATLANTIC FOREST</div>')
-        .setLatLng([-12.890241, -38.319189])
-        .addTo(shapesGroup);
-
-    const openAreaCoords: [number, number][] = [[-12.890901, -38.319211], [-12.890595, -38.318819], [-12.890518, -38.318882], [-12.890832, -38.319288]];
-
-    const openAreaPolygon = L.polygon(openAreaCoords, {
-        color: 'var(--p-cyan-500)',
-        fillColor: 'var(--p-cyan-500)',
-        fillOpacity: 0.3,
-        weight: 0.6,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    openAreaPolygon.bindTooltip('<div class="tactical-rotated-box zone-cyan">OPEN AREA</div>', {
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    });
-
-    // 🚩 BASE A & BASE B (Coordenadas dinâmicas do SettingsStore)
-    L.tooltip({
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    })
-        .setContent('<div class="tactical-rotated-box base base-a">A</div>')
-        .setLatLng(settingsStore.blueBaseCoords)
-        .addTo(shapesGroup);
-
-    L.tooltip({
-        permanent: true,
-        direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
-    })
-        .setContent('<div class="tactical-rotated-box base base-b">B</div>')
-        .setLatLng(settingsStore.yellowBaseCoords)
-        .addTo(shapesGroup);
-
-    if (!isGlobalMap && showPolylines.value && labelsGroup) {
+    if (!isGlobalMap && showPolylines.value) {
         labelsGroup.addTo(map);
     }
-
-    // ⚠️ LINHA BIFÁSICA DE ALERTA (DUAS CORES: PRETO E AMARELO - TIPO FITA ZEBRADA DE SEGURANÇA)
-    const safetyPane = map.createPane('safetyLinePane', map.getPane('overlayPane'));
-    if (safetyPane) {
-        // safetyPane.style.zIndex = '620';
-    }
-
-    const alertLineCoords: [number, number][] = [[-12.890645, -38.318709], [-12.890985, -38.319142], [-12.890927, -38.319214], [-12.890547, -38.319647], [-12.890362, -38.319479], [-12.89028, -38.31941], [-12.890042, -38.3192], [-12.890645, -38.318709]];
-
-    // 🛑 ZONA PROIBIDA (MÁSCARA E RÓTULOS NA ÁREA EXTERNA ÀS LINHAS DE ALERTA)
-    const outerRing: [number, number][] = [
-        [centerLat - 0.1, centerLng - 0.1],
-        [centerLat - 0.1, centerLng + 0.1],
-        [centerLat + 0.1, centerLng + 0.1],
-        [centerLat + 0.1, centerLng - 0.1]
-    ];
-
-    L.polygon([outerRing, alertLineCoords], {
-        fillOpacity: 0,
-        interactive: false
-    }).addTo(shapesGroup);
-
-    // Rótulos "ZONA PROIBIDA" centralizados nos 4 lados da tela (Topo, Baixo, Esquerda, Direita)
-    const forbiddenLabelsCoords: [number, number][] = [
-        [-12.890876, -38.31954],
-        [-12.890247, -38.318803],
-        [-12.890965, -38.318802],
-        [-12.890158, -38.31954]
-    ];
-
-    forbiddenLabelsCoords.forEach((coord) => {
-        L.tooltip({
-            permanent: true,
-            direction: 'center',
-            className: 'tactical-zone-tooltip-bare'
-        })
-            .setContent('<div class="zone-forbidden">ZONA PROIBIDA</div>')
-            .setLatLng(coord)
-            .addTo(shapesGroup);
-    });
-
-    // 1. Linha de fundo contínua (Cor de fundo: Surface 950)
-    L.polyline(alertLineCoords, {
-        pane: 'safetyLinePane',
-        color: 'var(--p-surface-950)',
-        weight: 6,
-        opacity: 1,
-        lineCap: 'butt',
-        lineJoin: 'miter',
-        interactive: false
-    }).addTo(shapesGroup);
-
-    // 2. Linha superior tracejada (Cor de topo: Yellow 500)
-    L.polyline(alertLineCoords, {
-        pane: 'safetyLinePane',
-        color: 'var(--p-yellow-500)',
-        weight: 6,
-        dashArray: '15, 15',
-        opacity: 1,
-        lineCap: 'butt',
-        lineJoin: 'miter',
-        interactive: false
-    }).addTo(shapesGroup);
 
     polylinesLayerGroup.value = shapesGroup;
     if (!isGlobalMap) {
         shapesGroup.addTo(map);
     }
 
-    // --- MODO INTERATIVO: CLIQUE ESQUERDO PARA ADICIONAR | ARRASTAR PARA AJUSTE FINO | CLIQUE DIREITO PARA DESFAZER ---
-    const drawnPoints: [number, number][] = [];
-    const pointMarkers: L.Marker[] = [];
-    let livePolyline: L.Polyline | null = null;
-    let livePolygon: L.Polygon | null = null;
-
-    const redrawDrawingPreview = () => {
-        if (livePolyline) { map.removeLayer(livePolyline); livePolyline = null; }
-        if (livePolygon) { map.removeLayer(livePolygon); livePolygon = null; }
-
-        if (drawnPoints.length >= 3) {
-            livePolygon = L.polygon(drawnPoints, {
-                color: '#ef4444',
-                fillColor: '#ef4444',
-                fillOpacity: 0.15,
-                weight: 2,
-                dashArray: '4, 4'
-            }).addTo(map);
-        } else if (drawnPoints.length === 2) {
-            livePolyline = L.polyline(drawnPoints, {
-                color: '#ef4444',
-                weight: 2
-            }).addTo(map);
-        }
-
-        console.log(`📋 COORDENADAS ATUAIS (${drawnPoints.length} pontos):\n` + JSON.stringify(drawnPoints));
-    };
-
-    const dotIcon = L.divIcon({
-        html: `<div class="w-3 h-3 bg-red-500 border-2 border-white border-circle shadow-3 cursor-grab"></div>`,
-        className: 'bg-transparent border-none pointer-events-auto',
-        iconSize: [12, 12],
-        iconAnchor: [6, 6]
-    });
-
-    const addInteractivePoint = (lat: number, lng: number) => {
-        const newPoint: [number, number] = [lat, lng];
-        drawnPoints.push(newPoint);
-
-        const marker = L.marker([lat, lng], {
-            icon: dotIcon,
-            draggable: true
-        }).addTo(map);
-
-        // Arrastar ponto para Ajuste Fino ao vivo!
-        marker.on('drag', (_dEv: L.LeafletEvent) => {
-            const idx = pointMarkers.indexOf(marker);
-            if (idx !== -1) {
-                const latLng = marker.getLatLng();
-                const updatedLat = Number(latLng.lat.toFixed(6));
-                const updatedLng = Number(latLng.lng.toFixed(6));
-                drawnPoints[idx] = [updatedLat, updatedLng];
-                redrawDrawingPreview();
-            }
-        });
-
-        marker.on('dragend', () => {
-            console.log('🎯 Ponto ajustado! Coordenadas atualizadas:\n' + JSON.stringify(drawnPoints));
-        });
-
-        // Botão direito em cima de um ponto específico exclui ele
-        marker.on('contextmenu', (mEv: L.LeafletMouseEvent) => {
-            L.DomEvent.stopPropagation(mEv);
-            const idx = pointMarkers.indexOf(marker);
-            if (idx !== -1) {
-                map.removeLayer(marker);
-                pointMarkers.splice(idx, 1);
-                drawnPoints.splice(idx, 1);
-                redrawDrawingPreview();
-                console.log(`🗑️ Ponto #${idx + 1} removido!`);
-            }
-        });
-
-        pointMarkers.push(marker);
-        redrawDrawingPreview();
-    };
-
-    map.on('click', (e: L.LeafletMouseEvent) => {
-        if (!can.value('map.manage')) return;
-        if (isDrawMode.value || drawnPoints.length > 0) {
-            const lat = Number(e.latlng.lat.toFixed(6));
-            const lng = Number(e.latlng.lng.toFixed(6));
-            addInteractivePoint(lat, lng);
-        }
-    });
-
-    // Botão direito no mapa desfaz o último ponto inserido
-    map.on('contextmenu', (e: L.LeafletMouseEvent) => {
-        if (!can.value('map.manage')) return;
-        if (isDrawMode.value || drawnPoints.length > 0) {
-            L.DomEvent.preventDefault(e.originalEvent);
-            if (drawnPoints.length > 0) {
-                const lastMarker = pointMarkers.pop();
-                if (lastMarker) map.removeLayer(lastMarker);
-                drawnPoints.pop();
-                redrawDrawingPreview();
-                console.log('↩️ Último ponto desfeito!');
-            }
-        }
-    });
-
-    // 💡 PARA EDITAR UMA ÁREA EXISTENTE:
-    // Carrega os pontos da área (ex: hotAreaCoords) para criar os marcadores editáveis no mapa
-    if (isDrawMode.value) {
-        safezoneAreaCoords.forEach(([lat, lng]) => addInteractivePoint(lat, lng));
-    }
-
+    areaLayer.value = areasGroup;
     mapInstance.value = map;
     updateZoomState();
+    MapAreaService.list().then((list) => { areas.value = list; });
 
     const opsGroup = L.layerGroup();
     opsGroup.addTo(map);
@@ -1866,6 +1734,7 @@ onBeforeUnmount(() => {
 
 :deep(.tactical-rotated-box) {
     display: inline-block;
+    text-align: center;
     background-color: color-mix(in srgb, var(--p-surface-950, #0d0d0d) 80%, transparent);
     border: 1px solid transparent;
     font-weight: bold;
@@ -1875,41 +1744,6 @@ onBeforeUnmount(() => {
     transform: rotate(0deg);
     transform-origin: center center;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-}
-
-:deep(.tactical-rotated-box.zone-orange) {
-    border-color: var(--p-orange-500);
-    color: var(--p-orange-500);
-}
-
-:deep(.tactical-rotated-box.zone-amber) {
-    border-color: var(--p-amber-500);
-    color: var(--p-amber-500);
-}
-
-:deep(.tactical-rotated-box.zone-fuchsia) {
-    border-color: var(--p-fuchsia-500);
-    color: var(--p-fuchsia-500);
-}
-
-:deep(.tactical-rotated-box.zone-pink) {
-    border-color: var(--p-pink-500);
-    color: var(--p-pink-500);
-}
-
-:deep(.tactical-rotated-box.zone-red) {
-    border-color: var(--p-red-500);
-    color: var(--p-red-500);
-}
-
-:deep(.tactical-rotated-box.zone-emerald) {
-    border-color: var(--p-emerald-500);
-    color: var(--p-emerald-500);
-}
-
-:deep(.tactical-rotated-box.zone-cyan) {
-    border-color: var(--p-cyan-500);
-    color: var(--p-cyan-500);
 }
 
 :deep(.tactical-rotated-box.base) {

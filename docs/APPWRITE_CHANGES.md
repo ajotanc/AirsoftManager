@@ -216,6 +216,11 @@ Os valores em dinheiro já eram `double` (`payments.amount`, `cashflow.amount`, 
 - `arsenals.joule` e `maintenance.joule`: eram texto ("1.40"); agora número, com `InputNumber` de duas casas e exibição "1,40".
 Na API, o endpoint que cria coluna decimal é `/columns/float` e o tipo gravado é `double`. O Appwrite não troca o tipo de uma coluna, então o script cria uma `double` temporária, copia os valores, apaga a antiga e renomeia. **Em produção rode com o app novo já publicado** (o app antigo grava o joule como texto). A fase 2 do `setup_school_server.mjs` já inclui o passo. Para voltar atrás: criar de novo a coluna com o tipo antigo e copiar os valores.
 
+## Áreas do mapa tático (`map_areas`)
+As zonas do mapa saíram do código e passaram para a tabela **`map_areas`** (sem segurança por linha: `read("users")`; criar, alterar e apagar só com `label:cMapManage`). Colunas: `name`, `color` (`#rrggbbaa`, a opacidade do preenchimento vem no código), `points` (JSON `[[lat,lng],...]`), `labels` (JSON `[{text, at}]`, `at` nulo = centro) e `z` (ordem de desenho). Um **rótulo solto** é uma linha com `points` vazio e um único rótulo com posição.
+`node scripts/migrate_map_areas.mjs [--dry] [--target cloud]` cria a tabela e, se estiver vazia, cadastra as 7 áreas originais de `src/constants/mapAreas.json`. É aditiva, já está na fase 1 do `setup_school_server.mjs` e deve rodar **antes** de publicar o app (sem a tabela o app mostra as áreas originais, mas não consegue salvar). O que foi desenhado no desenvolvimento **não** vai junto: para levar, atualize o JSON antes de rodar.
+A linha de alerta, os rótulos "ZONA PROIBIDA" e as bases A/B continuam no código/Configurações.
+
 ## Correções na função General (lacunas apontadas pelo mapa)
 - **Escola:** `school.start` e `school.submit` agora exigem `school.view` (recruta e visitante não fazem prova). No app, `isSchoolLocked` é falso sem essa capacidade, então ninguém é empurrado para a escola sem poder fazer a prova.
 - **404 em vez de 500:** `schedule.finalize`, `feedback.like`, `tournament.register` e `operator.save` (sem cadastro).

@@ -106,7 +106,8 @@ Testes unitários (vitest, banco falso em memória) para todos os módulos acima
 - **`AppFormDialog`**: props `header, fields, resolver, initialValues, requiredFile, currentFileUrl, loading, submitLabel`; emite `submit(values, file)`, `close`, `field-change`; slot `field-<nome>` (visual próprio) e `extra-actions`; campo de arquivo se chama `file` (lido do estado do formulário, o Zod não precisa declará-lo); `Editor`, `Rating`, `ToggleSwitch`, `FileUpload` (mostra a imagem atual).
 - **`AppTable`**: slots `header-actions`, `header-filter`, `extra-columns-start/end`, `actions`, `extra-button-page-*`; busca global por `_searchString` (objeto de relação sem rótulo vira vazio: não quebra a tabela). `ColumnContent` renderiza pelo nome do componente do campo.
 - **Telas customizadas**: `Operators.vue` (edição em linha; exportações de dados pessoais exigem `operators.personal_data`), `Settings.vue` (+ `RolesManager`), `EventDetails.vue` (check-in = `events.checkin`; finalizar/convidados/lista extra = `events.manage`; ficha médica = `events.health`), `Tournament.vue` (`tournaments.manage`), `Dashboard.vue` (atalhos por capacidade), `Payments.vue` (serve membro e gestão pela rota), escola, mapa.
-- **`Map.vue`** (~2250 linhas): Leaflet + malha P2P (`peer.ts`) + chat + presença (`operator_presence`, batimento a cada 20 s) + GPS; ferramentas de admin com `can('map.manage')`.
+- **`Map.vue`** (~2000 linhas): Leaflet + malha P2P (`peer.ts`) + chat + presença (`operator_presence`, batimento a cada 20 s) + GPS; ferramentas de admin com `can('map.manage')`.
+- **Áreas do mapa**: `MapAreaEditor.vue` (modo edição com `map.manage`: criar, ajustar pontos, ímã nas linhas, Shift = linha reta, cor, rótulos móveis, rótulos soltos (linha com `points` vazio), menu de contexto, Del/Esc; salva no "Salvar" ou ao sair do modo), `services/mapArea.ts` (tabela `map_areas`, escrita direta), `functions/mapAreas.ts` (desenho, ímã, reta), `components/color/` (seletor de cor vindo do projeto Patrimo). **Baixar Mapa** (quem tem alguma capacidade de gestão): PNG na resolução da tela, gerado num segundo mapa fora da tela. O arrasto prende só o centro da tela à arena (sem `maxBounds`, que falha com o mapa rotacionado).
 - Controles são só PrimeVue (nada de `<button>`/`<input>` crus nem `p-button-*`); campo de formulário em `FloatLabel variant="in"`; filtro de barra com `aria-label`.
 
 ### Scripts, testes e configuração
@@ -124,7 +125,7 @@ Testes unitários (vitest, banco falso em memória) para todos os módulos acima
 | Tipo | Tabelas | Quem escreve |
 |---|---|---|
 | Só a função | `operators` (cargo, status, nota), `roles`, `operator_progress`, `school_exams`, `school_answer_keys`, `school_answers`, `school_questions` | `General` (chave) |
-| Gestão por capacidade | `events`, `schedules`, `maintenance`, `cashflow`, `goals`, `settings`, `skill_ratings`, `tournaments`, `tournament_*`, `rankings` | rótulo `c...` na tabela |
+| Gestão por capacidade | `events`, `schedules`, `maintenance`, `cashflow`, `goals`, `settings`, `skill_ratings`, `map_areas`, `tournaments`, `tournament_*`, `rankings` | rótulo `c...` na tabela |
 | Do operador (linha do dono) | `arsenals`, `loadouts`, `vehicles`, `feedbacks`, `participations`, `visitor_participations`, `carpools`, `carpool_requests`, `visitors`, `operator_presence` | nasce por `row.create`; dono altera/apaga; capacidade gerente também |
 | Privadas | `operator_private` (`operators.personal_data` + dono), `visitor_private` (`guests.manage` + quem convidou), `payments` (`finance.manage` + dono) | função (criação) |
 
