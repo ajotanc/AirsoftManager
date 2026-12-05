@@ -37,7 +37,7 @@ O projeto antigo do `api-dev` foi apagado e recriado **com o mesmo ID** (`68d67d
 1. Console: apagar o projeto antigo, criar `Airsoft Manager` com o mesmo ID e uma chave de API com todos os escopos (gravar em `APPWRITE_API_KEY` no `.env`, sem aspas).
 2. Settings → Migrations → Appwrite (Cloud): usuários, bancos e arquivos, **sem funções** (a `MonthlyFee` falha por escopo inválido na 2.5.0 e duplicaria cobranças).
 3. `node scripts/verify_import.mjs <foto>`: só podem diferir `$createdAt` e os links.
-4. `node scripts/setup_school_server.mjs --yes` e depois `--phase2 --app-published --yes`.
+4. `node scripts/setup_school_server.mjs --yes` e depois `--phase2 --app-published --yes`. A fase 1 publica as funções por área: o `.env` precisa de `VITE_VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (e a pública vai também para o Netlify). Onde ainda existir a função `general`, apague com `node scripts/deploy_functions.mjs --remove-legacy` depois de publicar o app.
 5. `node scripts/rewrite_file_urls.mjs --yes`
 6. `node scripts/restore_dates.mjs <foto> --yes`
 7. Recriar as plataformas web: `localhost`, `airsoft.ajotanc.com.br`, `exodoairsoft.netlify.app`.

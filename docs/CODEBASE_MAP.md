@@ -23,10 +23,10 @@ graph TB
         Svc[services]
     end
     subgraph Appwrite
-        TDB[(TablesDB 31 tabelas)]
+        TDB[(TablesDB 33 tabelas)]
         Bucket[(Bucket General, fileSecurity)]
         RT[Realtime]
-        Fn[Função General: 28 ações + cron das mensalidades]
+        Fn[7 funções por área + crons de aniversários e mensalidades]
     end
     subgraph Netlify
         Meta[edge metadata /events/*]
@@ -37,7 +37,7 @@ graph TB
     Views --> Svc
     Stores --> Svc
     Svc -- leitura e CRUD de gestão --> TDB
-    Svc -- ações confiáveis: callGeneral / row.create --> Fn
+    Svc -- ações confiáveis: callAction / row.create --> Fn
     Fn -- chave da execução, confere capacidade --> TDB
     Svc --> Bucket
     Svc --> RT
@@ -61,9 +61,9 @@ src/
   constants/                    airsoft.ts, navigation.ts, permissions.ts (espelho do catálogo), legal.ts
   router/index.ts               guards + meta.can
   functions/                    utils.ts (IFields, upload, formatação), paginate.ts
-functions/General/src/          a função do servidor (ver módulo abaixo) + testes
+functions/                      uma função do Appwrite por área + shared/ (ver módulo abaixo) + testes
 netlify/edge-functions/         metadata.ts, sitemap.ts, lib/html.ts (+teste)
-scripts/                        migrate_*.mjs (produção), dev-session.mjs, deploy_general_function.mjs, lib/target.mjs
+scripts/                        migrate_*.mjs (produção), dev-session.mjs, deploy_functions.mjs, lib/target.mjs
 e2e/                            Playwright (projetos chromium e permissions)
 docs/                           CODEBASE_MAP.md, APPWRITE_CHANGES.md
 appwrite.config.json            estado final do schema (NÃO dar push de tabelas antes de publicar o app)
@@ -71,31 +71,27 @@ appwrite.config.json            estado final do schema (NÃO dar push de tabelas
 
 ## Módulos
 
-### Função `General` (`functions/General/src/`)
-Entrada `main.js`: `{action, payload}` + `x-appwrite-user-id`. Sem usuário só passa `arsenal.verify` (a única pública). Gatilho `x-appwrite-trigger=schedule` (cron `0 11 1 * *` UTC = 8h de Brasília, em qualquer alvo) gera as mensalidades. O cliente REST mínimo (`appwrite.js`: `listAll`, `get`, `create`, `update`, `remove`, `setLabels`) usa a chave da execução, que ignora permissões de linha: **toda checagem é em código**.
+### Funções do Appwrite (`functions/`)
+Um pacote só (`functions/package.json`, dependência `web-push`); cada pasta tem seu `src/main.js`, montado por `shared/handler.js`: `{action, payload}` + `x-appwrite-user-id`. Sem usuário só passa ação pública (`arsenal.verify`). O app escolhe a função pelo prefixo da ação (`src/constants/functions.ts`, com teste de paridade) e chama por `callAction`. O cliente REST (`shared/appwrite.js`) usa a chave da execução, que ignora permissões de linha: **toda checagem é em código**.
 
-| Arquivo | Papel |
+| Pasta | Ações |
 |---|---|
-| `capabilities.js` | catálogo (18), `DEFAULT_ROLES`, `capabilityLabel`, `isValidRoleKey`, `sanitizeCapabilities` |
-| `permissions.js` | `whoIs`, `hasCapability`, `isSubset`, `labelsFor`, `syncLabels` |
-| `roles.js` | `role.save` / `role.delete` (+ atualiza rótulos de quem tem o cargo) |
-| `security.js` | `operator.register/save/manage`, `payment.create/receipt`; allowlists `PROFILE_FIELDS` e `PRIVATE_FIELDS` |
-| `ownership.js` | `row.create`: cria linha em nome do dono (arsenal, loadout, veículo, feedback, carona, pedido, participação, presença) |
-| `access.js` | `rating.save/delete`, `guest.save`, `schedule.update`, `event.health`, `arsenal.verify` |
-| `scheduling.js` | `schedule.finalize`, `carpool.respond` |
-| `social.js` | `feedback.like`, `tournament.register` |
-| `operations.js` | `event.checkin`, `event.checkin_guest`, `payment.settle`, `progress.sync` (XP uma vez só) |
-| `school.js` + `school-rules.js` | prova corrigida no servidor (`school.start/submit`), regras puras (semestre, 70%, 2 tentativas) |
-| `progress.js` + `badges-rules.js` | único escritor de `operator_progress`; regras puras de insígnias |
-| `monthly.js`, `broadcast.js` | mensalidades (paginadas, sem duplicar), comunicados com Gemini |
+| `school` | `school.start/submit` (prova corrigida no servidor) |
+| `operators` | `operator.register/save/manage`, `role.save/delete`, `rating.save/delete`, `progress.sync`, `row.create`, `arsenal.verify` (pública) |
+| `finance` | `payment.create/receipt/settle` (comprovante enviado pelo próprio operador avisa quem tem `finance.manage`; ao confirmar, avisa quem pagou) |
+| `events` | `event.announce`, `schedule.announce`, `tournament.announce`, `event.checkin*`, `event.health`, `guest.save`, `schedule.update/finalize`, `carpool.respond`, `feedback.like`, `tournament.register` |
+| `notifications` | `push.subscribe/unsubscribe`, `broadcast.notify`; cron `0 11 * * *` UTC: aniversariantes e lembretes (`reminders.js`: mensalidade, véspera de evento, escola) |
+| `ai` | `broadcast.generate` (Gemini; no modo notificação, uma frase curta) |
+| `monthly-fee` | só o cron `0 11 1 * *` UTC: mensalidades (paginadas, sem duplicar; fora recruta, visitante e cargos de acesso limitado) |
+| `shared` | capacidades e permissões, progresso e insígnias, regras da escola, `notify.js` (só operadores ativos; sino + push; com `key` não repete) |
 
-**Ação → o que exige**: `operator.manage` → `operators.manage` (+ regra do subconjunto); `role.*` → `roles.manage`; `payment.create` → `finance.manage` ou dono (nunca "paga"); `payment.settle` → `finance.manage`; `event.checkin*` → `events.checkin`; `event.health` → `events.health`; `broadcast.generate` → `broadcast.generate`; `row.create` → dono (ou `events.manage` em participações); `guest.save` → dono ou `guests.manage`; `schedule.update/finalize` → líder ou `schedules.manage`; `carpool.respond` → motorista ou `events.manage`; `rating.*`, `feedback.like`, `tournament.register`, `operator.save/register`, `school.*` → `school.view`.
+**Ação → o que exige**: `operator.manage` → `operators.manage` (+ regra do subconjunto); `role.*` → `roles.manage`; `payment.create` → `finance.manage` ou dono (nunca "paga"); `payment.settle` → `finance.manage`; `event.checkin*` → `events.checkin`; `event.health` → `events.health`; `broadcast.generate` e `broadcast.notify` → `broadcast.generate`; `event.announce` → `events.manage`; `tournament.announce` → `tournaments.manage`; `schedule.announce` → líder ou `schedules.manage`; `row.create` → dono (ou `events.manage` em participações); `guest.save` → dono ou `guests.manage`; `schedule.update/finalize` → líder ou `schedules.manage`; `carpool.respond` → motorista ou `events.manage`; `rating.*`, `feedback.like`, `tournament.register`, `operator.save/register`, `school.*` → `school.view`.
 
-Testes unitários (vitest, banco falso em memória) para todos os módulos acima, exceto `school.js`, `broadcast.js`, `progress.js`, `appwrite.js` e `main.js`.
+Testes unitários (vitest, banco falso em memória, `shared/test-support.js`) ao lado de cada módulo; sem teste: `shared/progress.js`, `shared/appwrite.js` e os `main.js`.
 
 ### Serviços, stores, rotas (`src/`)
-- **`services/appwrite.ts`**: cliente, `listAllRows` (pagina de 100 em 100; ignora `Query.limit` do chamador). **`general.ts`**: `callGeneral` (tenta de novo em 429, até 3x; erro vira `GeneralError`). **`owned.ts`**: `createOwned`/`upsertOwned` → `row.create`.
-- **Escrita**: confiável/sensível vai pela `General`; CRUD de gestão é direto na tabela (permissão por capacidade); leituras sempre diretas.
+- **`services/appwrite.ts`**: cliente, `listAllRows` (pagina de 100 em 100; ignora `Query.limit` do chamador). **`action.ts`**: `callAction` (tenta de novo em 429, até 3x; erro vira `ActionError`). **`owned.ts`**: `createOwned`/`upsertOwned` → `row.create`.
+- **Escrita**: confiável/sensível vai pela função da área; CRUD de gestão é direto na tabela (permissão por capacidade); leituras sempre diretas.
 - **`operator.ts`**: o operador é a junção de 3 tabelas: `operators` + `operator_progress` (XP, só servidor) + `operator_private` (CPF/saúde, só dono e `operators.personal_data`). Presença em `operator_presence` (dono grava direto).
 - **`stores/auth.ts`**: `roles`, `currentRole`, `capabilities`, `can/canAny/canManage`, `assignableRoles`, `roleName`, `setRole/dropRole`. `init()` carrega operador, pagamentos, provas e cargos.
 - **`router/index.ts`**: `meta.can` (qualquer uma das capacidades; herdado do grupo) + travas de fluxo (perfil → arsenal → loadout → pagamentos em atraso → escola). `constants/navigation.ts` mostra o menu por capacidade.
@@ -108,11 +104,13 @@ Testes unitários (vitest, banco falso em memória) para todos os módulos acima
 - **Telas customizadas**: `Operators.vue` (edição em linha; exportações de dados pessoais exigem `operators.personal_data`), `Settings.vue` (+ `RolesManager`), `EventDetails.vue` (check-in = `events.checkin`; finalizar/convidados/lista extra = `events.manage`; ficha médica = `events.health`), `Tournament.vue` (`tournaments.manage`), `Dashboard.vue` (atalhos por capacidade), `Payments.vue` (serve membro e gestão pela rota), escola, mapa.
 - **`Map.vue`** (~2000 linhas): Leaflet + malha P2P (`peer.ts`) + chat + presença (`operator_presence`, batimento a cada 20 s) + GPS; ferramentas de admin com `can('map.manage')`.
 - **Áreas do mapa**: `MapAreaEditor.vue` (modo edição com `map.manage`: criar, mover o desenho selecionado, ajustar pontos, ímã nas linhas, Shift = linha reta, cor, rótulos móveis, rótulos soltos (linha com `points` vazio), menu de contexto, Del/Esc; salva no "Salvar" ou ao sair do modo), `services/mapArea.ts` (tabela `map_areas`, escrita direta), `functions/mapAreas.ts` (desenho, ímã, reta), `components/color/` (seletor de cor vindo do projeto Patrimo). **Baixar Mapa** (quem tem alguma capacidade de gestão): PNG na resolução da tela, gerado num segundo mapa fora da tela. O arrasto prende só o centro da tela à arena (sem `maxBounds`, que falha com o mapa rotacionado).
+- **Saúde da Equipe** (`FinanceHealthCard.vue`, Dashboard): saldo disponível de todos os anos e barra com o movimento do mês (`functions/cashflow.ts`).
+- **Notificações**: `NotificationBell.vue` (painel), `usePush.ts` (permissão pedida ao entrar; quem já permitiu é reinscrito, salvo se desligou no switch; no iPhone só com o app instalado), ícones do push em `public/images/notification/`, `public/push-sw.js` (importado pelo service worker do PWA), tabelas `notifications` e `push_subscriptions`. O mapa tático começa **travado** (botão de cadeado; tela cheia e modo edição soltam).
 - Controles são só PrimeVue (nada de `<button>`/`<input>` crus nem `p-button-*`); campo de formulário em `FloatLabel variant="in"`; filtro de barra com `aria-label`.
 
 ### Scripts, testes e configuração
-- **`setup_school_server.mjs`** (`--target cloud`, `--dry`, `--yes`, `--phase2 --app-published`): **fase 1** (aditiva): consentimento → progresso → escola fase 1 → publicar `General` → cargos (`migrate_roles`) → rótulos (`migrate_permissions labels`) → dados pessoais (`migrate_private create`) → `migrate_audit2 create`. **Publicar o app.** **Fase 2**: escola fase 2 → `lock` (permissões por capacidade) → `migrate_private drop` → `migrate_audit2 bucket` e `drop` → `migrate_double`.
-- `deploy_general_function.mjs`: `execute users+guests`, escopos incluem `users.*`, variáveis (`DATABASE_ID`, equipe, `MONTHLY_FEE`, `GEMINI_API_KEY` secreta), cron `0 11 1 * *` em qualquer alvo. `lib/target.mjs`: alvo `local` (VITE_APPWRITE_*) ou `cloud` (VITE_CLOUD_*). Scripts antigos soltos (`migrate_data.js`, `sync_schema.js`, `test_*.js` etc.) são obsoletos.
+- **`setup_school_server.mjs`** (`--target cloud`, `--dry`, `--yes`, `--phase2 --app-published`): **fase 1** (aditiva): consentimento → progresso → escola fase 1 → notificações (`migrate_notifications`) → publicar as funções → cargos (`migrate_roles`) → rótulos (`migrate_permissions labels`) → dados pessoais (`migrate_private create`) → `migrate_audit2 create`. **Publicar o app.** **Fase 2**: escola fase 2 → `lock` (permissões por capacidade) → `migrate_private drop` → `migrate_audit2 bucket` e `drop` → `migrate_double`. No fim, `migrate_table_names` (nomes das tabelas em português; os IDs não mudam).
+- `deploy_functions.mjs`: publica as 7 funções (escopos, variáveis, crons; `VITE_VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` para o push; `GEMINI_API_KEY` secreta); `--remove-legacy` apaga a antiga `general`. `lib/target.mjs`: alvo `local` (VITE_APPWRITE_*) ou `cloud` (VITE_CLOUD_*). Scripts antigos soltos (`migrate_data.js`, `sync_schema.js`, `test_*.js` etc.) são obsoletos.
 - **`dev-session.mjs`**: `create --role X` (usuário de teste sem e-mail, rótulos gravados a partir da tabela `roles`), `cleanup`, `seed-*`, `sweep` (apaga o que começa com `[E2E]`).
 - **E2E** (`e2e/`): projeto `chromium` (CRUDs, a11y/axe a 320/375/390, eventos, torneio, escola, mapa/GPS, `roles-ui`, `roles-view-only`) e projeto `permissions` (depende do primeiro, 1 worker: `permissions*.spec.ts`, por causa do limite de requisições 429). `retries: 1`. Usuários dedicados nos testes de permissão. Helper `asUser` repete em 429.
 - **Vitest**: `src/**/*.test.ts`, `functions/**/*.test.js`, `netlify/**/*.test.ts` (jsdom).
@@ -120,11 +118,12 @@ Testes unitários (vitest, banco falso em memória) para todos os módulos acima
 ### Netlify edge functions
 `metadata.ts` (Open Graph de `/events/:id`, com `esc()` de `lib/html.ts`) e `sitemap.ts`. Ficam no Netlify porque respondem na URL do próprio site e só leem dados públicos (`events`/`tournaments` precisam de leitura de visitante).
 
-## Modelo de dados e permissões (31 tabelas)
+## Modelo de dados e permissões (33 tabelas)
 
 | Tipo | Tabelas | Quem escreve |
 |---|---|---|
-| Só a função | `operators` (cargo, status, nota), `roles`, `operator_progress`, `school_exams`, `school_answer_keys`, `school_answers`, `school_questions` | `General` (chave) |
+| Só a função | `operators` (cargo, status, nota), `roles`, `operator_progress`, `school_exams`, `school_answer_keys`, `school_answers`, `school_questions` | funções (chave) |
+| Notificações | `notifications` (o dono lê, marca e apaga as próprias), `push_subscriptions` (o app nunca lê) | nascem pelas funções |
 | Gestão por capacidade | `events`, `schedules`, `maintenance`, `cashflow`, `goals`, `settings`, `skill_ratings`, `map_areas`, `tournaments`, `tournament_*`, `rankings` | rótulo `c...` na tabela |
 | Do operador (linha do dono) | `arsenals`, `loadouts`, `vehicles`, `feedbacks`, `participations`, `visitor_participations`, `carpools`, `carpool_requests`, `visitors`, `operator_presence` | nasce por `row.create`; dono altera/apaga; capacidade gerente também |
 | Privadas | `operator_private` (`operators.personal_data` + dono), `visitor_private` (`guests.manage` + quem convidou), `payments` (`finance.manage` + dono) | função (criação) |
@@ -137,7 +136,7 @@ Decimais em dinheiro e joule são `double` (na API, `/columns/float` cria double
 sequenceDiagram
     participant U as Operador
     participant App
-    participant Fn as General
+    participant Fn as Operators
     participant DB as TablesDB
     U->>App: cadastra um arsenal
     App->>Fn: row.create {table: arsenals, data}
@@ -151,7 +150,7 @@ sequenceDiagram
 sequenceDiagram
     participant A as Admin
     participant App
-    participant Fn as General
+    participant Fn as Operators
     participant AW as Appwrite (contas)
     A->>App: salva o cargo em Configurações
     App->>Fn: role.save {key, name, capabilities}
@@ -176,12 +175,12 @@ Outros fluxos: **cadastro** (conta → `operator.register` só recruta/visitante
 - Appwrite aceita um PATCH que não muda o valor **sem checar permissão** (200): testes de permissão precisam mudar de fato o valor.
 - Validação de campos vem **antes** da permissão (400 antes de 401): para provar permissão use linha existente ou confira as permissões da tabela.
 - Chave de cargo com `_` não vira rótulo (só letras e números); só os rótulos de capacidade valem.
-- Um cliente só consegue dar permissão de linha a si mesmo; por isso o que mexe em linha de outro passa pela `General`.
+- Um cliente só consegue dar permissão de linha a si mesmo; por isso o que mexe em linha de outro passa por uma função.
 - O esquema Zod descarta chaves não declaradas (por isso o arquivo é lido do estado do formulário).
 - Limite de requisições (429) no Appwrite de desenvolvimento: o app e os testes repetem; permissões e CRUD rodam em projetos separados.
 - `setLabels` substitui **todos** os rótulos da conta; mudar cargo por fora (console/script) exige atualizar os rótulos.
 - Sem `Query.limit` útil: `listAllRows` pagina sempre; acima de 1000 linhas ainda lê tudo, em várias requisições.
-- Na `General`, o que ainda não tem trava: leitura-modificação-escrita sem exclusão mútua em curtidas e no progresso (XP/insígnias), e a confirmação de pagamento não é transacional (se cair entre o caixa e o XP, a repetição devolve "já confirmado" e o XP daquele pagamento se perde; a meta é recalculada, então não soma duas vezes). `tournament.register` só confere se o torneio está aberto (não há campo de vagas) e `payment.create` do operador só aceita matrícula, meta e inscrição de torneio, com valor decidido no servidor.
+- Nas funções, o que ainda não tem trava: leitura-modificação-escrita sem exclusão mútua em curtidas e no progresso (XP/insígnias), e a confirmação de pagamento não é transacional (se cair entre o caixa e o XP, a repetição devolve "já confirmado" e o XP daquele pagamento se perde; a meta é recalculada, então não soma duas vezes). `tournament.register` só confere se o torneio está aberto (não há campo de vagas) e `payment.create` do operador só aceita matrícula, meta e inscrição de torneio, com valor decidido no servidor.
 - `settings` store: `init()` repetido empilha assinaturas do realtime (e usa o canal antigo `collections/documents`).
 - `useAuthStore()` é chamado no topo de `navigation.ts`; desestruturar getters de store em telas (ex.: `Dashboard`, `Payments`) perde reatividade.
 - Várias telas usam `ref`/`computed` sem importar (auto-import do Vite): não é erro.
@@ -195,9 +194,9 @@ Outros fluxos: **cadastro** (conta → `operator.register` só recruta/visitante
 | Para... | Mexa em |
 |---|---|
 | criar uma tela de CRUD | copie `Goals.vue` (arquivo) ou `Guests.vue` (sem arquivo); `fields` + schema Zod + `AppTable` + `AppFormDialog`; rota com `meta.can`; item em `navigation.ts`; E2E |
-| liberar/bloquear algo por cargo | capacidade em `capabilities.js` + `permissions.ts`; `can()` na tela; permissão da tabela; teste |
-| nova ação confiável no servidor | `functions/General/src/<arquivo>.js` + `main.js` + teste; chamar com `callGeneral` no serviço |
-| nova tabela do operador | tabela + permissão por capacidade/linha; regra em `ownership.js` (`RULES`); serviço com `createOwned`/`upsertOwned`; `dev-session.mjs` (limpeza) |
+| liberar/bloquear algo por cargo | capacidade em `functions/shared/capabilities.js` + `permissions.ts`; `can()` na tela; permissão da tabela; teste |
+| nova ação confiável no servidor | `functions/<área>/src/<arquivo>.js` + `main.js` + teste; chamar com `callAction` no serviço |
+| nova tabela do operador | tabela + permissão por capacidade/linha; regra em `functions/operators/src/ownership.js` (`RULES`); serviço com `createOwned`/`upsertOwned`; `dev-session.mjs` (limpeza) |
 | nova regra de XP/insígnia | `badges-rules.js` / `school-rules.js` (+ espelho no app se existir, com teste de paridade) |
 | alterar permissões em produção | `scripts/migrate_permissions.mjs` + `docs/APPWRITE_CHANGES.md` |
 | coluna decimal | `double` (`/columns/float`) + `InputNumber`; `scripts/migrate_double.mjs` como modelo |
