@@ -17,12 +17,19 @@
               <span class="text-xl font-bold">Operadore(s)</span>
             </div>
 
-            <IconField iconPosition="left">
-              <InputIcon>
-                <i class="pi pi-search" />
-              </InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Procurar..." />
-            </IconField>
+            <InputGroup class="w-auto">
+              <IconField iconPosition="left">
+                <InputIcon>
+                  <i class="pi pi-search" />
+                </InputIcon>
+                <InputText v-model="filters['global'].value" placeholder="Procurar..." />
+              </IconField>
+              <InputGroupAddon>
+              <Button :icon="STATUS_FILTERS[statusFilter].icon" :severity="STATUS_FILTERS[statusFilter].severity"
+                v-tooltip.top="STATUS_FILTERS[statusFilter].label" :aria-label="STATUS_FILTERS[statusFilter].label"
+                @click="statusFilter = STATUS_FILTERS[statusFilter].next" />
+              </InputGroupAddon>
+            </InputGroup>
 
           </div>
         </template>
@@ -157,6 +164,7 @@
 </template>
 
 <script setup lang="ts">
+import { useRoute } from 'vue-router';
 import { ref, computed } from "vue";
 import { FilterMatchMode } from '@primevue/core/api';
 import { useToast } from "primevue/usetoast";
@@ -175,6 +183,8 @@ import ToggleSwitch from "primevue/toggleswitch";
 import IconField from 'primevue/iconfield';
 import InputIcon from 'primevue/inputicon';
 import InputText from 'primevue/inputtext';
+import InputGroup from 'primevue/inputgroup';
+import InputGroupAddon from 'primevue/inputgroupaddon';
 import Skeleton from "primevue/skeleton";
 
 import Details from "@/components/operators/Details.vue";
@@ -199,7 +209,7 @@ const queryClient = useQueryClient();
 const { operator, updateState, authStore } = useOperator();
 
 const checkOperator = (op: IOperator) => {
-  const isProfileComplete = isOperatorProfileComplete(op);
+  const isProfileComplete = isOperatorProfileComplete(op, authStore.isLimitedRole(op.role));
   const hasArsenal = op.arsenal && op.arsenal.length > 0;
   const hasLoadout = op.loadout && op.loadout.length > 0;
   const missing = SchoolService.getMissingCertificationsFromAnswers(op.school_answers || []);
@@ -263,8 +273,21 @@ const filters = ref({
 
 const labels = computed(() => getSearchableKeys(operators.value?.[0], ['name', 'codename', 'role_label', 'status_label']));
 
+// cada clique passa para o próximo: ativos → todos → inativos
+const STATUS_FILTERS = {
+  active: { label: 'Mostrando ativos', icon: 'ri-user-follow-line', severity: 'success', next: 'all' },
+  all: { label: 'Mostrando todos', icon: 'ri-group-line', severity: 'secondary', next: 'inactive' },
+  inactive: { label: 'Mostrando inativos', icon: 'ri-user-unfollow-line', severity: 'danger', next: 'active' },
+} as const;
+// o aviso de cadastro novo abre a lista já nos inativos
+const route = useRoute();
+const statusFilter = ref<keyof typeof STATUS_FILTERS>(route.query.status === 'inactive' ? 'inactive' : 'active');
+
 const dtValue = computed(() => {
-  return isLoading.value ? new Array(5).fill({}) : (operators.value || []);
+  if (isLoading.value) return new Array(5).fill({});
+  const list = operators.value || [];
+  if (statusFilter.value === 'all') return list;
+  return list.filter((op) => !!op.status === (statusFilter.value === 'active'));
 });
 
 type IOperatorWithInfo = ReturnType<typeof enrichOperator>;
