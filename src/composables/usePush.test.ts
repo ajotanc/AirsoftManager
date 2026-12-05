@@ -33,6 +33,17 @@ describe("usePush", () => {
     expect(push.enabled.value).toBe(false);
   });
 
+  it("avisa quando o pedido de permissão fica sem resposta", async () => {
+    const push = await load();
+    vi.stubGlobal("Notification", { permission: "default", requestPermission: () => new Promise(() => {}) });
+    vi.useFakeTimers();
+    const result = push.toggle(true);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await result).toBe(false);
+    expect(push.enabled.value).toBe(false);
+    vi.useRealTimers();
+  });
+
   it("o switch continua ligado quando o servidor falha ao salvar", async () => {
     const push = await load();
     current = subscription;

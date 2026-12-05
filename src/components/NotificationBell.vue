@@ -95,7 +95,10 @@ const open = (event: Event) => {
 const onToggle = async (on: boolean) => {
     switching.value = true;
     try {
-        await toggle(on);
+        // bloqueado já tem o texto abaixo do switch; o pedido ignorado não mostraria nada
+        if (!(await toggle(on)) && !blocked.value) {
+            toast.add({ severity: 'warn', summary: 'Notificações', detail: 'Permita as notificações no aparelho e tente de novo.', life: 5000 });
+        }
     } catch (error) {
         fail('Não foi possível alterar os avisos neste aparelho.', error);
     } finally {
