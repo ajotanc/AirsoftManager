@@ -2,21 +2,21 @@
   <div class="info-grid grid highlights">
     <div v-if="mvpPoints" class="info-card col-12 md:col-4 gold">
       <div class="info-card-bg">PTS</div>
-      <div class="mvp-label">⭐ Maior Pontuação</div>
+      <div class="mvp-label"><i class="ri-star-fill mr-1" aria-hidden="true"></i>Maior Pontuação</div>
       <div class="mvp-operator">{{ mvpPoints.operator.codename || mvpPoints.operator.name }}</div>
       <div class="mvp-team">{{ getTeamName(mvpPoints.operator.$id) }}</div>
       <div class="mvp-value">{{ mvpPoints.points_total ?? 0 }} <span>pts</span></div>
     </div>
     <div v-if="mvpKills" class="info-card col-12 md:col-4 red">
       <div class="info-card-bg">KLS</div>
-      <div class="mvp-label">🎯 Maior Kills</div>
+      <div class="mvp-label"><i class="ri-focus-3-line mr-1" aria-hidden="true"></i>Maior Kills</div>
       <div class="mvp-operator">{{ mvpKills.operator.codename || mvpKills.operator.name }}</div>
       <div class="mvp-team">{{ getTeamName(mvpKills.operator.$id) }}</div>
       <div class="mvp-value">{{ mvpKills.kills ?? 0 }} <span>kills</span></div>
     </div>
     <div v-if="mvpHeadshots" class="info-card col-12 md:col-4 blue">
       <div class="info-card-bg">HS</div>
-      <div class="mvp-label">💀 Headshots</div>
+      <div class="mvp-label"><i class="ri-skull-line mr-1" aria-hidden="true"></i>Headshots</div>
       <div class="mvp-operator">{{ mvpHeadshots.operator.codename || mvpHeadshots.operator.name }}</div>
       <div class="mvp-team">{{ getTeamName(mvpHeadshots.operator.$id) }}</div>
       <div class="mvp-value">{{ mvpHeadshots.head_hits ?? 0 }} <span>hs</span></div>
@@ -46,7 +46,8 @@
       'rank-3': index === 2,
     }]">
       <div :class="['lb-cell center rank', { r1: index === 0, r2: index === 1, r3: index === 2 }]">
-        {{ topRank[index + 1] || index + 1 }}
+        <i v-if="index < 3" class="ri-medal-fill text-lg" role="img" :aria-label="`${index + 1}º lugar`"></i>
+        <template v-else>{{ index + 1 }}</template>
       </div>
       <div class="lb-cell">
         <div class="op-name">{{ row.operator.codename || row.operator.name }}</div>
@@ -79,12 +80,6 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
-const topRank: Record<number, string> = {
-  1: '🥇',
-  2: '🥈',
-  3: '🥉',
-};
 
 const kd = (s: IRanking) => {
   const kills = Number(s.kills) || 0

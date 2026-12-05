@@ -10,12 +10,12 @@
           <div class="info-grid grid">
             <div class="info-card col-12 md:col-6 accent-green">
               <div class="info-card-bg">OPS</div>
-              <div class="info-label">✅ Confirmados</div>
+              <div class="info-label"><i class="ri-checkbox-circle-line mr-1" aria-hidden="true"></i>Confirmados</div>
               <div class="info-value">{{ registrations.length }} <span>ops</span></div>
             </div>
             <div class="info-card col-12 md:col-6">
               <div class="info-card-bg">BAR</div>
-              <div class="info-label">📊 Progresso</div>
+              <div class="info-label"><i class="ri-bar-chart-box-line mr-1" aria-hidden="true"></i>Progresso</div>
               <ProgressBar aria-label="Progresso das inscrições" :value="registrationProgress" :showValue="false" style="height: 8px; margin-top: 6px;" />
               <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">
                 {{ validation.current }}/{{ validation.required }} ops

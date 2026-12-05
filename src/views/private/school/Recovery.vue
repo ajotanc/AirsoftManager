@@ -19,7 +19,7 @@
             e liberar seu acesso ao sistema.
           </p>
           <div class="flex align-items-center gap-2 mt-2">
-            <SchoolBadges timeText="⏱️ Leva 10 a 15 min" xpText="🏆 Ganhe +300 XP" />
+            <SchoolBadges timeText="Leva 10 a 15 min" xpText="Ganhe +300 XP" />
             <Tag v-if="currentAttemptNumber > 1" :value="`Tentativa #${currentAttemptNumber}`" severity="warn" rounded />
           </div>
           <q class="font-italic p-1 mt-1 border-left-3 border-surface-400 text-400 text-sm">O conhecimento da regra é a maior
@@ -30,7 +30,7 @@
       <div v-if="isFinished" class="w-full mb-3 p-4 border-round-xl text-white shadow-3 text-center"
         :class="isApproved ? 'bg-green-600' : 'bg-red-600'">
         <h2 class="m-0 text-2xl font-bold">
-          {{ isApproved ? 'Aprovado na Recuperação! 🎉' : 'Nota Insuficiente' }}
+          {{ isApproved ? 'Aprovado na Recuperação!' : 'Nota Insuficiente' }}
         </h2>
         <div class="text-4xl font-black my-2">Nota: {{ finalGrade.toFixed(1) }}</div>
         <p class="m-0 text-lg">Você acertou {{ correctCount }} de {{ questions.length }} questões ({{ percentageScore
@@ -38,7 +38,8 @@
         <ul class="list-none p-0 mt-3 mb-0 flex flex-column gap-1 text-sm">
           <li v-for="item in categoryResults" :key="item.category">
             <strong class="uppercase">{{ item.category }}</strong>: {{ item.correct }}/{{ item.total }} ({{ item.percentage }}%)
-            {{ item.percentage >= 70 ? '✔' : '✘' }}
+            <i :class="item.percentage >= 70 ? 'ri-check-line' : 'ri-close-line'" role="img"
+              :aria-label="item.percentage >= 70 ? 'aprovado' : 'reprovado'"></i>
           </li>
         </ul>
         <p v-if="!isApproved" class="mt-2 mb-0 text-sm opacity-90">
@@ -71,7 +72,7 @@
                 </div>
 
                 <div v-for="(option, optionIndex) in question.options" :key="optionIndex"
-                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-all" :class="[
+                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-colors" :class="[
                     !isFinished && answers[index] === option ? 'border-primary bg-primary-100 cursor-pointer' : '',
                     !isFinished ? 'hover:surface-100 hover:text-primary cursor-pointer border-surface-300' : 'cursor-default',
                     isFinished && option === keys[index] ? 'correct bg-green-100 border-green-500 text-green-900' : '',

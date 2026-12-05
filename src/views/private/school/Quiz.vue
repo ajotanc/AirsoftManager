@@ -50,7 +50,7 @@
                 </div>
 
                 <div v-for="(option, optionIndex) in question.options" :key="optionIndex"
-                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-all" :class="[
+                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-colors" :class="[
                     !isFinished && answers[index] === option ? 'border-primary bg-primary-100 cursor-pointer' : '',
                     !isFinished ? 'hover:surface-100 hover:text-primary cursor-pointer border-surface-300' : 'cursor-default',
                     isFinished && option === keys[index] ? 'correct bg-green-100 border-green-500 text-green-900' : '',

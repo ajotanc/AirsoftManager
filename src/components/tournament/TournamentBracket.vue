@@ -55,7 +55,7 @@
 
             <div v-if="ri < rounds.length - 1" class="connector-col">
               <div class="round-label">&nbsp;</div>
-              <svg width="32" :height="connectorHeight(ri)">
+              <svg aria-hidden="true" width="32" :height="connectorHeight(ri)">
                 <template v-for="(_, pi) in Math.floor(rd.matches.length / 2)" :key="pi">
                   <line v-bind="connPairLine(ri, pi, 'top-h')" stroke="var(--p-blue-200)" stroke-width="2" />
                   <line v-bind="connPairLine(ri, pi, 'bot-h')" stroke="var(--p-blue-200)" stroke-width="2" />
@@ -68,7 +68,7 @@
 
           <div class="connector-col">
             <div class="round-label">&nbsp;</div>
-            <svg width="16" :height="CARD_H * rounds.length">
+            <svg aria-hidden="true" width="16" :height="CARD_H * rounds.length">
               <line x1="0" :y1="championConnectorMargin + MATCH_H" x2="16" :y2="championConnectorMargin + MATCH_H"
                 stroke="var(--p-blue-200)" stroke-width="2" />
             </svg>
@@ -106,7 +106,7 @@
     <div class="tactical-silhouette-wrapper">
       <h3 class="m-0 text-red-500 font-mono tracking-widest text-sm uppercase">Escolha a Zona de Acerto</h3>
 
-      <svg width="100%" height="auto" viewBox="0 0 1080 1920">
+      <svg role="group" aria-label="Silhueta com as zonas de acerto" width="100%" height="auto" viewBox="0 0 1080 1920">
         <g>
           <path class="hit-zone zone-torso" @click="onSetStats('torso')"
             d="M550.336,1040.855c-1.397,-2.861 -5.875,-5.346 -10.336,-5.642c-4.462,0.296 -8.939,2.781 -10.336,5.642c-27.705,-56.277 -79.561,-84.54 -152.246,-88.641c5.601,-26.78 11.317,-52.945 15.57,-82.928l1.065,-5.257c0.744,-6.156 0.798,-6.045 1.573,-12.133l0.52,-3.386c12.381,-99.965 3.115,-140.591 -8.234,-184.88l-2.447,-7.214c-5.95,-19.86 -6.271,-33.739 -10.617,-32.924c41.193,-165.933 -17.351,-240.662 -17.351,-240.662c39.508,-10.417 47.278,-16.341 99.028,-52.717c1.83,-1.365 1.813,-1.362 1.976,-1.474c0.616,-0.424 0.614,-0.306 1.198,-0.707c9.869,-7.239 10.753,-6.457 16.237,-15.271c18.735,10.672 40.142,15.515 64.065,14.867c23.923,0.647 45.33,-4.195 64.065,-14.867c5.484,8.814 6.368,8.032 16.237,15.271c0.583,0.401 0.581,0.283 1.198,0.707c0.162,0.112 0.146,0.109 1.976,1.474c51.75,36.376 59.521,42.3 99.028,52.717c0,0 -58.544,74.729 -17.351,240.662c-4.346,-0.814 -4.667,13.064 -10.617,32.924l-2.447,7.214c-11.349,44.289 -20.615,84.915 -8.234,184.88l0.52,3.386c0.775,6.088 0.829,5.977 1.573,12.133l1.065,5.257c4.253,29.984 9.969,56.149 15.57,82.928c-72.684,4.102 -124.541,32.364 -152.246,88.641Z" />

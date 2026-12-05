@@ -128,7 +128,7 @@
                 <div class="grid">
                   <div v-for="item in group" :key="item.$id" class="col-12 md:col-6 lg:col-4">
                     <div @click="openTest(item.category, item.$id)"
-                      class="flex justify-content-between align-items-center p-3 border-round border-1 border-surface-200 surface-card hover:border-primary cursor-pointer transition-all transition-duration-300 shadow-1">
+                      class="flex justify-content-between align-items-center p-3 border-round border-1 border-surface-200 surface-card hover:border-primary cursor-pointer transition-colors transition-duration-300 shadow-1">
                       <div class="flex flex-column gap-1">
                         <div class="flex align-items-center gap-2">
                           <span class="font-bold text-800">{{ getModuleLabel(item.category) }}</span>

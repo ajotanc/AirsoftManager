@@ -142,7 +142,7 @@ const styleDownloadCard = computed(() => ({
   position: absolute;
   width: 100%;
   height: 100%;
-  transition: all 0.9s cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform 0.9s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.9s cubic-bezier(0.23, 1, 0.32, 1);
 
   background-color: var(--p-gray-200);
 
