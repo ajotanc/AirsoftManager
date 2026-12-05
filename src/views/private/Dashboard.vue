@@ -25,6 +25,9 @@
     </div>
 
     <template v-if="!isVisitor">
+      <div class="col-12">
+        <FinanceHealthCard />
+      </div>
       <div class="col-12 md:col-3">
         <Card @click="$router.push('/administrative/finance/payments')" class="cursor-pointer">
           <template #title>Financeiro</template>
@@ -148,6 +151,7 @@ import AppScanner from "@/components/AppScanner.vue";
 import AdminBroadcastDialog from "@/components/admin/AdminBroadcastDialog.vue";
 import Map from "@/components/Map.vue";
 import NotificationBell from "@/components/NotificationBell.vue";
+import FinanceHealthCard from "@/components/FinanceHealthCard.vue";
 
 import { PaymentService, type IPayment } from "@/services/payment";
 import { SchoolService } from "@/services/school";
