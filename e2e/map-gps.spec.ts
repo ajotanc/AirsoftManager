@@ -8,6 +8,12 @@ const POSITION = { latitude: -12.890542, longitude: -38.319584 };
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const operatorId = () => JSON.parse(readFileSync("e2e/.auth/operator.json", "utf8")).userId as string;
 
+// zoom e GPS observam as imagens de satélite: força o mapa global, seja qual for a configuração salva
+const forceGlobalMap = (page: Page) => page.route("**/tables/settings/rows**", async (route) => {
+  const response = await route.fetch();
+  await route.fulfill({ response, body: (await response.text()).replace(/"global_map":false/g, '"global_map":true') });
+});
+
 const openMap = async (page: Page, role: Role = "operator") => {
   await page.route("**/server.arcgisonline.com/**", (route) => route.fulfill({ body: PIXEL, contentType: "image/png" }));
   await loginAs(page, role);
@@ -30,6 +36,7 @@ test.describe("mapa tático com GPS liberado", () => {
   });
 
   test("zoom muda o nível do mapa", async ({ page }) => {
+    await forceGlobalMap(page);
     await openMap(page);
     const tiles = page.locator(".leaflet-tile-pane .leaflet-tile-container").first();
     await expect(tiles).toBeAttached();
@@ -38,11 +45,13 @@ test.describe("mapa tático com GPS liberado", () => {
 
     // o nível de zoom está em .leaflet-tile-container[style] (translate3d + escala); compara a escala antes e depois
     const before = await page.locator(".leaflet-tile-pane").innerHTML();
+    await page.getByRole("button", { name: "Travar Mapa" }).click(); // o mapa começa travado
     await page.getByRole("button", { name: "Aumentar Zoom" }).click();
     await expect.poll(async () => (await page.locator(".leaflet-tile-pane").innerHTML()) !== before, { timeout: 10000 }).toBe(true);
   });
 
   test("atualizar posição usa o GPS e recentra o mapa no zoom 17", async ({ page }) => {
+    await forceGlobalMap(page);
     await openMap(page);
     const zoomed = page.waitForRequest((request) => /\/tile\/17\//.test(request.url()), { timeout: 15000 });
     await page.getByRole("button", { name: "Atualizar Posição GPS" }).click();
