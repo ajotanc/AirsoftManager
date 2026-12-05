@@ -16,6 +16,10 @@
   </div>
 
   <div v-else-if="isActiveOperator" class="grid p-3">
+    <div class="col-12 flex justify-content-end">
+      <NotificationBell />
+    </div>
+
     <div class="col-12">
       <Level :operator="operator" :qrcode="true" />
     </div>
@@ -143,6 +147,7 @@ import TournamentList from "@/components/tournament/TournamentList.vue";
 import AppScanner from "@/components/AppScanner.vue";
 import AdminBroadcastDialog from "@/components/admin/AdminBroadcastDialog.vue";
 import Map from "@/components/Map.vue";
+import NotificationBell from "@/components/NotificationBell.vue";
 
 import { PaymentService, type IPayment } from "@/services/payment";
 import { SchoolService } from "@/services/school";
@@ -180,6 +185,7 @@ const openPayments = computed(() => {
   if (!payments.value) return [];
   return payments.value.filter((p: IPayment) => p.status === 'created');
 });
+
 
 function onDetect(operatorId?: string) {
   if (operatorId) {

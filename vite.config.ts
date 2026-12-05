@@ -75,6 +75,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ["push-sw.js"],
           navigateFallbackDenylist: [/^\/sitemap\.xml$/, /^\/robots\.xml$/, /^\/llms\.xml$/,],
           skipWaiting: true,
           clientsClaim: true,
