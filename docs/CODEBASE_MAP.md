@@ -54,7 +54,7 @@ src/
   views/{public,private,admin}   telas (admin = /management/*)
   components/                    AppTable, AppFormDialog, ColumnContent, Map, PaymentDialog, ...
     settings/RolesManager.vue    cargos e permissões (usa AppFormDialog + slot)
-    operators/ tournament/ profile/ gamification/ header/ school/ legal/ skeleton/ admin/
+    operators/ tournament/ profile/ gamification/ header/ school/ legal/ skeleton/ admin/ home/ (Home pública: brasas e estande de tiro)
   services/                     XService por tabela + appwrite.ts, general.ts, owned.ts, role.ts, paginate
   stores/                       auth (cargos/capacidades), settings
   composables/                  useOperator, useSchedule, useGps
