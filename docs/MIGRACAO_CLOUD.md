@@ -71,9 +71,38 @@ São do projeto: refaça no projeto recriado da produção.
 | SMTP | próprio, `smtp.gmail.com`, porta 465, SSL, remetente "Êxodo Airsoft" |
 | Modelos de e-mail | padrão; o app pede `pt-br` |
 
-## Virada (produção)
+## Virada a partir do `api-dev` (escolhida em 05/12/2026)
+
+O time parou de usar o Cloud para a virada e o `api-dev` tem os mesmos dados, já com a estrutura nova. Então a produção recebe o `api-dev`, sem ler o Cloud e sem as migrações de estrutura.
+
+1. Backup da VPS (`/opt/docker/backup-all.sh`) e confira que o dump do banco não está vazio.
+2. Foto do desenvolvimento: `node scripts/snapshot.mjs`.
+3. Console da produção: apagar o projeto antigo do airsoft, criar um vazio **com o mesmo ID** e uma chave de API com todos os escopos. Grave a chave no `.env` como `PROD_APPWRITE_API_KEY`.
+4. Importar: Settings → Migrations → Appwrite (self-hosted), origem `https://api-dev.ajotanc.com.br/v1`, mesmo ID e a chave do desenvolvimento: usuários, bancos e arquivos, **sem funções**.
+5. No PowerShell, aponte os scripts para a produção:
+   `$env:APPWRITE_ENDPOINT="https://api.ajotanc.com.br/v1"` e `$env:APPWRITE_API_KEY=<chave da produção>`.
+6. `node scripts/verify_import.mjs ../AirsoftManager-snapshots/local-<data>`: só podem diferir `$createdAt` e os links.
+7. `node scripts/deploy_functions.mjs` e `node scripts/migrate_permissions.mjs labels`.
+8. `node scripts/rewrite_file_urls.mjs --from-local --yes` e, por último, `node scripts/restore_dates.mjs ../AirsoftManager-snapshots/local-<data> --yes`.
+9. Apague na produção as linhas de `notifications` e `push_subscriptions`: são de testes e do endereço local.
+10. Configure plataformas web, Auth e SMTP (tabela acima) e siga o passo 8 da seção abaixo (Netlify e push da `main`).
+
+### Resultado em 05/12/2026
+
+Passos 1 a 9 feitos: 41 usuários, 35 tabelas, 268 arquivos, 7 funções publicadas, rótulos gravados nos 41 operadores, 371 links reescritos e datas de 2159 linhas restauradas. A conferência só difere na data de cadastro dos usuários e nas 29 notificações e 1 aparelho de teste, apagados de propósito. O console também importou funções e variáveis; o passo 7 as sobrescreveu.
+
+Falta o passo 10: plataforma web `airsoft.ajotanc.com.br`, métodos do Auth (o projeto novo vem com todos ligados), Netlify e push. O servidor já envia e-mail pelo SMTP global.
+
+## Virada a partir do Cloud (alternativa)
 
 Só depois do ensaio sem surpresas.
+
+**Antes de começar:**
+
+- Não envie a `main` ao GitHub antes do passo 8: o app novo chama as funções por área e usa tabelas que o Cloud não tem.
+- O ensaio de 04/12 foi anterior às notificações e aos nomes das tabelas em português. As duas migrações já rodaram no `api-dev`, mas não sobre uma importação nova: confira o resultado do passo 6.
+- As áreas do mapa desenhadas no desenvolvimento (12 em 05/12; o arquivo traz as 7 originais) só vão para a produção se `src/constants/mapAreas.json` for atualizado antes do passo 6.
+- Backup do desenvolvimento em 05/12: `../AirsoftManager-snapshots/local-2026-12-05`.
 
 1. Combine a parada com o time: o que for cadastrado no Cloud depois da importação não vai junto.
 2. Backup da VPS (`/opt/docker/backup-all.sh`) e confira que o dump do banco não está vazio.
@@ -82,7 +111,7 @@ Só depois do ensaio sem surpresas.
 5. Importe do Cloud como no ensaio e confira com a foto nova.
 6. Repita os passos 4 a 7 do ensaio com `$env:APPWRITE_ENDPOINT="https://api.ajotanc.com.br/v1"` e a chave do projeto da VPS.
 7. Configure à mão o que a importação não leva: plataformas web (domínios do app), SMTP (a recuperação de senha depende dele), modelos de e-mail e chaves de API.
-8. Publique o app apontando para `api.ajotanc.com.br`.
+8. No Netlify, defina `VITE_APPWRITE_ENDPOINT=https://api.ajotanc.com.br/v1`, `VITE_VAPID_PUBLIC_KEY` (a mesma do `.env`) e `VITE_CONTACT_EMAIL`; só então envie a `main` e publique o app.
 9. No Cloud, desative a `MonthlyFee` e mantenha o projeto parado por algumas semanas como reserva antes de apagar.
 
 Feche o terminal ao terminar: as variáveis `APPWRITE_*` valem para tudo o que for rodado nele.
