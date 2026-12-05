@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SchoolService, SCHOOL_CATEGORIES, SCHOOL_MAX_ATTEMPTS, SCHOOL_PASSING_PERCENTAGE, type ISchoolAnswer } from "./school";
 // @ts-ignore: módulo JS da função (sem tipos)
-import * as server from "../../functions/General/src/school-rules.js";
+import * as server from "../../functions/shared/school-rules.js";
 
 // As regras da escola existem no app (leitura) e na função (correção). Aqui as duas versões precisam concordar.
 describe("regras da escola: app x função", () => {

@@ -41,11 +41,34 @@
     },
     "functions": [
         {
-            "$id": "general",
-            "name": "General",
+            "$id": "school",
+            "name": "School",
             "runtime": "node-22",
-            "path": "functions/General",
-            "entrypoint": "src/main.js",
+            "path": "functions",
+            "entrypoint": "school/src/main.js",
+            "execute": [
+                "users"
+            ],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "",
+            "timeout": 30,
+            "commands": "npm install",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read",
+                "rows.write"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "operators",
+            "name": "Operators",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "operators/src/main.js",
             "execute": [
                 "users",
                 "guests"
@@ -53,20 +76,130 @@
             "enabled": true,
             "logging": true,
             "events": [],
-            "schedule": "0 11 1 * *",
+            "schedule": "",
             "timeout": 30,
-            "commands": "",
+            "commands": "npm install",
             "scopes": [
                 "databases.read",
-                "databases.write",
                 "tables.read",
-                "tables.write",
-                "columns.read",
-                "columns.write",
                 "rows.read",
                 "rows.write",
                 "users.read",
                 "users.write"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "finance",
+            "name": "Finance",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "finance/src/main.js",
+            "execute": [
+                "users"
+            ],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "",
+            "timeout": 30,
+            "commands": "npm install",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read",
+                "rows.write",
+                "users.read",
+                "users.write"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "events",
+            "name": "Events",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "events/src/main.js",
+            "execute": [
+                "users"
+            ],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "",
+            "timeout": 30,
+            "commands": "npm install",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read",
+                "rows.write"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "notifications",
+            "name": "Notifications",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "notifications/src/main.js",
+            "execute": [
+                "users"
+            ],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "0 11 * * *",
+            "timeout": 60,
+            "commands": "npm install",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read",
+                "rows.write"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "ai",
+            "name": "AI",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "ai/src/main.js",
+            "execute": [
+                "users"
+            ],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "",
+            "timeout": 30,
+            "commands": "",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read"
+            ],
+            "deploymentRetention": 0
+        },
+        {
+            "$id": "monthly-fee",
+            "name": "MonthlyFee",
+            "runtime": "node-22",
+            "path": "functions",
+            "entrypoint": "monthly-fee/src/main.js",
+            "execute": [],
+            "enabled": true,
+            "logging": true,
+            "events": [],
+            "schedule": "0 11 1 * *",
+            "timeout": 60,
+            "commands": "npm install",
+            "scopes": [
+                "databases.read",
+                "tables.read",
+                "rows.read",
+                "rows.write"
             ],
             "deploymentRetention": 0
         }

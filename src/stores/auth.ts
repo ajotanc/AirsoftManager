@@ -15,6 +15,7 @@ import { RoleService, type IRole } from "@/services/role";
 import { CAPABILITY_KEYS, type Capability } from "@/constants/permissions";
 import { SchoolService, type SchoolCategory } from '@/services/school';
 import { useSettingsStore } from "@/stores/settings";
+import { releasePush } from "@/composables/usePush";
 
 export const useAuthStore = defineStore("auth", {
   state: () => ({
@@ -27,10 +28,14 @@ export const useAuthStore = defineStore("auth", {
 
   getters: {
     isAuthenticated: (state) => !!state.user,
-    isProfileComplete: (state): boolean => {
-      return isOperatorProfileComplete(state.operator);
+    isProfileComplete(): boolean {
+      return isOperatorProfileComplete(this.operator, this.isVisitor);
     },
-    isVisitor: (state) => state.operator?.role === "visitor",
+    /** Cargo com acesso de visitante (Visitante, Instrutor...): quem diz é o cadastro do cargo. */
+    isLimitedRole: (state) => (key?: string): boolean => state.roles.find((role) => role.$id === key)?.limited ?? key === "visitor",
+    isVisitor(): boolean {
+      return this.isLimitedRole(this.operator?.role);
+    },
     isRecruit: (state) => state.operator?.role === "recruit",
     hasArsenal: (state) => (state.operator?.arsenal?.length ?? 0) > 0,
     hasLoadout: (state) => (state.operator?.loadout?.length ?? 0) > 0,
@@ -45,7 +50,7 @@ export const useAuthStore = defineStore("auth", {
       return !this.isProfileComplete || !this.hasArsenal;
     },
     hasExcessivePendingPayments(state): boolean {
-      if (state.operator?.role === "visitor") return false;
+      if (this.isVisitor) return false;
       const settings = useSettingsStore();
       const payments = state.operator?.payments || [];
       const pendingCount = payments.filter(p => p.category === 'monthly_fee' && p.status === 'created').length;
@@ -57,7 +62,7 @@ export const useAuthStore = defineStore("auth", {
       const role = this.currentRole;
       return new Set<Capability>(role?.locked ? CAPABILITY_KEYS : (role?.capabilities ?? []));
     },
-    /** Só UX (menu e telas): a barreira de verdade é o Appwrite e a função General, que conferem as mesmas capacidades. */
+    /** Só UX (menu e telas): a barreira de verdade é o Appwrite e as funções, que conferem as mesmas capacidades. */
     can(): (capability: Capability) => boolean {
       return (capability) => this.capabilities.has(capability);
     },
@@ -221,6 +226,8 @@ export const useAuthStore = defineStore("auth", {
     },
 
     async logout() {
+      // sem travar a saída se o aviso não puder ser desligado
+      await releasePush().catch((error) => console.error("Não foi possível desligar os avisos deste aparelho:", error));
       await account.deleteSession({ sessionId: "current" });
       this.user = null;
       this.operator = {} as IOperator;

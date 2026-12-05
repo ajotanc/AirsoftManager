@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { useToast } from "primevue/usetoast";
 import dayjs from "dayjs";
 import { ScheduleService, type ISchedule } from "@/services/schedule";
+import { callAction } from "@/services/action";
 import { useOperator } from "./useOperator";
 import { OperatorService, type IOperator } from "@/services/operator";
 import { useConfirm } from 'primevue';
@@ -70,6 +71,9 @@ export function useSchedule() {
       }
 
       toast.add({ severity: "success", summary: "Sucesso!", detail: "Cronograma salvo.", life: 3000 });
+      if (values.status === "scheduled" || response.status === "scheduled") {
+        callAction("schedule.announce", { scheduleId: response.$id }).catch((error) => console.error("Erro ao notificar:", error));
+      }
       scheduleDialog.value = false;
     } catch (error) {
       toast.add({ severity: "error", summary: "Erro", detail: "Falha ao salvar.", life: 3000 });

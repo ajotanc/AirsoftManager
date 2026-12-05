@@ -2,13 +2,13 @@
 //   1) aceite de termos/privacidade (colunas em operators);
 //   2) progresso (XP, nível, prestígio, insígnias) em operator_progress, que só o servidor escreve, com a cópia do que já existe;
 //   3) escola corrigida no servidor, fase 1 (tabelas novas, colunas de nota, cópia do gabarito, recálculo das provas antigas);
-//   4) criação/publicação da função "General" e papéis dos operadores gravados como rótulos das contas.
+//   4) tabelas de notificações, criação/publicação das funções (functions/) e papéis dos operadores gravados como rótulos das contas.
 //   Fase 2 também fecha as escritas diretas nas tabelas operators, payments, cashflow, goals, settings e rankings.
 // Os passos 1 a 4 só ADICIONAM e não atrapalham o app que já está no ar.
 // Depois de publicar o app novo, rode de novo com --phase2 para remover o gabarito das questões e fechar a escrita.
 //
 //   node scripts/setup_school_server.mjs --target cloud --dry              ensaio: mostra o que faria, sem alterar nada
-//   node scripts/setup_school_server.mjs --target cloud --yes              fase 1 + função
+//   node scripts/setup_school_server.mjs --target cloud --yes              fase 1 + funções
 //   (publique o app novo)
 //   node scripts/setup_school_server.mjs --target cloud --phase2 --app-published --yes
 //
@@ -26,7 +26,7 @@ const passthrough = ['--target', targetName, ...(dry ? ['--dry'] : [])]
 console.log('Alvo:', describeTarget())
 console.log(phase2
   ? 'Plano: fase 2 (remove o gabarito das questões e tira dos usuários a escrita em school_answers e school_questions).'
-  : 'Plano: aceite de termos, progresso (XP/insígnias), escola fase 1 (só adicionam, copiam e recalculam) + criar/publicar a função General. Nada é apagado.')
+  : 'Plano: aceite de termos, progresso (XP/insígnias), escola fase 1 (só adicionam, copiam e recalculam) + criar/publicar as funções. Nada é apagado.')
 
 if (phase2 && !dry && !has('--app-published')) {
   console.error('\nA fase 2 quebra o app antigo (ele grava provas e lê o gabarito direto). Publique o app novo e rode com --app-published para confirmar.')
@@ -56,12 +56,14 @@ if (phase2) {
   run('./migrate_consent.mjs', passthrough)
   run('./migrate_progress.mjs', passthrough)
   run('./migrate_school_server_grading.mjs', ['phase1', ...passthrough])
-  run('./deploy_general_function.mjs', passthrough)
+  run('./migrate_notifications.mjs', passthrough)
+  run('./deploy_functions.mjs', passthrough)
   run('./migrate_roles.mjs', passthrough) // antes dos rótulos: eles saem das capacidades de cada cargo
   run('./migrate_permissions.mjs', ['labels', ...passthrough])
   run('./migrate_private.mjs', ['create', ...passthrough])
   run('./migrate_audit2.mjs', ['create', ...passthrough])
   run('./migrate_map_areas.mjs', passthrough)
+  run('./migrate_table_names.mjs', passthrough) // por último: todas as tabelas já existem
 }
 
 console.log(dry ? '\nEnsaio concluído: nada foi alterado.' : phase2

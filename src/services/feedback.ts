@@ -1,6 +1,6 @@
 import { ID, type Models } from "appwrite";
 import { createOwned, upsertOwned } from "@/services/owned";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { tables, DATABASE_ID } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 import type { IEvent } from "./event";
@@ -34,7 +34,7 @@ export const FeedbackService = {
   },
   /** Curtir/descurtir no servidor: só a função mexe nas curtidas de um feedback que é de outro operador. */
   async toggleLike(rowId: string, _operatorId: string, _currentLikes: string[]) {
-    return (await callGeneral<{ feedback: IFeedback }>("feedback.like", { feedbackId: rowId })).feedback;
+    return (await callAction<{ feedback: IFeedback }>("feedback.like", { feedbackId: rowId })).feedback;
   },
   async delete(rowId: string): Promise<{}> {
     return await tables.deleteRow({

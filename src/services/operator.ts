@@ -1,5 +1,5 @@
 import { tables, DATABASE_ID, realtime, listAllRows } from "@/services/appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { upsertOwned } from "@/services/owned";
 import dayjs from "dayjs";
 import { isValidCpf } from "@brazilian-utils/brazilian-utils";
@@ -159,9 +159,9 @@ export const visitorSchema = z
   })
   .loose();
 
-export const isOperatorProfileComplete = (operator?: IOperator | null): boolean => {
+export const isOperatorProfileComplete = (operator?: IOperator | null, limited = operator?.role === "visitor"): boolean => {
   if (!operator?.$id) return false;
-  const schema = operator.role === "visitor" ? visitorSchema : operatorSchema;
+  const schema = limited ? visitorSchema : operatorSchema;
   return schema.safeParse(operator).success;
 };
 
@@ -179,7 +179,7 @@ interface IProgress extends Models.Row {
 }
 
 /**
- * XP, nível, prestígio e insígnias ficam em operator_progress (só a função General escreve): o operador não consegue
+ * XP, nível, prestígio e insígnias ficam em operator_progress (só o servidor escreve): o operador não consegue
  * editar o próprio progresso. As telas continuam lendo operator.xp / level / prestige / badges: aqui elas são preenchidas.
  */
 const withProgress = <T extends IOperator>(op: T, progress?: IProgress): T => ({
@@ -214,7 +214,7 @@ const progressOf = async (rowId: string): Promise<IProgress | undefined> => {
 
 export const TABLE_OPERATOR_PRIVATE = "operator_private";
 
-/** Dados pessoais e de saúde: ficam em operator_private (só o dono, admin, administrativo e eventos leem). Mesma lista da função General. */
+/** Dados pessoais e de saúde: ficam em operator_private (só o dono, admin, administrativo e eventos leem). Mesma lista da função operators. */
 const PRIVATE_FIELDS = [
   "identity", "general_registration", "blood_type", "mother_name", "father_name", "cep", "address", "address_number", "neighborhood", "city", "state",
   "health_plan", "health_plan_name", "health_plan_number", "emergency_contact", "emergency_contact_phone", "allergies", "continuous_medication", "medication_details",
@@ -420,15 +420,15 @@ export const OperatorService = {
   },
   /** O próprio operador grava o perfil. O servidor ignora papel, status, nota, XP e relações. */
   async update(_rowId: string, data: Partial<IOperator>): Promise<IOperator> {
-    return (await callGeneral<{ operator: IOperator }>("operator.save", { data })).operator;
+    return (await callAction<{ operator: IOperator }>("operator.save", { data })).operator;
   },
   /** Gestão (admin/administrativo): nota, cursos, status e papel de qualquer operador. Só o admin mexe em papéis. */
   async manage(rowId: string, data: Partial<Pick<IOperator, "rating" | "courses" | "status" | "role">>): Promise<IOperator> {
-    return (await callGeneral<{ operator: IOperator }>("operator.manage", { operatorId: rowId, data })).operator;
+    return (await callAction<{ operator: IOperator }>("operator.manage", { operatorId: rowId, data })).operator;
   },
   /** Cadastro da conta recém-criada: o servidor só aceita recruta ou visitante e começa desativado. */
   async create(data: IOperator, _rowId: string): Promise<IOperator> {
-    return (await callGeneral<{ operator: IOperator }>("operator.register", { role: data.role, data })).operator;
+    return (await callAction<{ operator: IOperator }>("operator.register", { role: data.role, data })).operator;
   },
   async changeAvatar(
     operator: IOperator,

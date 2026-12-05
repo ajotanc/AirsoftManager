@@ -3,7 +3,7 @@
 // ADITIVA e segura com o app atual no ar. Pode rodar de novo: com a tabela já preenchida nada é recriado nem sobrescrito.
 import { readFileSync } from 'node:fs'
 import { endpoint, project, DB, key, dry, describeTarget } from './lib/target.mjs'
-import { capabilityLabel } from '../functions/General/src/capabilities.js'
+import { capabilityLabel } from '../functions/shared/capabilities.js'
 
 console.log('Alvo:', describeTarget())
 

@@ -88,7 +88,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { SchoolService, SCHOOL_CATEGORIES, SCHOOL_MAX_ATTEMPTS, type ISchoolAnswer, type ISchoolQuestion, type SchoolCategory } from '@/services/school';
-import { GeneralError } from '@/services/general';
+import { ActionError } from '@/services/action';
 import { useOperator } from '@/composables/useOperator';
 import { useToast, ProgressSpinner, Stepper, StepPanels, StepPanel, Tag, RadioButton, Button } from 'primevue';
 import SchoolBadges from '@/components/school/SchoolBadges.vue';
@@ -169,10 +169,10 @@ const loadServices = async () => {
     }
   } catch (error) {
     console.error("Erro ao carregar:", error);
-    if (error instanceof GeneralError && ['already_approved', 'attempts_exhausted', 'nothing_pending'].includes(error.code)) {
+    if (error instanceof ActionError && ['already_approved', 'attempts_exhausted', 'nothing_pending'].includes(error.code)) {
       leave(error.code === 'already_approved' ? "Módulo já aprovado" : "Tentativas esgotadas", error.message);
     } else {
-      toast.add({ severity: "error", summary: "Erro", detail: error instanceof GeneralError ? error.message : "Não foi possível abrir a prova.", life: 4000 });
+      toast.add({ severity: "error", summary: "Erro", detail: error instanceof ActionError ? error.message : "Não foi possível abrir a prova.", life: 4000 });
       router.replace('/administrative/school');
     }
   } finally {
@@ -224,7 +224,7 @@ const saveQuiz = async () => {
     });
   } catch (error) {
     console.error("Erro ao enviar a prova:", error);
-    toast.add({ severity: "error", summary: "Erro", detail: error instanceof GeneralError ? error.message : "Falha ao registrar.", life: 4000 });
+    toast.add({ severity: "error", summary: "Erro", detail: error instanceof ActionError ? error.message : "Falha ao registrar.", life: 4000 });
   } finally {
     submitting.value = false;
   }

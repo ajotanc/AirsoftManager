@@ -29,7 +29,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { WEAPON_TYPES } from '@/constants/airsoft';
-import { callGeneral } from '@/services/general';
+import { callAction } from '@/services/action';
 
 const route = useRoute();
 const weapon = ref(null);
@@ -40,7 +40,7 @@ onMounted(async () => {
 
   try {
     // página pública (sem login): o servidor devolve só o necessário para entrar em contato com o dono
-    weapon.value = (await callGeneral('arsenal.verify', { arsenalId: weaponId })).weapon;
+    weapon.value = (await callAction('arsenal.verify', { arsenalId: weaponId })).weapon;
   } catch (e) {
     console.error(e);
   } finally {

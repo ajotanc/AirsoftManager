@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CAPABILITIES, CAPABILITY_GROUPS, CAPABILITY_KEYS, capabilityLabel, isValidRoleKey } from "./permissions";
 // @ts-ignore: módulo JS da função (sem tipos)
-import * as server from "../../functions/General/src/capabilities.js";
+import * as server from "../../functions/shared/capabilities.js";
 
 // O catálogo de capacidades existe no app (menu, rotas, tela de cargos) e na função (valida e vira rótulo da conta). As duas versões precisam concordar.
 describe("capacidades: app × função", () => {

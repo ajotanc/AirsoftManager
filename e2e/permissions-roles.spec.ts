@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { env, asUser } from "./api";
+import { functionOf } from "../src/constants/functions";
 
 // Etapa 1 dos cargos configuráveis: a tabela `roles` existe com os cargos padrão, todo usuário lê, e ninguém do app escreve nela.
 const session = (role: string) => JSON.parse(readFileSync(`e2e/.auth/${role}.json`, "utf8")) as { userId: string; cookies: string };
@@ -40,7 +41,7 @@ test.describe("cargos configuráveis: servidor", () => {
   const users: Record<string, Session> = {};
   const create = (role: string) => JSON.parse(execFileSync("node", ["scripts/dev-session.mjs", "create", "--role", role], { encoding: "utf8" }).trim().split(/\r?\n/).pop()!) as Session;
   const call = (user: Session, action: string, payload?: unknown) =>
-    asUser(user.cookies, "POST", "/functions/general/executions", {
+    asUser(user.cookies, "POST", `/functions/${functionOf(action)}/executions`, {
       body: JSON.stringify({ action, payload }), async: false, method: "POST", headers: { "content-type": "application/json" },
     }).then((r) => ({ status: r.json.responseStatusCode as number, body: JSON.parse(r.json.responseBody || "{}") }));
   const asKey = (method: string, path: string) =>

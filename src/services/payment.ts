@@ -1,4 +1,4 @@
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { QrCodePix } from "qrcode-pix";
 import { ID, Query, type Models } from "appwrite";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
@@ -72,7 +72,7 @@ export const PaymentService = {
   },
   /** Cria a cobrança no servidor: o operador só cria para si e nunca já "paga"; financeiro/admin cria para qualquer um. */
   async create(data: IPayment, paymentId: string = ID.unique()): Promise<IPayment> {
-    return (await callGeneral<{ payment: IPayment }>("payment.create", { paymentId, data })).payment;
+    return (await callAction<{ payment: IPayment }>("payment.create", { paymentId, data })).payment;
   },
   async upsert(
     rowId: string | undefined,
@@ -123,7 +123,7 @@ export const PaymentService = {
     try {
       const urlFormatted = await uploadFile(rowId, file, "payment");
 
-      return (await callGeneral<{ payment: IPayment }>("payment.receipt", { paymentId: rowId, receiptUrl: urlFormatted })).payment;
+      return (await callAction<{ payment: IPayment }>("payment.receipt", { paymentId: rowId, receiptUrl: urlFormatted })).payment;
     } catch (error) {
       console.error("Erro no upsert:", error);
       return {} as IPayment;
@@ -134,7 +134,7 @@ export const PaymentService = {
    * aplica o efeito da categoria (matrícula ativa o operador). Repetir não duplica nada.
    */
   async confirmPayment(rowId: string): Promise<{ status: "paid"; xp: number }> {
-    return await callGeneral<{ status: "paid"; xp: number }>("payment.settle", { paymentId: rowId });
+    return await callAction<{ status: "paid"; xp: number }>("payment.settle", { paymentId: rowId });
   },
   async contribute(data: IPayment, file: File): Promise<IPayment> {
     const rowId = ID.unique();

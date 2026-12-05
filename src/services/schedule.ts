@@ -1,5 +1,5 @@
 import { ID, Query, type Models } from "appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 
@@ -75,7 +75,7 @@ export const ScheduleService = {
   },
   /** O líder altera descrição, data e operadores; admin/administrativo alteram tudo. Quem confere é o servidor. */
   async update(rowId: string, data: Partial<ISchedule>): Promise<ISchedule> {
-    return (await callGeneral<{ schedule: ISchedule }>("schedule.update", { scheduleId: rowId, data })).schedule;
+    return (await callAction<{ schedule: ISchedule }>("schedule.update", { scheduleId: rowId, data })).schedule;
   },
   async upsert(
     rowId: string | undefined,
@@ -103,6 +103,6 @@ export const ScheduleService = {
   },
   /** O líder (ou admin/administrativo) registra o relatório no servidor: só a partir do dia marcado e uma vez só. */
   async finalize(rowId: string, data: Partial<ISchedule>): Promise<ISchedule> {
-    return (await callGeneral<{ schedule: ISchedule }>("schedule.finalize", { scheduleId: rowId, data: { report: data.report, attended: data.attended } })).schedule;
+    return (await callAction<{ schedule: ISchedule }>("schedule.finalize", { scheduleId: rowId, data: { report: data.report, attended: data.attended } })).schedule;
   }
 };

@@ -43,6 +43,12 @@
     <AppFormDialog v-model:visible="dialog" :header="editing ? 'Editar cargo' : 'Novo cargo'" :fields="fields" :initialValues="initialValues"
       :resolver="resolver" :loading="saving" submitLabel="Salvar cargo" @submit="save" @field-change="onFieldChange">
       <!-- as capacidades têm visual próprio: grupos com descrição de cada uma -->
+      <template #field-limited="{ field }">
+        <div class="flex align-items-center justify-content-between gap-3">
+          <label for="role_limited">Acesso de visitante (sem escola, loadout, financeiro e mensalidade)</label>
+          <ToggleSwitch inputId="role_limited" v-model="field.value" />
+        </div>
+      </template>
       <template #field-capabilities="{ field: $field }">
         <fieldset v-for="group in CAPABILITY_GROUPS" :key="group.group" class="roles__group">
           <legend>{{ group.group }}</legend>
@@ -76,13 +82,14 @@ import { useConfirm } from "primevue/useconfirm";
 import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
 import Checkbox from "primevue/checkbox";
+import ToggleSwitch from "primevue/toggleswitch";
 import InputText from "primevue/inputtext";
 import Message from "primevue/message";
 import Skeleton from "primevue/skeleton";
 import Tag from "primevue/tag";
 import { CAPABILITIES, CAPABILITY_GROUPS, CAPABILITY_KEYS, isValidRoleKey, type Capability } from "@/constants/permissions";
 import { RoleService, suggestRoleKey, type IRole } from "@/services/role";
-import { GeneralError } from "@/services/general";
+import { ActionError } from "@/services/action";
 import { useOperator } from "@/composables/useOperator";
 import AppFormDialog from "@/components/AppFormDialog.vue";
 import type { IFields, FieldChangePayload } from "@/functions/utils";
@@ -100,13 +107,14 @@ const dialog = ref(false);
 const saving = ref(false);
 const editing = ref<IRole | null>(null);
 const serverError = ref("");
-const initialValues = ref({ key: "", name: "", description: "", capabilities: [] as Capability[] });
+const initialValues = ref({ key: "", name: "", description: "", limited: false, capabilities: [] as Capability[] });
 
 // campos do formulário: nome, chave e descrição são campos comuns; "capabilities" é desenhado pelo slot acima
 const fields = computed<IFields[]>(() => [
   { name: "name", label: "Nome do cargo", component: InputText, col: "6", props: { maxlength: 80 } },
   { name: "key", label: "Chave (não muda depois)", component: InputText, col: "6", props: { maxlength: 36, disabled: !!editing.value } },
   { name: "description", label: "Descrição (opcional)", component: InputText, col: "12", props: { maxlength: 255 } },
+  { name: "limited", label: "Acesso de visitante", component: ToggleSwitch, col: "12" },
   { name: "capabilities", label: "Permissões", component: Checkbox, col: "12" },
 ]);
 
@@ -124,6 +132,7 @@ const schema = computed(() =>
           .refine(isValidRoleKey, "Use letras minúsculas, números e \"_\", começando por letra (até 36).")
           .refine((key) => !roles.value.some((role) => role.$id === key), "Já existe um cargo com esta chave."),
     description: z.string().max(255, "Use até 255 caracteres.").optional(),
+    limited: z.boolean(),
     capabilities: z.array(z.enum(CAPABILITY_KEYS as [Capability, ...Capability[]])),
   }),
 );
@@ -132,14 +141,14 @@ const resolver = computed(() => zodResolver(schema.value));
 const openNew = () => {
   editing.value = null;
   serverError.value = "";
-  initialValues.value = { key: "", name: "", description: "", capabilities: [] };
+  initialValues.value = { key: "", name: "", description: "", limited: false, capabilities: [] };
   dialog.value = true;
 };
 
 const openEdit = (role: IRole) => {
   editing.value = role;
   serverError.value = "";
-  initialValues.value = { key: role.$id, name: role.name, description: role.description ?? "", capabilities: [...role.capabilities] };
+  initialValues.value = { key: role.$id, name: role.name, description: role.description ?? "", limited: !!role.limited, capabilities: [...role.capabilities] };
   dialog.value = true;
 };
 
@@ -156,6 +165,7 @@ const save = async (values: typeof initialValues.value) => {
       key: values.key,
       name: values.name,
       description: values.description,
+      limited: values.limited,
       capabilities: values.capabilities,
     });
     // deu certo: atualiza a lista local, sem pedir tudo de novo ao servidor
@@ -169,7 +179,7 @@ const save = async (values: typeof initialValues.value) => {
       life: 4000,
     });
   } catch (error) {
-    serverError.value = error instanceof GeneralError ? error.message : "Não foi possível salvar o cargo. Tente de novo.";
+    serverError.value = error instanceof ActionError ? error.message : "Não foi possível salvar o cargo. Tente de novo.";
   } finally {
     saving.value = false;
   }
@@ -193,7 +203,7 @@ const askDelete = (role: IRole) => {
         counts.value = rest;
         toast.add({ severity: "success", summary: "Cargo apagado", detail: `"${role.name}" foi removido.`, life: 3000 });
       } catch (error) {
-        toast.add({ severity: "error", summary: "Não foi possível apagar", detail: error instanceof GeneralError ? error.message : "Tente de novo.", life: 5000 });
+        toast.add({ severity: "error", summary: "Não foi possível apagar", detail: error instanceof ActionError ? error.message : "Tente de novo.", life: 5000 });
       }
     },
   });

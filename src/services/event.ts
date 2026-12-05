@@ -1,4 +1,4 @@
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { createOwned } from "@/services/owned";
 import { ID, Query, type Models } from "appwrite";
 import dayjs from "dayjs";
@@ -225,7 +225,7 @@ export const EventService = {
     rowId: string,
     operatorId: string,
   ): Promise<{ xp: number; alreadyCheckedIn: boolean }> {
-    return await callGeneral<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin", { eventId: rowId, operatorId });
+    return await callAction<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin", { eventId: rowId, operatorId });
   },
   async createParticipation(
     rowId: string,
@@ -257,7 +257,7 @@ export const EventService = {
   },
   /** Check-in do convidado: o servidor confirma e dá o XP de anfitrião a quem o convidou (uma vez só). */
   async confirmVisitorAttendance(participationId: string): Promise<{ xp: number; alreadyCheckedIn: boolean }> {
-    return await callGeneral<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin_guest", { participationId });
+    return await callAction<{ xp: number; alreadyCheckedIn: boolean }>("event.checkin_guest", { participationId });
   },
   async deleteVisitorParticipation(participationId: string): Promise<{}> {
     return await tables.deleteRow({

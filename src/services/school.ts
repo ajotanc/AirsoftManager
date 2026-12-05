@@ -2,7 +2,7 @@ import { Query, type Models } from "appwrite";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import dayjs from "dayjs";
 import type { IOperator } from "./operator";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 
 export const TABLE_SCHOOL_QUESTIONS = "school_questions";
 export const TABLE_SCHOOL_ANSWERS = "school_answers";
@@ -17,7 +17,7 @@ export const SCHOOL_CATEGORIES = ['fta', 'sar', 'rescom'] as SchoolCategory[];
 export interface ISchoolQuestion extends Models.Row {
   text: string;
   options: string[];
-  /** Só provas antigas ainda trazem o gabarito aqui; as novas são corrigidas no servidor (função General). */
+  /** Só provas antigas ainda trazem o gabarito aqui; as novas são corrigidas no servidor (função school). */
   correct_option?: string;
   type: string;
   category: SchoolCategory;
@@ -34,7 +34,7 @@ export interface ISchoolAnswer<To = string | IOperator, Tq = string | ISchoolQue
   score?: number;
   percentage?: number;
   correct?: number;
-  /** Gravados pela função General ao corrigir a prova. */
+  /** Gravados pela função school ao corrigir a prova. */
   passed?: boolean;
   /** Resposta certa de cada questão, na ordem de `answers` (para a revisão da prova). */
   keys?: string[];
@@ -210,11 +210,11 @@ export const SchoolService = {
   },
   /** Abre uma prova no servidor: devolve as questões sorteadas SEM o gabarito. Recusa quem já foi aprovado ou esgotou as tentativas. */
   startExam(input: { mode: 'category'; category: SchoolCategory } | { mode: 'recovery' }): Promise<ISchoolExam> {
-    return callGeneral<ISchoolExam>('school.start', input);
+    return callAction<ISchoolExam>('school.start', input);
   },
   /** Envia as respostas ({ idDaQuestão: opção }); o servidor corrige, grava a prova e dá o XP. */
   submitExam(examId: string, answers: Record<string, string>): Promise<ISchoolExamSubmission> {
-    return callGeneral<ISchoolExamSubmission>('school.submit', { examId, answers });
+    return callAction<ISchoolExamSubmission>('school.submit', { examId, answers });
   },
   getApprovedCategories(answers: ISchoolAnswer[], targetDate?: string | Date | dayjs.Dayjs | null): SchoolCategory[] {
     const { start, end } = this.getSemesterInfo(targetDate);
@@ -319,7 +319,7 @@ export const SchoolService = {
   calculateScore(answerRow?: ISchoolAnswer): { correct: number, score: number, percentage: number } {
     if (!answerRow) return { correct: 0, score: 0, percentage: 0 };
 
-    // 1) nota gravada pela função General (ou pela migração das provas antigas)
+    // 1) nota gravada pela função school (ou pela migração das provas antigas)
     if (answerRow.percentage !== undefined && answerRow.percentage !== null) {
       return {
         correct: answerRow.correct ?? 0,

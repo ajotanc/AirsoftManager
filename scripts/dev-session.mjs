@@ -9,7 +9,7 @@
 // Segurança: precisa de APPWRITE_API_KEY (só no .env, nunca no Git). E-mails são @example.invalid; apague sempre no fim.
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { CAPABILITY_KEYS, capabilityLabel, sanitizeCapabilities } from '../functions/General/src/capabilities.js'
+import { CAPABILITY_KEYS, capabilityLabel, sanitizeCapabilities } from '../functions/shared/capabilities.js'
 
 const env = Object.fromEntries(
   readFileSync(new URL('../.env', import.meta.url), 'utf8').split(/\r?\n/)
@@ -175,7 +175,7 @@ if (cmd === 'create') {
   })).json
   console.log(JSON.stringify({ scheduleId: schedule.$id, description: schedule.description }))
 } else if (cmd === 'seed-school-pass') {
-  // uso: seed-school-pass <operatorId>. Aprovação (100%) nos três módulos no semestre atual, gravada como a função General grava.
+  // uso: seed-school-pass <operatorId>. Aprovação (100%) nos três módulos no semestre atual, gravada como a função school grava.
   const [operatorId] = args
   const semester = (() => { const m = new Date(Date.now() - 3 * 3600000); const month = m.getUTCMonth(); const rec = month === 0 || month === 6; const n = rec ? (month === 0 ? 2 : 1) : month >= 6 ? 2 : 1; return `${rec && month === 0 ? m.getUTCFullYear() - 1 : m.getUTCFullYear()}.${n}` })()
   for (const category of ['fta', 'sar', 'rescom']) {
@@ -188,7 +188,7 @@ if (cmd === 'create') {
   console.log('aprovado nos 3 módulos:', operatorId)
 } else if (cmd === 'sweep') {
   // tabela -> campo de texto que os testes E2E prefixam com [E2E]
-  const tagged = { visitors: 'name', goals: 'title', events: 'title', tournaments: 'name', cashflow: 'description', vehicles: 'model', arsenals: 'name', schedules: 'description', payments: 'description', maintenance: 'technical_report', operators: 'name' }
+  const tagged = { visitors: 'name', goals: 'title', events: 'title', tournaments: 'name', cashflow: 'description', vehicles: 'model', arsenals: 'name', schedules: 'description', payments: 'description', maintenance: 'technical_report', notifications: 'body', operators: 'name' }
   let total = 0
   const events = await admin('GET', `/tablesdb/${DB}/tables/events/rows?queries[]=${encodeURIComponent(JSON.stringify({ method: 'startsWith', attribute: 'title', values: ['[E2E]'] }))}`)
   for (const event of events.json.rows ?? []) {

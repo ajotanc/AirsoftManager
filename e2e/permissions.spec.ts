@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { env, asUser } from "./api";
+import { functionOf } from "../src/constants/functions";
 
 // Prova, pela API (como o app faria), que um operador comum não consegue escalar privilégio nem mexer no dinheiro dos outros.
 const DB = () => env.VITE_APPWRITE_DATABASE_ID;
 const rowPath = (table: string, id = "") => `/tablesdb/${DB()}/tables/${table}/rows${id ? `/${id}` : ""}`;
 const call = (role: string, action: string, payload?: unknown) =>
-  asUser(session(role).cookies, "POST", "/functions/general/executions", {
+  asUser(session(role).cookies, "POST", `/functions/${functionOf(action)}/executions`, {
     body: JSON.stringify({ action, payload }), async: false, method: "POST", headers: { "content-type": "application/json" },
   }).then((r) => ({ status: (r.json.responseStatusCode ?? (() => { throw new Error(`execução falhou: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`); })()) as number, body: JSON.parse(r.json.responseBody || "{}") }));
 const asKey = (method: string, path: string, body?: unknown) =>
@@ -36,7 +37,7 @@ test.afterAll(() => {
   if (subject) execFileSync("node", ["scripts/dev-session.mjs", "cleanup", subject.userId], { stdio: "inherit" });
 });
 const callAs = (user: { cookies: string }, action: string, payload?: unknown) =>
-  asUser(user.cookies, "POST", "/functions/general/executions", {
+  asUser(user.cookies, "POST", `/functions/${functionOf(action)}/executions`, {
     body: JSON.stringify({ action, payload }), async: false, method: "POST", headers: { "content-type": "application/json" },
   }).then((r) => ({ status: (r.json.responseStatusCode ?? (() => { throw new Error(`execução falhou: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`); })()) as number, body: JSON.parse(r.json.responseBody || "{}") }));
 

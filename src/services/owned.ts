@@ -1,13 +1,13 @@
 import type { Models } from "appwrite";
 import { DATABASE_ID, tables } from "@/services/appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 
 /**
  * Cria uma linha "do operador" (arsenal, loadout, veículo, nota, participação...) pelo servidor: ele confere que o cadastro é em nome
- * de quem está logado e dá ao dono a permissão de alterar/apagar. Ver functions/General/src/ownership.js.
+ * de quem está logado e dá ao dono a permissão de alterar/apagar. Ver functions/operators/src/ownership.js.
  */
 export async function createOwned<T extends Models.Row = Models.DefaultRow>(tableId: string, rowId: string, data: object): Promise<T> {
-  return (await callGeneral<{ row: T }>("row.create", { table: tableId, rowId, data })).row;
+  return (await callAction<{ row: T }>("row.create", { table: tableId, rowId, data })).row;
 }
 
 /** Altera a linha (pela permissão do dono) ou, se ainda não existe, cria pelo servidor. */

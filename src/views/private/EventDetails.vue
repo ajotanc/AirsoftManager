@@ -501,7 +501,7 @@ import MultiSelect from 'primevue/multiselect';
 import FloatLabel from 'primevue/floatlabel';
 
 import type { IOperator } from '@/services/operator';
-import { callGeneral } from '@/services/general';
+import { callAction } from '@/services/action';
 import { GuestService, type IGuest } from '@/services/guest';
 import { CarpoolService, type ICarpool, type ICarpoolDetail } from '@/services/carpool';
 import { VehicleService, type IVehicle } from '@/services/vehicle';
@@ -1265,7 +1265,7 @@ const saveFeedback = async (values: IFeedback) => {
 
 const exportHealth = async () => {
     // CPF e dados de saúde ficam numa tabela à parte: o servidor devolve só os de quem confirmou presença neste evento
-    const { people } = await callGeneral<{ people: Record<string, IOperator> }>("event.health", { eventId: event.value.$id });
+    const { people } = await callAction<{ people: Record<string, IOperator> }>("event.health", { eventId: event.value.$id });
     const personal = new Map(Object.entries(people));
     const dataToExport = participants.value.map(p => {
         const { name, birth_date, phone } = getOperator(p.operator.$id)!;

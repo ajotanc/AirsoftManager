@@ -1,5 +1,5 @@
 // Dados pessoais e de saúde saem da tabela operators (que todo usuário logado lê) para operator_private
-// (só o dono, admin, administrativo e eventos leem; só a função General escreve).
+// (só o dono, admin, administrativo e eventos leem; só a função operators escreve).
 //   node scripts/migrate_private.mjs create [--dry] [--target cloud]   cria a tabela e copia os dados (ADITIVO, seguro com o app atual no ar)
 //   node scripts/migrate_private.mjs drop   [--dry] [--target cloud]   apaga as colunas antigas de operators (CPF, saúde... e xp/nível/prestígio/insígnias, que já vivem em operator_progress)
 //                                                                      DESTRUTIVO e QUEBRA o app antigo: só depois de publicar o app novo. Confere a cópia antes e para se faltar algo.

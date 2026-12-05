@@ -111,7 +111,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { SchoolService, type ISchoolQuestion, type SchoolCategory } from '@/services/school';
-import { GeneralError } from '@/services/general';
+import { ActionError } from '@/services/action';
 import { useRouter } from 'vue-router';
 import { useOperator } from '@/composables/useOperator';
 import { useToast, ProgressSpinner, Stepper, StepPanels, StepPanel, Tag, RadioButton, Button } from 'primevue';
@@ -174,13 +174,13 @@ const loadServices = async () => {
   } catch (error) {
     console.error("Erro ao carregar prova de recuperação:", error);
 
-    if (error instanceof GeneralError && error.code === 'nothing_pending') {
+    if (error instanceof ActionError && error.code === 'nothing_pending') {
       toast.add({ severity: "info", summary: "Sem pendências!", detail: "Você já realizou todas as avaliações deste semestre.", life: 4000 });
       router.push('/administrative/school');
       return;
     }
 
-    toast.add({ severity: "error", summary: "Erro", detail: error instanceof GeneralError ? error.message : "Falha ao carregar questões de recuperação.", life: 4000 });
+    toast.add({ severity: "error", summary: "Erro", detail: error instanceof ActionError ? error.message : "Falha ao carregar questões de recuperação.", life: 4000 });
   } finally {
     loading.value = false;
   }
@@ -247,7 +247,7 @@ const saveRecovery = async () => {
     }
   } catch (error) {
     console.error("Erro ao salvar recuperação:", error);
-    toast.add({ severity: "error", summary: "Erro", detail: error instanceof GeneralError ? error.message : "Falha ao registrar prova de recuperação.", life: 4000 });
+    toast.add({ severity: "error", summary: "Erro", detail: error instanceof ActionError ? error.message : "Falha ao registrar prova de recuperação.", life: 4000 });
   } finally {
     submitting.value = false;
   }

@@ -1,5 +1,5 @@
 // XP, nível, prestígio e insígnias saem da tabela operators (que o próprio operador edita) para operator_progress,
-// que só o servidor (função General) escreve.
+// que só o servidor (funções) escreve.
 //   node scripts/migrate_progress.mjs [--dry] [--target cloud]
 // ADITIVA e segura com o app atual no ar: as colunas antigas de operators continuam como estão (o app novo deixa de usá-las).
 // Pode rodar de novo: tabela, colunas e linhas que já existem são puladas (não sobrescreve progresso já gravado pelo servidor).
@@ -82,4 +82,4 @@ for (const operator of operators) {
   }), `progresso de ${operator.$id}`)
 }
 console.log(`${dry ? '(dry) ' : ''}progresso copiado: ${copied} de ${operators.length} operadores`)
-console.log(dry ? 'Ensaio concluído: nada foi alterado.' : 'Concluído. Publique a função General e o app novo.')
+console.log(dry ? 'Ensaio concluído: nada foi alterado.' : 'Concluído. Publique as funções e o app novo.')
