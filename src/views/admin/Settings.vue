@@ -54,13 +54,13 @@
           </div>
           <div class="settings-field">
             <FloatLabel variant="in">
-              <InputMask id="registration_start_date" v-model="form.registration_start_date" mask="99/99/9999"
-                placeholder="dd/mm/aaaa" fluid aria-describedby="registration_hint"
-                :invalid="!!errors.registration_start_date" />
+              <DatePicker inputId="registration_start_date" v-model="registrationDate" showIcon iconDisplay="input"
+                showButtonBar variant="outlined" fluid :invalid="!!errors.registration_start_date"
+                :pt="{ pcInputText: { root: { 'aria-describedby': 'registration_hint' } } }" />
               <label for="registration_start_date">Início das inscrições</label>
             </FloatLabel>
             <small id="registration_hint" class="settings-hint" :class="{ 'settings-error': errors.registration_start_date }">
-              {{ errors.registration_start_date || 'Antes dessa data a página de cadastro fica fechada.' }}
+              {{ errors.registration_start_date || 'Digite (dd/mm/aaaa) ou escolha no calendário. Antes dessa data o cadastro fica fechado.' }}
             </small>
           </div>
         </div>
@@ -171,7 +171,7 @@ import InputText from "primevue/inputtext";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import InputNumber from "primevue/inputnumber";
-import InputMask from "primevue/inputmask";
+import DatePicker from "primevue/datepicker";
 import ToggleSwitch from "primevue/toggleswitch";
 import MultiSelect from "primevue/multiselect";
 import Skeleton from "primevue/skeleton";
@@ -181,6 +181,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { useGps } from "@/composables/useGps";
 import { useOperator } from "@/composables/useOperator";
 import RolesManager from "@/components/settings/RolesManager.vue";
+import { parseRegistrationDate } from "@/functions/utils";
 
 dayjs.extend(customParseFormat);
 
@@ -272,6 +273,17 @@ const toForm = (data: ISetting): SettingsForm => ({
 const form = reactive<SettingsForm>(emptyForm());
 const snapshot = ref(JSON.stringify(emptyForm()));
 const errors = reactive<Record<string, string>>({});
+
+// o valor salvo é texto dd/mm/aaaa; o DatePicker trabalha com Date
+const registrationDate = computed({
+  get: () => {
+    const date = parseRegistrationDate(form.registration_start_date);
+    return date.isValid() ? date.toDate() : null;
+  },
+  set: (value: Date | null) => {
+    form.registration_start_date = value ? dayjs(value).format("DD/MM/YYYY") : "";
+  },
+});
 
 const dirty = computed(() => JSON.stringify(form) !== snapshot.value);
 const updatedAt = computed(() => (settingsData.value?.$updatedAt ? dayjs(settingsData.value.$updatedAt).format("DD/MM/YYYY [às] HH:mm") : ""));

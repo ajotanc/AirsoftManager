@@ -69,10 +69,15 @@ test("configurações (gestão): editar mostra a barra de salvar e descartar vol
   await expect(bar.getByText("Você tem alterações não salvas.")).toBeVisible();
   await expect(bar.getByRole("button", { name: "Salvar configurações" })).toBeEnabled();
 
-  // validação: data de início inválida bloqueia o salvamento
-  await page.getByLabel("Início das inscrições").fill("99/99/9999");
-  await bar.getByRole("button", { name: "Salvar configurações" }).click();
-  await expect(page.getByText("Data inválida. Use dd/mm/aaaa.")).toBeVisible();
+  // data digitada: dia e mês não podem trocar de lugar ao sair do campo
+  const start = page.getByLabel("Início das inscrições");
+  await start.fill("05/12/2031");
+  await start.press("Tab");
+  await expect(start).toHaveValue("05/12/2031");
+  // escolhida no calendário
+  await start.click();
+  await page.getByRole("button", { name: "Hoje" }).click();
+  await expect(start).toHaveValue(new Date().toLocaleDateString("pt-BR"));
 
   await bar.getByRole("button", { name: "Descartar" }).click();
   await expect(name).toHaveValue(original);
