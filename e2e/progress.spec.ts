@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { loginAs } from "./session";
 import { env, asUser, progressOf } from "./api";
 import { quiet, expectToast } from "./crud";
+import { functionOf } from "../src/constants/functions";
 
 const session = (role: string) => JSON.parse(readFileSync(`e2e/.auth/${role}.json`, "utf8")) as { userId: string; cookies: string };
 const DB = () => env.VITE_APPWRITE_DATABASE_ID;
 const call = (role: string, action: string, payload?: unknown) =>
-  asUser(session(role).cookies, "POST", "/functions/general/executions", {
+  asUser(session(role).cookies, "POST", `/functions/${functionOf(action)}/executions`, {
     body: JSON.stringify({ action, payload }), async: false, method: "POST", headers: { "content-type": "application/json" },
   }).then((r) => ({ http: r.status, status: r.json.responseStatusCode as number, body: JSON.parse(r.json.responseBody || "{}") }));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SKILL_ATTRIBUTES } from "@/constants/airsoft";
 // @ts-expect-error módulo JS da função, sem tipos
-import { SKILL_FIELDS } from "../../functions/General/src/access.js";
+import { SKILL_FIELDS } from "../../functions/operators/src/access.js";
 
 // o app e o servidor precisam concordar sobre quais habilidades existem (o servidor recusa nota com habilidade faltando)
 describe("notas de habilidade: app × servidor", () => {

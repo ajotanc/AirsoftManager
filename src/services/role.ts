@@ -1,6 +1,6 @@
 import { Query, type Models } from "appwrite";
 import { DATABASE_ID, listAllRows } from "@/services/appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import type { Capability } from "@/constants/permissions";
 
 export const TABLE_ROLES = "roles";
@@ -14,6 +14,8 @@ export interface IRole extends Models.Row {
   system: boolean;
   /** Tem sempre todas as capacidades e não é editado nem apagado (Administrador). */
   locked: boolean;
+  /** Acesso de visitante: perfil de convidado, sem escola, loadout, financeiro nem mensalidade. */
+  limited?: boolean;
 }
 
 export interface IRoleDraft {
@@ -22,6 +24,7 @@ export interface IRoleDraft {
   name: string;
   description?: string;
   capabilities: Capability[];
+  limited?: boolean;
 }
 
 /** Sugere a chave do cargo a partir do nome ("Gestão de Mídia" -> "gestao_de_midia"). */
@@ -60,9 +63,9 @@ export const RoleService = {
   },
   /** Cria ou edita o cargo no servidor; ele atualiza os rótulos de todos que o têm. */
   async save(draft: IRoleDraft): Promise<{ role: IRole; updated: number }> {
-    return await callGeneral<{ role: IRole; updated: number }>("role.save", draft);
+    return await callAction<{ role: IRole; updated: number }>("role.save", draft);
   },
   async remove(key: string): Promise<void> {
-    await callGeneral("role.delete", { key });
+    await callAction("role.delete", { key });
   },
 };

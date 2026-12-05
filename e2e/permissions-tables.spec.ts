@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { env, asUser } from "./api";
+import { functionOf } from "../src/constants/functions";
 
 // Tabelas que eram abertas a qualquer usuário logado: o operador só mexe nas próprias linhas; gestão e dinheiro seguem o papel.
 // usuários só destes testes: o Appwrite limita as execuções de função por usuário (429), e os usuários compartilhados rodam em outros testes ao mesmo tempo
@@ -22,7 +23,7 @@ const asKey = (method: string, path: string, body?: unknown) =>
     body: body ? JSON.stringify(body) : undefined,
   }).then(async (r) => ({ status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, any> }));
 const call = (role: string, action: string, payload?: unknown) =>
-  asUser(session(role).cookies, "POST", "/functions/general/executions", {
+  asUser(session(role).cookies, "POST", `/functions/${functionOf(action)}/executions`, {
     body: JSON.stringify({ action, payload }), async: false, method: "POST", headers: { "content-type": "application/json" },
   }).then((r) => ({ status: (r.json.responseStatusCode ?? (() => { throw new Error(`execução falhou: ${r.status} ${JSON.stringify(r.json).slice(0, 300)}`); })()) as number, body: JSON.parse(r.json.responseBody || "{}") }));
 
@@ -40,6 +41,23 @@ test.describe("permissões: tabelas de gestão e do operador", () => {
       expect([401, 403], `PATCH ${table}`).toContain(attempt.status);
     }
     expect([401, 403]).toContain((await asUser(operator.cookies, "POST", rowPath("tournament_registrations"), { rowId: "unique()", data: { status: "confirmed" } })).status);
+  });
+
+  test("notificações: o app não cria avisos nem lê inscrições, e operador comum não dispara comunicados", async () => {
+    const operator = session("operator");
+    expect([401, 403]).toContain((await asUser(operator.cookies, "POST", rowPath("notifications"), { rowId: "unique()", data: { title: "[E2E] x" } })).status);
+    // sem permissão de tabela a listagem responde 200, mas vazia: a inscrição de outra pessoa não aparece
+    const created = await asKey("POST", rowPath("push_subscriptions"), { rowId: "unique()", data: { operator: session("admin").userId, endpoint: "https://fcm.googleapis.com/e2e", p256dh: "x", auth: "x" }, permissions: [] });
+    expect(created.status).toBe(201);
+    try {
+      const listed = await asUser(operator.cookies, "GET", rowPath("push_subscriptions"));
+      expect(listed.json.rows ?? []).toEqual([]);
+      expect([401, 403, 404]).toContain((await asUser(operator.cookies, "GET", rowPath("push_subscriptions", created.json.$id))).status);
+    } finally {
+      await asKey("DELETE", rowPath("push_subscriptions", created.json.$id));
+    }
+    expect((await call("operator", "broadcast.notify", { title: "x", body: "x" })).status).toBe(403);
+    expect((await call("operator", "event.announce", { eventId: "naoexiste" })).status).toBe(403);
   });
 
   test("áreas do mapa: operador lê, mas não cria, altera nem apaga", async () => {
@@ -125,8 +143,9 @@ test.describe("permissões: tabelas de gestão e do operador", () => {
   test("inscrição em torneio pago nasce pendente e não vira confirmada pelo app", async () => {
     const operator = session("operator");
     const rows = (await asKey("GET", rowPath("tournaments"))).json.rows as Record<string, any>[];
-    const paid = rows.find((row) => row.is_paid);
-    const free = rows.find((row) => !row.is_paid);
+    // torneio encerrado recusa inscrição nova (409)
+    const paid = rows.find((row) => row.is_paid && row.status === "open");
+    const free = rows.find((row) => !row.is_paid && row.status === "open");
     const created: string[] = [];
     try {
       if (paid) {
@@ -230,12 +249,12 @@ test.describe("permissões: tabelas de gestão e do operador", () => {
       const result = await anonymous(rowPath(table));
       expect(result.status >= 401 || result.total === 0, `${table} visível sem login`).toBe(true);
     }
-    const verify = await fetch(`${env.VITE_APPWRITE_ENDPOINT}/functions/general/executions`, {
+    const verify = await fetch(`${env.VITE_APPWRITE_ENDPOINT}/functions/${functionOf("arsenal.verify")}/executions`, {
       method: "POST", headers: { "X-Appwrite-Project": env.VITE_APPWRITE_PROJECT_ID!, "Content-Type": "application/json" },
       body: JSON.stringify({ body: JSON.stringify({ action: "arsenal.verify", payload: { arsenalId: "naoexiste" } }), async: false, method: "POST", headers: { "content-type": "application/json" } }),
     }).then((r) => r.json() as Promise<Record<string, any>>);
     expect(verify.responseStatusCode, "o visitante consegue chamar a ação pública").toBe(404);
-    const privateAction = await fetch(`${env.VITE_APPWRITE_ENDPOINT}/functions/general/executions`, {
+    const privateAction = await fetch(`${env.VITE_APPWRITE_ENDPOINT}/functions/${functionOf("operator.save")}/executions`, {
       method: "POST", headers: { "X-Appwrite-Project": env.VITE_APPWRITE_PROJECT_ID!, "Content-Type": "application/json" },
       body: JSON.stringify({ body: JSON.stringify({ action: "operator.save", payload: { data: { codename: "x" } } }), async: false, method: "POST", headers: { "content-type": "application/json" } }),
     }).then((r) => r.json() as Promise<Record<string, any>>);

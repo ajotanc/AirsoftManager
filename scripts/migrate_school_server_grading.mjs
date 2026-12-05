@@ -1,4 +1,4 @@
-// Migração da escola para correção no servidor (função "General").
+// Migração da escola para correção no servidor (função school).
 //
 //   node scripts/migrate_school_server_grading.mjs phase1 [--dry] [--target cloud]   ADITIVA e segura com o app atual no ar:
 //        cria school_answer_keys (gabarito, só o servidor lê) e school_exams (provas abertas), adiciona as colunas
@@ -8,7 +8,7 @@
 //
 // Usa a chave de API do .env (APPWRITE_API_KEY, nunca no Git). Pode rodar de novo: o que já existe é pulado.
 import { endpoint, project, DB, key, dry, describeTarget } from './lib/target.mjs'
-import { getSemesterInfo } from '../functions/General/src/school-rules.js'
+import { getSemesterInfo } from '../functions/shared/school-rules.js'
 
 const [phase] = process.argv.slice(2).filter((arg) => !arg.startsWith('--') && !['local', 'cloud'].includes(arg))
 console.log('Alvo:', describeTarget())
@@ -134,7 +134,7 @@ if (phase === 'phase1') {
     must(await call('PATCH', `${T('school_answers')}/rows/${row.$id}`, { data }), `atualizar prova ${row.$id}`)
   }
   console.log(`${dry ? '(dry) ' : ''}provas recalculadas: ${updated} de ${answers.length}`)
-  console.log('Fase 1 concluída. O app atual segue funcionando. Publique a função General e o app novo; depois rode a fase 2.')
+  console.log('Fase 1 concluída. O app atual segue funcionando. Publique as funções e o app novo; depois rode a fase 2.')
 } else if (phase === 'phase2') {
   // gabarito só no servidor; o app deixa de gravar provas (quem grava é a função)
   const column = await call('GET', `${T('school_questions')}/columns/correct_option`)

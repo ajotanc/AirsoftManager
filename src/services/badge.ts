@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 import type { IOperator } from "./operator";
 import { SchoolService } from "./school";
@@ -428,11 +428,11 @@ export const ALL_BADGES_DEFINITION: IBadgeDefinition[] = [
 
 export const BadgeService = {
   /**
-   * Pede ao servidor (função General, ação progress.sync) para recalcular as insígnias do operador. As regras, o XP das
+   * Pede ao servidor (ação progress.sync) para recalcular as insígnias do operador. As regras, o XP das
    * insígnias novas e a gravação em operator_progress ficam lá, onde o operador não consegue alterar.
    */
   async syncOperatorBadges(operator: IOperator): Promise<IOperator> {
-    const { progress } = await callGeneral<{ progress: Pick<IOperator, "xp" | "level" | "prestige" | "badges"> }>(
+    const { progress } = await callAction<{ progress: Pick<IOperator, "xp" | "level" | "prestige" | "badges"> }>(
       "progress.sync",
       { operatorId: operator.$id },
     );

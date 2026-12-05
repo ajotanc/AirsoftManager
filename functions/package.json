@@ -1,0 +1,12 @@
+{
+  "name": "appwrite-functions",
+  "private": true,
+  "description": "Dependências comuns das funções (cada uma é publicada com shared/ e a própria pasta).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

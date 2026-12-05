@@ -215,6 +215,7 @@ test("rótulo solto: criar fora das áreas, mover, salvar e excluir", async ({ p
 test("com zoom, o mapa pode ser arrastado nos dois sentidos", async ({ page }) => {
   const map = await openMap(page);
   const label = map.locator(".tactical-rotated-box").first();
+  await page.getByRole("button", { name: "Travar Mapa" }).click(); // o mapa começa travado
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Aumentar Zoom" }).click();
     await page.waitForTimeout(600);

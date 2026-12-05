@@ -230,3 +230,14 @@ A linha de alerta, os rótulos "ZONA PROIBIDA" e as bases A/B continuam no códi
 - **`payment.settle`:** a meta passa a ser **recalculada** (soma dos pagamentos pagos dela) em vez de incrementada, e isso acontece antes do marcador do caixa; repetir ou retomar uma confirmação interrompida não soma duas vezes. Em dev o valor das metas já batia com a soma dos pagamentos; **em produção confira** (`goals.current_amount` contra a soma dos pagamentos pagos de cada meta) antes de subir: se houver diferença, o primeiro pagamento confirmado depois da subida corrige a meta para a soma.
 - Testes: 14 novos testes unitários (escola, cobrança, torneio, carona, meta) e E2E ajustados.
 
+## Funções por área, notificações e cargo Instrutor (dezembro/2026)
+
+Substitui o que as seções anteriores dizem sobre a função `General` e o `deploy_general_function.mjs`, que deixaram de existir.
+
+- **Funções:** `school`, `operators`, `finance`, `events`, `notifications` (cron `0 11 * * *` UTC), `ai` e `monthly-fee` (cron `0 11 1 * *` UTC). Publicar com `node scripts/deploy_functions.mjs`; só depois de publicar o app novo, repetir com `--remove-legacy` para apagar a `general`.
+- **Tabelas novas** (`migrate_notifications.mjs`): `notifications` e `push_subscriptions`, com relacionamento `operator` (cascata), sem permissão de tabela e com segurança por linha.
+- **Coluna nova** `roles.limited` e cargo **Instrutor** (`migrate_roles.mjs`): acesso de visitante (sem escola, loadout, financeiro e mensalidade). O cargo é atribuído na tela de Operadores.
+- **Nomes das tabelas** em português (`migrate_table_names.mjs`); IDs e permissões não mudam.
+- **Web Push:** `VITE_VAPID_PUBLIC_KEY` no app (inclusive no Netlify) e `VAPID_PRIVATE_KEY` só no `.env` do deploy, que a grava como variável secreta. Trocar o par invalida as inscrições dos aparelhos.
+- **Avisos:** aniversariante do dia, evento novo, comunicado enviado pela Central, pagamento confirmado (para quem pagou) e comprovante enviado (para quem tem `finance.manage`), mensalidade nova, vencendo (3 dias antes e no dia) e atrasada (semanal por um mês), cadastro novo (para quem tem `operators.manage`), véspera de evento (confirmados), carona pedida e respondida, escalação em cronograma, torneio com inscrições abertas, abertura e fim da recuperação da escola, nível e insígnia, meta alcançada. Todas as funções, menos a `ai`, precisam das chaves VAPID.
+- No servidor, tudo acima entra pelo `setup_school_server.mjs`.

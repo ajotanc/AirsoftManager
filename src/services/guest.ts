@@ -1,5 +1,5 @@
 import { Query, type Models } from "appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import type { IOperator } from "./operator";
 
@@ -72,10 +72,10 @@ export const GuestService = {
   },
   /** Cria ou altera o convidado no servidor (o telefone vai para a tabela privada). */
   async create(data: IGuest): Promise<IGuest> {
-    return (await callGeneral<{ guest: IGuest }>("guest.save", { data: { ...data, status: true } })).guest;
+    return (await callAction<{ guest: IGuest }>("guest.save", { data: { ...data, status: true } })).guest;
   },
   async upsert(rowId: string | undefined, data: Partial<IGuest>): Promise<IGuest> {
-    return (await callGeneral<{ guest: IGuest }>("guest.save", { guestId: rowId, data })).guest;
+    return (await callAction<{ guest: IGuest }>("guest.save", { guestId: rowId, data })).guest;
   },
   async delete(rowId: string): Promise<{}> {
     const deleted = await tables.deleteRow({

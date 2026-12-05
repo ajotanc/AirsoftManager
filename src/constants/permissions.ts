@@ -1,5 +1,5 @@
 // Cargos configuráveis. O app só conhece o CATÁLOGO de capacidades (o que o sistema sabe fazer); quais capacidades cada cargo tem fica na
-// tabela `roles` e é editado em Configurações. Espelho de functions/General/src/capabilities.js (a função usa o mesmo catálogo);
+// tabela `roles` e é editado em Configurações. Espelho de functions/shared/capabilities.js (a função usa o mesmo catálogo);
 // src/constants/permissions.parity.test.ts garante que os dois não divergem.
 
 export const CAPABILITIES = [
@@ -19,7 +19,7 @@ export const CAPABILITIES = [
   { key: "armory.manage", group: "Armaria", label: "Gerir a armaria", description: "Manutenção e arsenal dos operadores." },
   { key: "settings.manage", group: "Sistema", label: "Gerir as configurações", description: "Altera as configurações do sistema e abre o painel de administração." },
   { key: "roles.manage", group: "Sistema", label: "Gerir cargos e permissões", description: "Cria, edita e remove cargos." },
-  { key: "broadcast.generate", group: "Sistema", label: "Gerar comunicados", description: "Gera os textos de comunicado com IA." },
+  { key: "broadcast.generate", group: "Sistema", label: "Gerar comunicados", description: "Gera os textos de comunicado com IA e envia notificações ao time." },
   { key: "map.manage", group: "Sistema", label: "Gerir o mapa tático", description: "Simulação, desenho e mapa global." },
 ] as const;
 

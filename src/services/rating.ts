@@ -1,5 +1,5 @@
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
 
@@ -42,11 +42,11 @@ export const RatingService = {
   },
   /** Dá (ou refaz) a nota a um companheiro no servidor: uma nota por par, de 1 a 5 em cada habilidade. */
   async upsert(_rowId: string | undefined, data: Partial<IRating>): Promise<IRating> {
-    return (await callGeneral<{ rating: IRating }>("rating.save", { target: data.target, attributes: data.attributes })).rating;
+    return (await callAction<{ rating: IRating }>("rating.save", { target: data.target, attributes: data.attributes })).rating;
   },
   /** Retira a própria nota. */
   async delete(rowId: string): Promise<{}> {
-    return await callGeneral("rating.delete", { ratingId: rowId });
+    return await callAction("rating.delete", { ratingId: rowId });
   },
   async getRatingsForTarget(
     targetId: string

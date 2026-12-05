@@ -41,6 +41,15 @@ export const CashflowService = {
       return [];
     }
   },
+  /** Todos os lançamentos, só com o necessário para somar o saldo disponível. Falha sobe: saldo zerado enganaria. */
+  async listTotals(): Promise<ICashflow[]> {
+    const response = await listAllRows<ICashflow>({
+      databaseId: DATABASE_ID,
+      tableId: TABLE_CASHFLOW,
+      queries: [Query.select(["type", "amount", "reference"])],
+    });
+    return response.rows;
+  },
   // Adicionando o generic <T = string | IPayment>
   async listAnnual<T = string | IPayment>(year?: string | number): Promise<ICashflow<T>[]> {
     try {

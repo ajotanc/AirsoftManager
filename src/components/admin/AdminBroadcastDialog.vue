@@ -2,9 +2,17 @@
   <AppFormDialog v-model:visible="visible" header="Central de Comunicados & IA" :fields="broadcastFields"
     :resolver="resolver" :initialValues="initialValues" submitLabel="Gerar Mensagem" cancelLabel="Fechar"
     :loading="isGenerating" @submit="handleGenerate" @field-change="onFieldChange">
+    <template #field-asNotification="{ field }">
+      <div class="flex align-items-center justify-content-between gap-3">
+        <label for="asNotification">Gerar para notificação</label>
+        <ToggleSwitch inputId="asNotification" v-model="field.value" @update:modelValue="setAsNotification" />
+      </div>
+    </template>
     <template #extra-actions>
       <div v-if="initialValues.messageText" class="col-12 flex flex-column md:flex-row gap-2">
-        <Button label="Compartilhar no WhatsApp" icon="pi pi-whatsapp" severity="success" fluid
+        <Button v-if="initialValues.asNotification" label="Enviar Notificação" icon="ri-notification-3-line" fluid
+          :loading="isSending" @click="confirmNotification" />
+        <Button label="WhatsApp" aria-label="Compartilhar no WhatsApp" icon="pi pi-whatsapp" severity="success" fluid
           @click="shareWhatsApp" />
         <Button label="Copiar Texto" icon="pi pi-copy" severity="secondary" fluid @click="copyToClipboard" />
       </div>
@@ -20,13 +28,16 @@ import Select from 'primevue/select';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import Button from 'primevue/button';
+import ToggleSwitch from 'primevue/toggleswitch';
+import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue';
 
 import { TEAM_NAME } from '@/constants/airsoft';
 import AppFormDialog from '@/components/AppFormDialog.vue';
 import type { IFields, FieldChangePayload } from '@/functions/utils';
 import { isBirthdayTodayOrYesterday } from '@/functions/utils';
-import { GeminiService, type BroadcastPromptType } from '@/services/gemini';
+import { BROADCAST_NOTIFICATION, GeminiService, type BroadcastPromptType } from '@/services/gemini';
+import { ActionError, callAction } from '@/services/action';
 import { OperatorService, type IOperator } from '@/services/operator';
 
 interface IBroadcastForm {
@@ -34,10 +45,13 @@ interface IBroadcastForm {
   operatorId?: string;
   extraContext?: string;
   messageText?: string;
+  asNotification?: boolean;
 }
 
 const visible = defineModel<boolean>('visible', { default: false });
 const toast = useToast();
+const confirm = useConfirm();
+const isSending = ref(false);
 
 const isGenerating = ref(false);
 const activeOperators = ref<IOperator[]>([]);
@@ -46,7 +60,8 @@ const initialValues = ref<IBroadcastForm>({
   promptType: 'school_reminder',
   operatorId: '',
   extraContext: '',
-  messageText: ''
+  messageText: '',
+  asNotification: false
 });
 
 onMounted(async () => {
@@ -59,11 +74,11 @@ onMounted(async () => {
 });
 
 const typeOptions = [
-  { label: '🎓 Lembrete de Prova (Escola Êxodo)', value: 'school_reminder' },
-  { label: '🚨 Urgência de Recuperação Tática', value: 'recovery_reminder' },
-  { label: '🎂 Parabéns ao Aniversariante do Dia', value: 'birthday_reminder' },
-  { label: '💳 Lembrete de Mensalidade do Time', value: 'monthly_fee_reminder' },
-  { label: '🪖 Comunicado Tático Geral', value: 'custom' },
+  { label: 'Lembrete de Prova (Escola Êxodo)', value: 'school_reminder' },
+  { label: 'Urgência de Recuperação Tática', value: 'recovery_reminder' },
+  { label: 'Parabéns ao Aniversariante do Dia', value: 'birthday_reminder' },
+  { label: 'Lembrete de Mensalidade do Time', value: 'monthly_fee_reminder' },
+  { label: 'Comunicado Tático Geral', value: 'custom' },
 ];
 
 const broadcastFields = computed<IFields[]>(() => [
@@ -105,6 +120,12 @@ const broadcastFields = computed<IFields[]>(() => [
     hidden: initialValues.value.promptType !== 'custom'
   },
   {
+    name: 'asNotification',
+    label: 'Gerar para notificação',
+    component: ToggleSwitch,
+    col: '12'
+  },
+  {
     name: 'messageText',
     label: 'Mensagem Formatada',
     component: Textarea,
@@ -121,6 +142,7 @@ const broadcastSchema = z.object({
   operatorId: z.string().optional().nullable(),
   extraContext: z.string().optional().nullable(),
   messageText: z.string().optional().nullable(),
+  asNotification: z.boolean().optional().nullable(),
 }).refine((data) => {
   if (data.promptType === 'birthday_reminder' && !data.operatorId) {
     return false;
@@ -156,14 +178,16 @@ const handleGenerate = async (values: IBroadcastForm) => {
       operatorName: selectedOp?.name,
       codename: selectedOp?.codename,
       operatorId: selectedOp?.$id,
-      extraContext: values.extraContext
+      extraContext: values.extraContext,
+      asNotification: !!values.asNotification
     });
 
     initialValues.value = {
       promptType: values.promptType,
       operatorId: values.promptType === 'birthday_reminder' ? values.operatorId : '',
       extraContext: values.promptType === 'custom' ? values.extraContext : '',
-      messageText: text
+      messageText: text,
+      asNotification: values.asNotification
     };
     
     toast.add({ severity: 'success', summary: 'Gerado com Sucesso!', detail: 'Mensagem pronta para compartilhamento.', life: 3000 });
@@ -173,6 +197,41 @@ const handleGenerate = async (values: IBroadcastForm) => {
   } finally {
     isGenerating.value = false;
   }
+};
+
+// o texto de um modo não serve para o outro
+const setAsNotification = (asNotification: boolean) => {
+  initialValues.value = { ...initialValues.value, asNotification, messageText: '' };
+};
+
+const MAX_NOTIFICATION = 300;
+
+const confirmNotification = () => {
+  const { promptType, operatorId } = initialValues.value;
+  const body = initialValues.value.messageText?.trim() ?? '';
+  if (body.length > MAX_NOTIFICATION) {
+    toast.add({ severity: 'warn', summary: 'Mensagem longa', detail: `A notificação aceita até ${MAX_NOTIFICATION} caracteres. Gere no modo notificação ou reduza o texto.`, life: 5000 });
+    return;
+  }
+  const { title, url } = BROADCAST_NOTIFICATION[promptType];
+  confirm.require({
+    header: 'Enviar notificação',
+    message: 'Enviar para todos os operadores e visitantes ativos?',
+    acceptProps: { label: 'Sim' },
+    rejectProps: { label: 'Não', severity: 'secondary', outlined: true },
+    accept: async () => {
+      isSending.value = true;
+      try {
+        const { notified } = await callAction<{ notified: number }>('broadcast.notify', { title, body, url: url(operatorId) });
+        toast.add({ severity: 'success', summary: 'Notificação enviada', detail: `${notified} pessoa(s) avisada(s).`, life: 3000 });
+      } catch (error) {
+        console.error('Erro ao enviar notificação:', error);
+        toast.add({ severity: 'error', summary: 'Erro', detail: error instanceof ActionError ? error.message : 'Falha ao enviar a notificação.', life: 4000 });
+      } finally {
+        isSending.value = false;
+      }
+    }
+  });
 };
 
 const shareWhatsApp = async () => {

@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { callAction } from "@/services/action";
 import { ref, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
@@ -186,6 +187,9 @@ const saveTournament = async (values: ITournament) => {
       detail: "Torneio salvo com sucesso.",
       life: 3000,
     });
+    if (response.status === "open") {
+      callAction("tournament.announce", { tournamentId: response.$id }).catch((error) => console.error("Erro ao notificar:", error));
+    }
   } catch (error) {
     console.error("Erro ao salvar:", error);
     toast.add({ severity: "error", summary: "Erro", detail: "Falha ao registrar o torneio.", life: 3000 });

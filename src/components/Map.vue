@@ -1,10 +1,10 @@
 <template>
-    <div ref="mapWrapperRef" class="map-wrapper shadow-2 border-round" :class="{ 'hide-op-labels': !showOpLabels }">
+    <div ref="mapWrapperRef" class="map-wrapper shadow-2 border-round" :class="{ 'hide-op-labels': !showOpLabels, 'map-locked': isFrozen }">
         <div id="tactical-map" class="map-container border-round"></div>
         <div class="map-controls left flex flex-column gap-2">
-            <Button icon="ri-zoom-in-line" severity="secondary" rounded :disabled="isMaxZoom" size="small"
+            <Button icon="ri-zoom-in-line" severity="secondary" rounded :disabled="isMaxZoom || isFrozen" size="small"
                 v-tooltip.top="'Aumentar Zoom'" aria-label="Aumentar Zoom" @click="zoomIn" />
-            <Button icon="ri-zoom-out-line" severity="secondary" rounded :disabled="isMinZoom" size="small"
+            <Button icon="ri-zoom-out-line" severity="secondary" rounded :disabled="isMinZoom || isFrozen" size="small"
                 v-tooltip.top="'Diminuir Zoom'" aria-label="Diminuir Zoom" @click="zoomOut" />
             <Button icon="ri-crosshair-2-line" severity="secondary" rounded size="small" :loading="isRefreshingLocation"
                 v-tooltip.top="'Atualizar Posição GPS'" aria-label="Atualizar Posição GPS" @click="refreshLocation" />
@@ -13,6 +13,9 @@
             <Button :icon="isFullscreen ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'" severity="secondary" rounded
                 size="small" v-tooltip.top="isFullscreen ? 'Sair da Tela Cheia' : 'Tela Cheia'" aria-label="Tela Cheia"
                 @click="toggleFullscreen" />
+            <Button :icon="isLocked ? 'ri-lock-line' : 'ri-lock-unlock-line'" :severity="isLocked ? 'warn' : 'secondary'" rounded
+                size="small" v-tooltip.top="isLocked ? 'Destravar Mapa' : 'Travar Mapa (rolar a página)'"
+                aria-label="Travar Mapa" :aria-pressed="isLocked" @click="isLocked = !isLocked" />
         </div>
         <div class="map-controls right flex flex-column gap-2">
             <template v-if="!isGlobal">
@@ -204,6 +207,8 @@ const initialBounds = shallowRef<L.LatLngBounds | null>(null);
 const initialZoom = ref<number | null>(null);
 const mapWrapperRef = ref<HTMLElement | null>(null);
 const isFullscreen = ref(false);
+/** Travado, o mapa não captura o gesto: a página rola por cima dele. Em telas de toque já começa assim. */
+const isLocked = ref(true);
 const showGrid = ref(true);
 const showOpLabels = ref(true);
 
@@ -1099,6 +1104,21 @@ const toggleFullscreen = () => {
         }
     }
 };
+
+// em tela cheia não há página para rolar, e a edição precisa do mapa solto
+const isFrozen = computed(() => isLocked.value && !isFullscreen.value && !isDrawMode.value);
+let frozen: L.Handler[] = [];
+watch([mapInstance, isFrozen], () => {
+    const map = mapInstance.value as (L.Map & { touchGestures?: L.Handler; touchRotate?: L.Handler; shiftKeyRotate?: L.Handler }) | null;
+    if (!map) return;
+    frozen.forEach((handler) => handler.enable());
+    // guarda o que estava ligado: destravar não pode ligar o que o mapa não usava
+    frozen = isFrozen.value
+        // shiftKeyRotate religa o zoom a cada giro da roda; vem antes para o religamento manter a ordem do plugin
+        ? [map.shiftKeyRotate, map.dragging, map.touchZoom, map.scrollWheelZoom, map.doubleClickZoom, map.boxZoom, map.keyboard, map.touchGestures, map.touchRotate].filter((handler): handler is L.Handler => !!handler?.enabled())
+        : [];
+    frozen.forEach((handler) => handler.disable());
+});
 
 const handleFullscreenChange = () => {
     isFullscreen.value = !!document.fullscreenElement;
@@ -2079,5 +2099,10 @@ onBeforeUnmount(() => {
     50% {
         opacity: 0.3;
     }
+}
+
+/* travado: o dedo rola a página, mas a pinça não amplia nada por cima do mapa */
+.map-wrapper.map-locked #tactical-map {
+    touch-action: pan-x pan-y;
 }
 </style>

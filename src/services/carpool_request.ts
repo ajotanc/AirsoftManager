@@ -1,4 +1,4 @@
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { createOwned } from "@/services/owned";
 import { DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
@@ -39,6 +39,6 @@ export const CarpoolRequestService = {
   },
   /** O motorista aceita ou recusa no servidor (o pedido é de quem pediu, então o motorista não tem permissão na linha). */
   async updateStatus(rowId: string, status: 'accepted' | 'rejected'): Promise<ICarpoolRequest<IOperator, ICarpool<IVehicle>>> {
-    return (await callGeneral<{ request: ICarpoolRequest<IOperator, ICarpool<IVehicle>> }>("carpool.respond", { requestId: rowId, status })).request;
+    return (await callAction<{ request: ICarpoolRequest<IOperator, ICarpool<IVehicle>> }>("carpool.respond", { requestId: rowId, status })).request;
   }
 };

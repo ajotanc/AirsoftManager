@@ -11,7 +11,7 @@
           </div>
 
           <div v-if="loadingAvatar" class="avatar-loading">
-            <i class="pi pi-spin pi-spinner text-white text-2xl font-bold"></i>
+            <i class="ri-loader-4-line icon-spinner text-white text-2xl"></i>
           </div>
         </Button>
         <!-- seletor de arquivo do PrimeVue (escondido): o botão acima o abre -->

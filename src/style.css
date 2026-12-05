@@ -167,14 +167,17 @@ body {
   min-height: 2.875rem;
 }
 
-/* Botão dentro do grupo de input: quadrado 1:1 com a altura do campo (a largura acompanha a altura que o grupo estica), mantendo o canto externo arredondado do grupo */
+/* Botão dentro do grupo de input: quadrado 1:1 com a altura do campo (largura explícita igual à altura), mantendo o canto externo arredondado do grupo */
 .p-inputgroupaddon:has(.p-button) {
   padding: 0;
   overflow: hidden;
   flex: none;
-  width: auto;
+  width: 2.875rem;
   min-width: 0;
-  aspect-ratio: 1 / 1;
+}
+/* nos cabeçalhos de tabela os campos têm 34px */
+.p-datatable-header .p-inputgroupaddon:has(.p-button) {
+  width: 2.125rem;
 }
 .p-inputgroupaddon .p-button {
   border-radius: 0;
@@ -202,6 +205,16 @@ body {
 .p-multiselect-display-chip .p-multiselect-label .p-chip-remove-icon {
   width: 0.75rem;
   height: 0.75rem;
+}
+
+/* Carregamento do PrimeVue: o desenho padrão é um anel tracejado que fica serrilhado girando; troca por um arco liso */
+svg.p-icon.p-icon-spin {
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+svg.p-icon.p-icon-spin > * {
+  display: none;
 }
 
 /* Spinner do botão em carregamento: um pouco maior para acompanhar o texto de 46px de altura */

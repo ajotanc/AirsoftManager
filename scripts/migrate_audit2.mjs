@@ -8,7 +8,7 @@
 // Pode rodar de novo: o que já existe é pulado.
 import { readFileSync } from 'node:fs'
 import { endpoint, project, DB, key, dry, describeTarget, flags } from './lib/target.mjs'
-import { capabilityLabel } from '../functions/General/src/capabilities.js'
+import { capabilityLabel } from '../functions/shared/capabilities.js'
 
 console.log('Alvo:', describeTarget())
 const mode = flags.find((f) => ['create', 'bucket', 'drop'].includes(f))

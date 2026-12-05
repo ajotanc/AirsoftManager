@@ -1,10 +1,10 @@
 // Fecha as escritas que qualquer usuário logado podia fazer direto no banco (virar admin, marcar cobrança como paga etc.).
 //   node scripts/migrate_permissions.mjs labels [--dry] [--target cloud]   grava o cargo e as capacidades de cada operador como rótulos da conta (ADITIVO, seguro com o app atual no ar)
 //   node scripts/migrate_permissions.mjs lock   [--dry] [--target cloud]   troca as permissões das tabelas pelos rótulos de capacidade (QUEBRA o app antigo: rode só depois de publicar o app novo)
-// As permissões leem os rótulos de CAPACIDADE (ex.: label:cEventsManage), definidos em functions/General/src/capabilities.js; quais capacidades cada cargo tem fica na tabela roles.
+// As permissões leem os rótulos de CAPACIDADE (ex.: label:cEventsManage), definidos em functions/shared/capabilities.js; quais capacidades cada cargo tem fica na tabela roles.
 // Pode rodar de novo: o resultado é sempre o mesmo.
 import { endpoint, project, DB, key, dry, describeTarget, flags } from './lib/target.mjs'
-import { CAPABILITY_KEYS, capabilityLabel, sanitizeCapabilities } from '../functions/General/src/capabilities.js'
+import { CAPABILITY_KEYS, capabilityLabel, sanitizeCapabilities } from '../functions/shared/capabilities.js'
 
 console.log('Alvo:', describeTarget())
 const mode = flags.find((f) => ['labels', 'lock'].includes(f))
@@ -50,7 +50,7 @@ if (mode === 'labels') {
   const readers = (capabilities) => capabilities.map((capability) => `read("label:${label(capability)}")`)
   // gestão: só quem tem a capacidade escreve (rowSecurity desligado: permissão por linha não vale)
   const managed = {
-    operators: ['read("users")'], // escritas só pela função General; a página pública do QR do equipamento usa a ação arsenal.verify
+    operators: ['read("users")'], // escritas só pela função (operators); a página pública do QR do equipamento usa a ação arsenal.verify
     roles: ['read("users")'], // cargos: só a função escreve (role.save / role.delete)
     map_areas: ['read("users")', ...writers(['map.manage'])], // áreas do mapa tático (migrate_map_areas.mjs cria a tabela)
     skill_ratings: ['read("users")', ...writers(['settings.manage'])], // a nota passa pela função (rating.save): uma por par, de 1 a 5

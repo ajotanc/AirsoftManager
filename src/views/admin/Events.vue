@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { callAction } from "@/services/action";
 import { ref, onMounted } from "vue";
 import { useToast } from "primevue/usetoast";
 import Button from "primevue/button";
@@ -94,6 +95,12 @@ const missionSchema = z.object({
 
 const resolver = ref(zodResolver(missionSchema));
 
+/** Avisa o time do evento novo sem segurar a tela: o envio não faz parte do salvamento. */
+const announce = (eventId: string) => callAction("event.announce", { eventId }).catch((error) => {
+    console.error("Erro ao notificar:", error);
+    toast.add({ severity: "warn", summary: "Atenção", detail: "O evento foi salvo, mas a notificação não foi enviada.", life: 5000 });
+});
+
 const saveEvent = async (values: Partial<IEvent>, file?: File) => {
     saving.value = true;
     try {
@@ -104,6 +111,7 @@ const saveEvent = async (values: Partial<IEvent>, file?: File) => {
             thumbnail: selectedEvent.value.thumbnail,
         }
 
+        const isNew = !selectedEvent.value.$id;
         const response = await EventService.upsert(selectedEvent.value.$id, payload, file) as IEvent;
         const index = events.value.findIndex((item: IEvent) => item.$id === response.$id);
 
@@ -119,6 +127,7 @@ const saveEvent = async (values: Partial<IEvent>, file?: File) => {
             detail: "Evento salvo com sucesso!",
             life: 3000,
         });
+        if (isNew && !response.is_finished) announce(response.$id);
     } catch (error) {
         const err = error as Error;
         console.error("Erro ao salvar:", err);

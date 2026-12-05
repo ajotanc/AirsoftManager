@@ -7,8 +7,17 @@
 <script setup lang="ts">
 import { useToast } from 'primevue';
 import { TEAM_NAME } from './constants/airsoft';
+import { usePush } from './composables/usePush';
+import { useAuthStore } from './stores/auth';
 
 const toast = useToast();
+const authStore = useAuthStore();
+const { askOnEntry } = usePush();
+
+// os avisos são só para quem está ativo
+watch(() => authStore.isAuthenticated && authStore.isActiveOperator, (active) => {
+  if (active) askOnEntry();
+}, { immediate: true });
 
 onMounted(() => {
   if (localStorage.getItem('pwa_updated')) {

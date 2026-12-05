@@ -1,4 +1,4 @@
-import { callGeneral } from "@/services/general";
+import { callAction } from "@/services/action";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { ID, Query, type Models } from "appwrite";
 import type { IOperator } from "./operator";
@@ -275,7 +275,7 @@ export const TournamentService = {
     _operatorId: string,
     _status: TournamentRegistrationStatus = "confirmed"
   ): Promise<ITournamentRegistration> {
-    return (await callGeneral<{ registration: ITournamentRegistration }>("tournament.register", { tournamentId })).registration;
+    return (await callAction<{ registration: ITournamentRegistration }>("tournament.register", { tournamentId })).registration;
   },
   async listMatches(tournamentId: string): Promise<ITournamentMatch[]> {
     try {

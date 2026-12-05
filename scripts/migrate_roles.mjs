@@ -1,9 +1,9 @@
-// Cargos configuráveis: cria a tabela `roles` e cadastra os cargos padrão (functions/General/src/capabilities.js).
+// Cargos configuráveis: cria a tabela `roles` e cadastra os cargos padrão (functions/shared/capabilities.js).
 //   node scripts/migrate_roles.mjs [--dry] [--target cloud]
 // ADITIVA e segura com o app atual no ar (nada lê essa tabela ainda). Pode rodar de novo: cargo que já existe NÃO é sobrescrito
 // (assim o que você editou em Configurações não se perde). Confere também se todo operador tem um cargo cadastrado.
 import { endpoint, project, DB, key, dry, describeTarget } from './lib/target.mjs'
-import { DEFAULT_ROLES } from '../functions/General/src/capabilities.js'
+import { DEFAULT_ROLES } from '../functions/shared/capabilities.js'
 
 console.log('Alvo:', describeTarget())
 
@@ -19,7 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const T = `/tablesdb/${DB}/tables/roles`
 const q = (...queries) => queries.map((x) => `queries[]=${encodeURIComponent(JSON.stringify(x))}`).join('&')
 
-// 1) tabela: todo usuário lê; ninguém do app escreve (só a função General, com a chave dela)
+// 1) tabela: todo usuário lê; ninguém do app escreve (só a função operators, com a chave dela)
 const exists = (await call('GET', T)).status === 200
 if (exists) console.log('= tabela roles já existe')
 else if (dry) console.log('+ (dry) criaria a tabela roles (leitura para usuários, sem escrita)')
@@ -36,6 +36,7 @@ const columns = [
   { kind: 'string', body: { key: 'capabilities', size: 64, required: false, array: true } },
   { kind: 'boolean', body: { key: 'system', required: false, default: false } },
   { kind: 'boolean', body: { key: 'locked', required: false, default: false } },
+  { kind: 'boolean', body: { key: 'limited', required: false } }, // acesso de visitante
 ]
 const columnsNow = async () => ((await call('GET', `${T}/columns?${q({ method: 'limit', values: [500] })}`)).json.columns ?? [])
 for (const { kind, body } of columns) {
@@ -67,10 +68,18 @@ for (const role of DEFAULT_ROLES) {
   if (dry) { console.log(`+ (dry) cadastraria o cargo ${role.key} (${role.capabilities.length} capacidades)`); continue }
   must(await call('POST', `${T}/rows`, {
     rowId: role.key,
-    data: { name: role.name, description: role.description, capabilities: role.capabilities, system: role.system, locked: role.locked },
+    data: { name: role.name, description: role.description, capabilities: role.capabilities, system: role.system, locked: role.locked, limited: !!role.limited },
     permissions: [],
   }), `cadastrar ${role.key}`)
   console.log(`+ cargo ${role.key} cadastrado`)
+}
+// cargo que já existia antes da coluna: recebe o padrão (o que já foi escolhido em Configurações fica)
+if (!dry) {
+  const rows = must(await call('GET', `${T}/rows?${q({ method: 'limit', values: [200] })}`), 'listar cargos').rows
+  for (const row of rows.filter((item) => item.limited === null || item.limited === undefined)) {
+    const limited = !!DEFAULT_ROLES.find((role) => role.key === row.$id)?.limited
+    must(await call('PATCH', `${T}/rows/${row.$id}`, { data: { limited } }), `acesso do cargo ${row.$id}`)
+  }
 }
 console.log(`${dry ? '(dry) ' : ''}cargos cadastrados: ${created} de ${DEFAULT_ROLES.length}`)
 

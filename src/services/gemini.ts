@@ -1,4 +1,4 @@
-import { callGeneral } from '@/services/general';
+import { callAction } from '@/services/action';
 import { DUE_DATE, TEAM_MOTTO, TEAM_NAME } from '@/constants/airsoft';
 
 export type BroadcastPromptType = 'school_reminder' | 'recovery_reminder' | 'birthday_reminder' | 'monthly_fee_reminder' | 'custom';
@@ -9,10 +9,31 @@ export interface GenerateBroadcastParams {
   codename?: string;
   operatorId?: string;
   extraContext?: string;
+  /** Texto curto, sem formatação nem link, para sair como notificação. */
+  asNotification?: boolean;
 }
+
+/** Título, destino ao tocar e texto-reserva de cada tipo de comunicado quando vira notificação. */
+export const BROADCAST_NOTIFICATION: Record<BroadcastPromptType, { title: string; url: (operatorId?: string) => string; fallback: string }> = {
+  school_reminder: { title: "Escola Tática", url: () => "/administrative/school", fallback: "Certificações abertas: faça suas provas e garanta a próxima missão!" },
+  recovery_reminder: { title: "Recuperação Tática", url: () => "/administrative/school/recovery", fallback: "Provas em recuperação: regularize para liberar seu acesso." },
+  birthday_reminder: { title: "Aniversariante do dia 🎂", url: (operatorId) => (operatorId ? `/happy-birthday/${operatorId}` : "/dashboard"), fallback: "Hoje tem aniversário no time. Deixe seus parabéns!" },
+  monthly_fee_reminder: { title: "Mensalidade do time", url: () => "/administrative/finance/payments", fallback: "A mensalidade está chegando. Confira seus pagamentos." },
+  custom: { title: "Comunicado do comando", url: () => "/dashboard", fallback: "Há um novo comunicado do comando. Fique atento!" },
+};
 
 export const GeminiService = {
   async generateBroadcast(params: GenerateBroadcastParams): Promise<string> {
+    if (params.asNotification) {
+      try {
+        const { text } = await callAction<{ text: string }>('broadcast.generate', params);
+        if (text) return text;
+      } catch (error) {
+        console.warn("Gerador indisponível. Utilizando modelo fallback.", error);
+      }
+      return BROADCAST_NOTIFICATION[params.promptType].fallback;
+    }
+
     const baseUrl = window.location.origin;
 
     let linkText = '';
@@ -29,7 +50,7 @@ export const GeminiService = {
     }
 
     try {
-      const { text } = await callGeneral<{ text: string }>('broadcast.generate', params);
+      const { text } = await callAction<{ text: string }>('broadcast.generate', params);
       if (text) return `${text}${linkText}`;
     } catch (error) {
       console.warn("Gerador indisponível. Utilizando modelo fallback.", error);
