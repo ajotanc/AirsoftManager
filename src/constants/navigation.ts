@@ -94,6 +94,7 @@ export const navItems = computed<AppMenuItem[]>(() => {
         items: [
           { label: "Pagamentos", icon: "ri-wallet-line", url: "/management/finance/payments" },
           { label: "Metas", icon: "ri-gift-line", url: "/management/finance/goals" },
+          { label: "Benefícios", icon: "ri-medal-line", url: "/management/finance/benefits" },
           { label: "Caixa", icon: "ri-exchange-funds-line", url: "/management/finance/cashflow" },
         ],
       },

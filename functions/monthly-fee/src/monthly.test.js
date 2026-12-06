@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { monthlyFee } from './monthly.js';
 
 // api falso: guarda as linhas criadas e devolve as listas pedidas
-const fakeApi = ({ operators, payments = [], roles = [] }) => {
+const fakeApi = ({ operators, payments = [], roles = [], benefits = [] }) => {
   const created = [];
   return {
     created,
-    listAll: async (table) => ({ operators: operators.map((operator) => ({ status: true, ...operator })), payments, roles, push_subscriptions: [] })[table],
+    listAll: async (table) => ({ operators: operators.map((operator) => ({ status: true, ...operator })), payments, roles, benefits, push_subscriptions: [] })[table],
     create: async (table, data) => { created.push({ table, data }); return data; },
   };
 };
@@ -36,6 +36,44 @@ describe('monthlyFee', () => {
     expect(api.created.filter((row) => row.table === 'payments').map((row) => row.data.operator)).toEqual(['b']);
     // e só quem foi cobrado agora é avisado
     expect(api.created.filter((row) => row.table === 'notifications').map((row) => row.data.operator)).toEqual(['b']);
+  });
+
+  describe('benefícios', () => {
+    const paymentOf = (api, operator) => api.created.find((row) => row.table === 'payments' && row.data.operator === operator).data;
+
+    it('recorrente: desconto no valor e o texto "Fixo" no comprovante', async () => {
+      const api = fakeApi({ operators: [{ $id: 'a' }, { $id: 'b' }], benefits: [{ $id: 'b1', operator: { $id: 'a' }, percent: 50, recurring: true }] });
+      await monthlyFee(api, { amount: 60, dueDay: 10, now });
+
+      expect(paymentOf(api, 'a')).toMatchObject({ amount: 30, status: 'created', benefit: 'b1', description: 'Mensalidade · 11/2026 · Fixo 50%' });
+      expect(paymentOf(api, 'b')).toMatchObject({ amount: 60, description: 'Mensalidade · 11/2026' });
+      expect(paymentOf(api, 'b').benefit).toBeUndefined();
+    });
+
+    it('um mês só: vale apenas no mês escolhido ("Bônus")', async () => {
+      const benefits = [{ $id: 'b1', operator: 'a', percent: 25, recurring: false, reference: '11/2026' }, { $id: 'b2', operator: 'a', percent: 90, recurring: false, reference: '12/2026' }];
+      const api = fakeApi({ operators: [{ $id: 'a' }], benefits });
+      await monthlyFee(api, { amount: 60, dueDay: 10, now });
+
+      expect(paymentOf(api, 'a')).toMatchObject({ amount: 45, description: 'Mensalidade · 11/2026 · Bônus 25%', benefit: 'b1' });
+    });
+
+    it('isenção: cobrança de valor 0 já paga (comprovante), sem aviso de cobrança', async () => {
+      const api = fakeApi({ operators: [{ $id: 'a' }, { $id: 'b' }], benefits: [{ $id: 'b1', operator: 'a', percent: 100, recurring: false, reference: '11/2026' }] });
+      const result = await monthlyFee(api, { amount: 60, dueDay: 10, now });
+
+      expect(paymentOf(api, 'a')).toMatchObject({ amount: 0, status: 'paid', description: 'Mensalidade · 11/2026 · Isento', benefit: 'b1' });
+      expect(result.created).toBe(2);
+      expect(api.created.filter((row) => row.table === 'notifications').map((row) => row.data.operator)).toEqual(['b']);
+    });
+
+    it('vale o maior percentual, sem somar: a isenção do mês vence o fixo de 50%', async () => {
+      const benefits = [{ $id: 'fixo', operator: 'a', percent: 50, recurring: true }, { $id: 'isento', operator: 'a', percent: 100, recurring: false, reference: '11/2026' }];
+      const api = fakeApi({ operators: [{ $id: 'a' }], benefits });
+      await monthlyFee(api, { amount: 60, dueDay: 10, now });
+
+      expect(paymentOf(api, 'a')).toMatchObject({ amount: 0, benefit: 'isento' });
+    });
   });
 
   it('recusa valor ou dia de vencimento inválidos', async () => {

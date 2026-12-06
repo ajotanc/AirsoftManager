@@ -206,6 +206,10 @@ const router = createRouter({
                   component: () => import("../views/admin/finance/Goals.vue"),
                 },
                 {
+                  path: "benefits",
+                  component: () => import("../views/admin/finance/Benefits.vue"),
+                },
+                {
                   path: "cashflow",
                   component: () => import("../views/admin/finance/Cashflow.vue"),
                 },

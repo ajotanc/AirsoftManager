@@ -280,6 +280,30 @@ test.describe("permissões: tabelas de gestão e do operador", () => {
     }
   });
 
+  test("benefícios: só o financeiro cria e apaga; o operador lê apenas o próprio e não escreve direto", async () => {
+    const operator = session("operator");
+    const admin = session("admin");
+    const draft = (userId: string) => ({ data: { operator: userId, percent: 50, recurring: true, reason: "[E2E] benefício" } });
+
+    expect((await call("operator", "benefit.save", draft(operator.userId))).status, "operador não concede benefício").toBe(403);
+    expect([401, 403]).toContain((await asUser(operator.cookies, "POST", rowPath("benefits"), { rowId: "unique()", data: { operator: operator.userId, percent: 100, recurring: true } })).status);
+
+    const mine = await call("admin", "benefit.save", draft(operator.userId));
+    const others = await call("admin", "benefit.save", draft(admin.userId));
+    expect(mine.body.ok, JSON.stringify(mine.body)).toBe(true);
+    expect(others.body.ok, JSON.stringify(others.body)).toBe(true);
+    const ids = [mine.body.benefit.$id, others.body.benefit.$id] as string[];
+    try {
+      expect((await asUser(operator.cookies, "GET", rowPath("benefits", ids[0]))).status, "o operador lê o próprio benefício").toBe(200);
+      expect([401, 403, 404], "e não o de outra pessoa").toContain((await asUser(operator.cookies, "GET", rowPath("benefits", ids[1]))).status);
+      expect([401, 403]).toContain((await asUser(operator.cookies, "PATCH", rowPath("benefits", ids[0]), { data: { percent: 100 } })).status);
+      expect((await call("operator", "benefit.delete", { benefitId: ids[0] })).status).toBe(403);
+      expect((await call("admin", "benefit.save", { data: { ...draft(operator.userId).data, percent: 0 } })).body.code).toBe("invalid_percent");
+    } finally {
+      for (const id of ids) await asKey("DELETE", rowPath("benefits", id));
+    }
+  });
+
   test("líder altera o próprio cronograma (descrição, data, operadores) mas não o líder nem o tipo", async () => {
     const operator = session("operator");
     const admin = session("admin");

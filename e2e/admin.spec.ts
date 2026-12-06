@@ -13,6 +13,7 @@ const adminPages = [
   "/management/schedules",
   "/management/finance/payments",
   "/management/finance/goals",
+  "/management/finance/benefits",
   "/management/finance/cashflow",
   "/management/armory/maintenance",
 ];

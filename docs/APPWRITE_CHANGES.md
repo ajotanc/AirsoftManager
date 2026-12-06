@@ -241,3 +241,14 @@ Substitui o que as seções anteriores dizem sobre a função `General` e o `dep
 - **Web Push:** `VITE_VAPID_PUBLIC_KEY` no app (inclusive no Netlify) e `VAPID_PRIVATE_KEY` só no `.env` do deploy, que a grava como variável secreta. Trocar o par invalida as inscrições dos aparelhos.
 - **Avisos:** aniversariante do dia, evento novo, comunicado enviado pela Central, pagamento confirmado (para quem pagou) e comprovante enviado (para quem tem `finance.manage`), mensalidade nova, vencendo (3 dias antes e no dia) e atrasada (semanal por um mês), cadastro novo (para quem tem `operators.manage`), véspera de evento (confirmados), carona pedida e respondida, escalação em cronograma, torneio com inscrições abertas, abertura e fim da recuperação da escola, nível e insígnia, meta alcançada. Todas as funções, menos a `ai`, precisam das chaves VAPID.
 - No servidor, tudo acima entra pelo `setup_school_server.mjs`.
+
+## Benefícios de mensalidade (dezembro/2026)
+
+Menu **Financeiro > Benefícios** (`/management/finance/benefits`, `finance.manage`): isenção ou desconto na mensalidade de um operador.
+
+- **Tabela nova** `benefits` (`migrate_benefits.mjs`, aditivo; entra no `setup_school_server.mjs` antes de publicar as funções): `operator` (relação, cascata), `percent` (double: 50 = meia, 100 = isenção; a tela usa um Select e o servidor só aceita esses dois), `recurring` (vale todo mês até excluir), `reference` ("MM/AAAA", só quando não é recorrente) e `reason`. Leitura: `finance.manage` + o operador dono (permissão da linha); escrita só pela função `finance` (`benefit.save` / `benefit.delete`).
+- **Relação nova** `payments.benefit` ↔ `benefits.payments` (`onDelete: setNull`: excluir o benefício não apaga cobrança, que é o comprovante).
+- **Mensalidade** (`monthly-fee`): vale o benefício de maior percentual (sem somar). Isenção = cobrança de valor 0 já `paid`, sem aviso; parcial = valor reduzido. Descrição: `Mensalidade · MM/AAAA · Isento | Bônus 50% | Fixo 50%`.
+- **Regras do `benefit.save`:** mês de um benefício que não é recorrente precisa ser o atual ou futuro e ainda sem cobrança do operador; cobrança já criada nunca é alterada (um recorrente novo vale a partir da próxima geração); benefício já aplicado só muda o motivo.
+- A matrícula não tem benefício (nasce no cadastro, com o valor cheio).
+- **Produção:** rodar `node scripts/migrate_benefits.mjs --target cloud` e publicar `finance` e `monthly-fee` (`deploy_functions.mjs`) antes do próximo dia 1.

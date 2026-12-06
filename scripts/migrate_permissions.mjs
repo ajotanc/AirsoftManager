@@ -125,6 +125,7 @@ if (mode === 'labels') {
   for (const [table, permissions] of Object.entries(managed)) await apply(table, permissions, false)
   // leitura só do dono (permissão da linha, dada por payment.create / monthly / migrate_audit2.mjs create) e do financeiro
   await apply('payments', [...readers(['finance.manage']), ...writers(['finance.manage'])], true)
+  await apply('benefits', readers(['finance.manage']), true) // a linha é lida também pelo operador dono; escrita só pela função (benefit.save / benefit.delete)
   await apply('operator_private', readers(['operators.personal_data']), true) // a ficha médica do evento sai pela ação event.health
   await apply('visitor_private', [...readers(['guests.manage']), ...changers(['guests.manage'])], true) // telefone de convidado
   // primeiro as linhas, depois a tabela: assim ninguém fica sem acesso no meio do caminho

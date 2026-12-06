@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model:visible="visible" :header="header" modal class="w-[90vw]! max-w-166.75!"
+  <Dialog v-model:visible="visible" :header="header" modal :class="['w-[90vw]!', narrow ? 'max-w-100!' : 'max-w-166.75!']"
     @hide="$emit('close')">
     <Form ref="formRef" :resolver="resolver" :initialValues="initialValues" @submit="onHandleSubmit" class="flex flex-wrap"
       :key="String(initialValues?.$id || 'new')">
@@ -98,6 +98,8 @@ interface Props {
   cancelLabel?: string;
   loading?: boolean;
   requiredFile?: boolean;
+  /** Formulário curto: janela mais estreita. */
+  narrow?: boolean;
   /** Arquivo que a linha já tem (ex.: capa do evento): aparece como imagem atual e dispensa um novo envio quando `requiredFile`. */
   currentFileUrl?: string | null;
 }

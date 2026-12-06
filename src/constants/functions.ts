@@ -2,7 +2,7 @@
 const BY_PREFIX: Record<string, string> = {
   school: "school",
   operator: "operators", role: "operators", rating: "operators", arsenal: "operators", progress: "operators", row: "operators",
-  payment: "finance",
+  payment: "finance", benefit: "finance",
   event: "events", guest: "events", schedule: "events", carpool: "events", tournament: "events", feedback: "events",
   push: "notifications",
 };

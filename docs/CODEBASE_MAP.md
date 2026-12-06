@@ -78,14 +78,14 @@ Um pacote só (`functions/package.json`, dependência `web-push`); cada pasta te
 |---|---|
 | `school` | `school.start/submit` (prova corrigida no servidor) |
 | `operators` | `operator.register/save/manage`, `role.save/delete`, `rating.save/delete`, `progress.sync`, `row.create`, `arsenal.verify` (pública) |
-| `finance` | `payment.create/receipt/settle` (comprovante enviado pelo próprio operador avisa quem tem `finance.manage`; ao confirmar, avisa quem pagou) |
+| `finance` | `payment.create/receipt/settle`, `benefit.save/delete` (benefício = isenção ou desconto na mensalidade; `benefits.js`) (comprovante enviado pelo próprio operador avisa quem tem `finance.manage`; ao confirmar, avisa quem pagou) |
 | `events` | `event.announce`, `schedule.announce`, `tournament.announce`, `event.checkin*`, `event.health`, `guest.save`, `schedule.update/finalize`, `carpool.respond`, `feedback.like`, `tournament.register` |
 | `notifications` | `push.subscribe/unsubscribe`, `broadcast.notify`; cron `0 11 * * *` UTC: aniversariantes e lembretes (`reminders.js`: mensalidade, véspera de evento, escola) |
 | `ai` | `broadcast.generate` (Gemini; no modo notificação, uma frase curta) |
-| `monthly-fee` | só o cron `0 11 1 * *` UTC: mensalidades (paginadas, sem duplicar; fora recruta, visitante e cargos de acesso limitado) |
+| `monthly-fee` | só o cron `0 11 1 * *` UTC: mensalidades (paginadas, sem duplicar; fora recruta, visitante e cargos de acesso limitado); aplica o benefício do mês (`functions/shared/benefits.js`): vale o maior percentual, isenção vira cobrança de valor 0 já `paid` com `· Isento`, parcial vira `· Bônus 50%` (um mês) ou `· Fixo 50%` (recorrente) e o `payment` guarda a relação `benefit` |
 | `shared` | capacidades e permissões, progresso e insígnias, regras da escola, `notify.js` (só operadores ativos; sino + push; com `key` não repete) |
 
-**Ação → o que exige**: `operator.manage` → `operators.manage` (+ regra do subconjunto); `role.*` → `roles.manage`; `payment.create` → `finance.manage` ou dono (nunca "paga"); `payment.settle` → `finance.manage`; `event.checkin*` → `events.checkin`; `event.health` → `events.health`; `broadcast.generate` e `broadcast.notify` → `broadcast.generate`; `event.announce` → `events.manage`; `tournament.announce` → `tournaments.manage`; `schedule.announce` → líder ou `schedules.manage`; `row.create` → dono (ou `events.manage` em participações); `guest.save` → dono ou `guests.manage`; `schedule.update/finalize` → líder ou `schedules.manage`; `carpool.respond` → motorista ou `events.manage`; `rating.*`, `feedback.like`, `tournament.register`, `operator.save/register`, `school.*` → `school.view`.
+**Ação → o que exige**: `operator.manage` → `operators.manage` (+ regra do subconjunto); `role.*` → `roles.manage`; `payment.create` → `finance.manage` ou dono (nunca "paga"); `payment.settle` → `finance.manage`; `benefit.save/delete` → `finance.manage`; `event.checkin*` → `events.checkin`; `event.health` → `events.health`; `broadcast.generate` e `broadcast.notify` → `broadcast.generate`; `event.announce` → `events.manage`; `tournament.announce` → `tournaments.manage`; `schedule.announce` → líder ou `schedules.manage`; `row.create` → dono (ou `events.manage` em participações); `guest.save` → dono ou `guests.manage`; `schedule.update/finalize` → líder ou `schedules.manage`; `carpool.respond` → motorista ou `events.manage`; `rating.*`, `feedback.like`, `tournament.register`, `operator.save/register`, `school.*` → `school.view`.
 
 Testes unitários (vitest, banco falso em memória, `shared/test-support.js`) ao lado de cada módulo; sem teste: `shared/progress.js`, `shared/appwrite.js` e os `main.js`.
 
@@ -126,7 +126,7 @@ Testes unitários (vitest, banco falso em memória, `shared/test-support.js`) ao
 | Notificações | `notifications` (o dono lê, marca e apaga as próprias), `push_subscriptions` (o app nunca lê) | nascem pelas funções |
 | Gestão por capacidade | `events`, `schedules`, `maintenance`, `cashflow`, `goals`, `settings`, `skill_ratings`, `map_areas`, `tournaments`, `tournament_*`, `rankings` | rótulo `c...` na tabela |
 | Do operador (linha do dono) | `arsenals`, `loadouts`, `vehicles`, `feedbacks`, `participations`, `visitor_participations`, `carpools`, `carpool_requests`, `visitors`, `operator_presence` | nasce por `row.create`; dono altera/apaga; capacidade gerente também |
-| Privadas | `operator_private` (`operators.personal_data` + dono), `visitor_private` (`guests.manage` + quem convidou), `payments` (`finance.manage` + dono) | função (criação) |
+| Privadas | `operator_private` (`operators.personal_data` + dono), `visitor_private` (`guests.manage` + quem convidou), `payments` (`finance.manage` + dono), `benefits` (`finance.manage` + operador dono; só a função escreve) | função (criação) |
 
 Decimais em dinheiro e joule são `double` (na API, `/columns/float` cria double). Bucket com `fileSecurity`: quem enviou altera o próprio arquivo; capacidades gerentes alteram os de outros; leitura para usuários e visitantes.
 

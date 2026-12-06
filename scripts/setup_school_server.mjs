@@ -57,6 +57,7 @@ if (phase2) {
   run('./migrate_progress.mjs', passthrough)
   run('./migrate_school_server_grading.mjs', ['phase1', ...passthrough])
   run('./migrate_notifications.mjs', passthrough)
+  run('./migrate_benefits.mjs', passthrough) // antes de publicar a função monthly-fee, que lê a tabela
   run('./deploy_functions.mjs', passthrough)
   run('./migrate_roles.mjs', passthrough) // antes dos rótulos: eles saem das capacidades de cada cargo
   run('./migrate_permissions.mjs', ['labels', ...passthrough])
