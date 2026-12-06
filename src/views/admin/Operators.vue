@@ -17,6 +17,9 @@
               <span class="text-xl font-bold">Operadore(s)</span>
             </div>
 
+            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <SelectButton v-model="kindFilter" :options="KIND_OPTIONS" optionLabel="label" optionValue="value"
+              :allowEmpty="false" :fluid="isMobile" :pt="{ pcToggleButton: { root: 'flex-auto whitespace-nowrap' } }" aria-label="Filtrar por tipo" class="w-full sm:w-auto" />
             <InputGroup class="w-full sm:w-auto">
               <IconField iconPosition="left" class="flex-1">
                 <InputIcon>
@@ -30,6 +33,7 @@
                 @click="statusFilter = STATUS_FILTERS[statusFilter].next" />
               </InputGroupAddon>
             </InputGroup>
+            </div>
 
           </div>
         </template>
@@ -165,7 +169,7 @@
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router';
-import { ref, computed } from "vue";
+import { ref, computed, onBeforeUnmount } from "vue";
 import { FilterMatchMode } from '@primevue/core/api';
 import { useToast } from "primevue/usetoast";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
@@ -178,6 +182,7 @@ import Rating from "primevue/rating";
 import Button from "primevue/button";
 import Avatar from "primevue/avatar";
 import Select from "primevue/select";
+import SelectButton from "primevue/selectbutton";
 import MultiSelect from "primevue/multiselect";
 import ToggleSwitch from "primevue/toggleswitch";
 import IconField from 'primevue/iconfield';
@@ -283,9 +288,24 @@ const STATUS_FILTERS = {
 const route = useRoute();
 const statusFilter = ref<keyof typeof STATUS_FILTERS>(route.query.status === 'inactive' ? 'inactive' : 'active');
 
+const KIND_OPTIONS = [
+  { label: 'Operadores', value: 'operators' },
+  { label: 'Visitantes', value: 'visitors' },
+  { label: 'Todos', value: 'all' },
+];
+const kindFilter = ref<'operators' | 'visitors' | 'all'>('operators');
+
+// abaixo de md (768px) o SelectButton ocupa a linha toda
+const mobileQuery = window.matchMedia('(max-width: 767px)');
+const isMobile = ref(mobileQuery.matches);
+const onMobileChange = (e: MediaQueryListEvent) => { isMobile.value = e.matches; };
+mobileQuery.addEventListener('change', onMobileChange);
+onBeforeUnmount(() => mobileQuery.removeEventListener('change', onMobileChange));
+
 const dtValue = computed(() => {
   if (isLoading.value) return new Array(5).fill({});
-  const list = operators.value || [];
+  let list = operators.value || [];
+  if (kindFilter.value !== 'all') list = list.filter((op) => (op.role === 'visitor') === (kindFilter.value === 'visitors'));
   if (statusFilter.value === 'all') return list;
   return list.filter((op) => !!op.status === (statusFilter.value === 'active'));
 });
