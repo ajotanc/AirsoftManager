@@ -1,5 +1,5 @@
 <template>
-  <Menubar :model="navItems" class="hidden sticky top-0 z-5 md:flex border-0 border-none shadow-3 px-4 py-2">
+  <Menubar :model="navItems" class="hidden sticky top-0 z-5 md:flex border-0 border-none rounded-none! shadow-3 px-4 py-2">
     <template #start>
       <div class="flex items-center gap-2 mr-6 cursor-pointer" @click="router.push('/dashboard')">
         <img src="/images/exd.webp" :alt="TEAM_NAME" class="h-16">
@@ -32,6 +32,8 @@
     </template>
 
     <template #end>
+      <ProgressBar v-if="navigating" mode="indeterminate" aria-label="Carregando a tela" :pt="loadingPt"
+        class="absolute! bottom-0 inset-x-0 h-px rounded-none!" />
       <div class="flex items-center gap-4" v-if="authStore.operator">
         <div class="flex flex-col items-end">
           <span class="text-sm font-bold text-exd-heading">{{ authStore.operator.codename }}</span>
@@ -48,6 +50,8 @@
     class="md:hidden sticky top-0 z-5 bg-gray-50 flex items-center justify-between p-2 border-b border-exd-border">
     <img src="/images/exd.webp" :alt="TEAM_NAME" class="h-12" @click="router.push('/dashboard')">
     <Button icon="pi pi-bars" aria-label="Abrir menu" @click="visible = true" severity="secondary" text />
+    <ProgressBar v-if="navigating" mode="indeterminate" aria-label="Carregando a tela" :pt="loadingPt"
+      class="absolute! -bottom-px inset-x-0 h-px rounded-none!" />
   </div>
 
   <Drawer v-model:visible="visible" header="Menu" :closable="true" :block-scroll="true">
@@ -161,7 +165,10 @@ import Avatar from "primevue/avatar";
 import { TEAM_NAME } from "@/constants/airsoft";
 import { useOperator } from "@/composables/useOperator";
 import { navItems, userMenuItems, handleLogout } from "@/constants/navigation";
-import router from '@/router';
+import router, { navigating } from '@/router';
+
+// sem bordas arredondadas (a trilha e a barra)
+const loadingPt = { value: { class: 'rounded-none!' } };
 
 const { authStore } = useOperator();
 

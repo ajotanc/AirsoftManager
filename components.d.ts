@@ -92,6 +92,7 @@ declare module 'vue' {
     RouterView: typeof import('vue-router')['RouterView']
     SchoolBadges: typeof import('./src/components/school/SchoolBadges.vue')['default']
     Select: typeof import('primevue/select')['default']
+    SelectButton: typeof import('primevue/selectbutton')['default']
     Skeleton: typeof import('primevue/skeleton')['default']
     StatsCard: typeof import('./src/components/gamification/StatsCard.vue')['default']
     Tab: typeof import('primevue/tab')['default']
