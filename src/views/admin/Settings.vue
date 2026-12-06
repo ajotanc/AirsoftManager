@@ -1,31 +1,31 @@
 <template>
   <div class="settings" aria-labelledby="settings-title">
-    <header class="settings-header">
-      <div class="settings-header__icon" aria-hidden="true"><i class="ri-settings-4-line"></i></div>
+    <header class="flex items-center gap-3.5">
+      <div class="grid place-items-center w-11 h-11 rounded-xl bg-exd-accent text-exd-accent-contrast text-[1.4rem] shrink-0" aria-hidden="true"><i class="ri-settings-4-line"></i></div>
       <div class="settings-header__text">
-        <h1 id="settings-title" class="settings-header__title">Configurações do sistema</h1>
-        <p class="settings-header__subtitle">
+        <h1 id="settings-title" class="m-0 text-[1.375rem] font-bold text-color">Configurações do sistema</h1>
+        <p class="mx-0 mt-0.5 mb-0 text-[0.875rem] text-exd-muted">
           Valem para toda a equipe e são aplicadas assim que você salvar.
           <span v-if="updatedAt"> Última alteração em {{ updatedAt }}.</span>
         </p>
       </div>
     </header>
 
-    <div v-if="loading" class="settings-skeleton" aria-busy="true" aria-live="polite">
+    <div v-if="loading" class="flex flex-col gap-(--settings-gap)" aria-busy="true" aria-live="polite">
       <Skeleton v-for="n in 4" :key="n" height="9rem" border-radius="12px" />
     </div>
 
-    <form v-else class="settings-form" novalidate @submit.prevent="save">
+    <form v-else class="flex flex-col gap-(--settings-gap)" novalidate @submit.prevent="save">
       <!-- Equipe e financeiro -->
-      <section class="settings-card" aria-labelledby="sec-team">
-        <div class="settings-card__head">
+      <section class="p-5 bg-exd-bg border border-exd-border rounded-[0.875rem]" aria-labelledby="sec-team">
+        <div class="settings-card__head flex gap-3 items-start mb-4">
           <i class="ri-team-line" aria-hidden="true"></i>
           <div>
-            <h2 id="sec-team" class="settings-card__title">Equipe e financeiro</h2>
-            <p class="settings-card__hint">Nome exibido, mensalidade e regras de inadimplência.</p>
+            <h2 id="sec-team" class="m-0 text-[1.0625rem] font-bold text-color">Equipe e financeiro</h2>
+            <p class="mx-0 mt-0.5 mb-0 text-[0.8125rem] text-exd-muted">Nome exibido, mensalidade e regras de inadimplência.</p>
           </div>
         </div>
-        <div class="settings-fields">
+        <div class="grid grid-cols-2 gap-4 max-[641px]:grid-cols-[minmax(0,1fr)]">
           <div class="settings-field settings-field--wide">
             <FloatLabel variant="in">
               <InputText id="team_name" v-model="form.team_name" fluid autocomplete="organization" />
@@ -48,7 +48,7 @@
                 :min="0" :max="24" fluid aria-describedby="max_pending_hint" :invalid="!!errors.max_pending_payments" />
               <label for="max_pending_payments">Tolerância de inadimplência</label>
             </FloatLabel>
-            <small id="max_pending_hint" class="settings-hint" :class="{ 'settings-error': errors.max_pending_payments }">
+            <small id="max_pending_hint" class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted block" :class="{ 'settings-error': errors.max_pending_payments }">
               {{ errors.max_pending_payments || 'Acima disso o operador é levado à tela de pagamentos.' }}
             </small>
           </div>
@@ -59,7 +59,7 @@
                 :pt="{ pcInputText: { root: { 'aria-describedby': 'registration_hint' } } }" />
               <label for="registration_start_date">Início das inscrições</label>
             </FloatLabel>
-            <small id="registration_hint" class="settings-hint" :class="{ 'settings-error': errors.registration_start_date }">
+            <small id="registration_hint" class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted block" :class="{ 'settings-error': errors.registration_start_date }">
               {{ errors.registration_start_date || 'Digite (dd/mm/aaaa) ou escolha no calendário. Antes dessa data o cadastro fica fechado.' }}
             </small>
           </div>
@@ -67,24 +67,25 @@
       </section>
 
       <!-- Bases -->
-      <section class="settings-card" aria-labelledby="sec-bases">
-        <div class="settings-card__head">
+      <section class="p-5 bg-exd-bg border border-exd-border rounded-[0.875rem]" aria-labelledby="sec-bases">
+        <div class="settings-card__head flex gap-3 items-start mb-4">
           <i class="ri-map-pin-2-line" aria-hidden="true"></i>
           <div>
-            <h2 id="sec-bases" class="settings-card__title">Bases do jogo</h2>
-            <p class="settings-card__hint">Coordenadas (latitude, longitude) usadas no mapa tático.</p>
+            <h2 id="sec-bases" class="m-0 text-[1.0625rem] font-bold text-color">Bases do jogo</h2>
+            <p class="mx-0 mt-0.5 mb-0 text-[0.8125rem] text-exd-muted">Coordenadas (latitude, longitude) usadas no mapa tático.</p>
           </div>
         </div>
-        <div class="settings-fields">
+        <div class="grid grid-cols-2 gap-4 max-[641px]:grid-cols-[minmax(0,1fr)]">
           <div v-for="base in bases" :key="base.key" class="settings-field">
             <FloatLabel variant="in">
               <IconField>
                 <InputText :id="base.key" v-model="form[base.key]" fluid inputmode="decimal" />
-                <InputIcon class="settings-field__locate">
+                <!-- span no lugar do InputIcon: ele força aria-hidden e esconderia o botão -->
+                <span class="settings-field__locate absolute top-1/2 right-1.5 -translate-y-1/2 leading-none z-1">
                   <Button type="button" icon="ri-crosshair-2-line" text rounded size="small" severity="secondary" :loading="isGpsLoading"
                     :aria-label="`Usar minha posição atual como ${base.label}`" v-tooltip.top="'Usar minha posição atual'"
                     @click="useCurrentPosition(base.key)" />
-                </InputIcon>
+                </span>
               </IconField>
               <label :for="base.key">{{ base.label }}</label>
             </FloatLabel>
@@ -93,19 +94,19 @@
       </section>
 
       <!-- Equipes internas -->
-      <section class="settings-card" aria-labelledby="sec-teams">
-        <div class="settings-card__head">
+      <section class="p-5 bg-exd-bg border border-exd-border rounded-[0.875rem]" aria-labelledby="sec-teams">
+        <div class="settings-card__head flex gap-3 items-start mb-4">
           <i class="ri-shield-user-line" aria-hidden="true"></i>
           <div>
-            <h2 id="sec-teams" class="settings-card__title">Equipes do jogo interno</h2>
-            <p class="settings-card__hint">Um operador só pode estar em uma lista por vez.</p>
+            <h2 id="sec-teams" class="m-0 text-[1.0625rem] font-bold text-color">Equipes do jogo interno</h2>
+            <p class="mx-0 mt-0.5 mb-0 text-[0.8125rem] text-exd-muted">Um operador só pode estar em uma lista por vez.</p>
           </div>
         </div>
-        <div class="settings-fields">
-          <div class="settings-field settings-field--wide settings-toggle-row">
+        <div class="grid grid-cols-2 gap-4 max-[641px]:grid-cols-[minmax(0,1fr)]">
+          <div class="settings-field settings-field--wide flex items-center justify-between gap-4">
             <div class="settings-toggle-row__text">
-              <label for="split_teams" class="settings-toggle-row__label">Separar em equipes</label>
-              <span id="split_teams_desc" class="settings-hint">Divide os presentes nas listas abaixo durante o jogo.</span>
+              <label for="split_teams" class="inline-block py-0.5 font-semibold text-color cursor-pointer">Separar em equipes</label>
+              <span id="split_teams_desc" class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted block">Divide os presentes nas listas abaixo durante o jogo.</span>
             </div>
             <ToggleSwitch inputId="split_teams" v-model="form.split_teams" aria-describedby="split_teams_desc" />
           </div>
@@ -116,39 +117,39 @@
                 :maxSelectedLabels="3" fluid />
               <label :id="`${list.key}_label`" :for="list.key">{{ list.label }}</label>
             </FloatLabel>
-            <small class="settings-hint">{{ form[list.key].length }} escalado(s)</small>
+            <small class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted block">{{ form[list.key].length }} escalado(s)</small>
           </div>
         </div>
       </section>
 
       <!-- Recursos -->
-      <section class="settings-card" aria-labelledby="sec-features">
-        <div class="settings-card__head">
+      <section class="p-5 bg-exd-bg border border-exd-border rounded-[0.875rem]" aria-labelledby="sec-features">
+        <div class="settings-card__head flex gap-3 items-start mb-4">
           <i class="ri-toggle-line" aria-hidden="true"></i>
           <div>
-            <h2 id="sec-features" class="settings-card__title">Módulos e recursos</h2>
-            <p class="settings-card__hint">Liga ou desliga partes do sistema para todos os operadores.</p>
+            <h2 id="sec-features" class="m-0 text-[1.0625rem] font-bold text-color">Módulos e recursos</h2>
+            <p class="mx-0 mt-0.5 mb-0 text-[0.8125rem] text-exd-muted">Liga ou desliga partes do sistema para todos os operadores.</p>
           </div>
         </div>
-        <ul class="settings-toggles">
-          <li v-for="feature in features" :key="feature.key" class="settings-toggle-row">
+        <ul class="m-0 p-0 [list-style:none] flex flex-col">
+          <li v-for="feature in features" :key="feature.key" class="py-3 px-0 border-t border-t-(--p-content-border-color) flex items-center justify-between gap-4 first:border-t-0 first:pt-0">
             <div class="settings-toggle-row__text">
-              <label :for="feature.key" class="settings-toggle-row__label">{{ feature.label }}</label>
-              <span :id="`${feature.key}_desc`" class="settings-hint">{{ feature.description }}</span>
+              <label :for="feature.key" class="inline-block py-0.5 font-semibold text-color cursor-pointer">{{ feature.label }}</label>
+              <span :id="`${feature.key}_desc`" class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted block">{{ feature.description }}</span>
             </div>
-            <div class="settings-toggle-row__control">
-              <span class="settings-toggle-row__state" aria-hidden="true">{{ form[feature.key] ? 'Ativo' : 'Inativo' }}</span>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="min-w-13 text-right text-[0.8125rem] font-semibold text-exd-muted max-[641px]:hidden" aria-hidden="true">{{ form[feature.key] ? 'Ativo' : 'Inativo' }}</span>
               <ToggleSwitch :inputId="feature.key" v-model="form[feature.key]" :aria-describedby="`${feature.key}_desc`" />
             </div>
           </li>
         </ul>
       </section>
 
-      <div class="settings-bar" :class="{ 'settings-bar--visible': dirty }" role="region" aria-label="Salvar alterações">
-        <span class="settings-bar__text" aria-live="polite">
+      <div class="py-3 px-4 fixed left-0 right-0 bottom-0 z-20 flex items-center justify-between gap-4 bg-exd-bg border-t border-t-(--p-content-border-color) [box-shadow:0_-4px_16px_rgb(0_0_0/8%)] transform-[translateY(110%)] [transition:transform_0.2s_ease] max-[641px]:flex-col max-[641px]:items-stretch motion-reduce:[transition:none]" :class="{ 'settings-bar--visible': dirty }" role="region" aria-label="Salvar alterações">
+        <span class="text-[0.875rem] font-semibold text-color" aria-live="polite">
           {{ dirty ? 'Você tem alterações não salvas.' : '' }}
         </span>
-        <div class="settings-bar__actions">
+        <div class="settings-bar__actions flex gap-2">
           <Button type="button" label="Descartar" severity="secondary" outlined :disabled="!dirty || saving"
             @click="discard" />
           <Button type="submit" label="Salvar" icon="pi pi-check" aria-label="Salvar configurações" :loading="saving" :disabled="!dirty" />
@@ -169,7 +170,6 @@ import Button from "primevue/button";
 import FloatLabel from "primevue/floatlabel";
 import InputText from "primevue/inputtext";
 import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
 import InputNumber from "primevue/inputnumber";
 import DatePicker from "primevue/datepicker";
 import ToggleSwitch from "primevue/toggleswitch";
@@ -386,21 +386,19 @@ onMounted(async () => {
 
 <style scoped>
 /* o ícone do campo é um botão: centraliza na altura e fica por cima do texto */
-.settings-field__locate {
-  top: 50%;
-  margin-top: 0;
-  right: 0.375rem;
-  height: auto;
-  transform: translateY(-50%);
-  z-index: 1;
-}
 
 .settings-field__locate :deep(.p-button-icon) {
   font-size: 1rem;
 }
 
+/* font-size de 16px nos campos: abaixo disso o iPhone dá zoom ao focar */
+.settings :deep(input) {
+  font-size: 1rem;
+}
+
 .settings {
   --settings-gap: 1rem;
+  width: 100%; /* a margem automática tira o esticamento do flex e a tela passava 4px da largura de 320px */
   display: flex;
   flex-direction: column;
   gap: var(--settings-gap);
@@ -410,81 +408,10 @@ onMounted(async () => {
   padding-bottom: 6rem; /* espaço para a barra de salvar fixa */
 }
 
-.settings-header {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-}
-
-.settings-header__icon {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
-  font-size: 1.4rem;
-  flex-shrink: 0;
-}
-
-.settings-header__title {
-  margin: 0;
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--p-text-color);
-}
-
-.settings-header__subtitle {
-  margin: 0.125rem 0 0;
-  font-size: 0.875rem;
-  color: var(--p-text-muted-color);
-}
-
-.settings-skeleton,
-.settings-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--settings-gap);
-}
-
-.settings-card {
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.875rem;
-  padding: 1.25rem;
-}
-
-.settings-card__head {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  margin-bottom: 1rem;
-}
-
 .settings-card__head > i {
   font-size: 1.25rem;
   color: var(--p-primary-color);
   margin-top: 0.125rem;
-}
-
-.settings-card__title {
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: var(--p-text-color);
-}
-
-.settings-card__hint,
-.settings-hint {
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color);
-}
-
-.settings-hint {
-  display: block;
-  margin-top: 0.25rem;
 }
 
 .settings-error {
@@ -492,117 +419,18 @@ onMounted(async () => {
   font-size: 0.8125rem;
 }
 
-.settings-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
 .settings-field--wide {
   grid-column: 1 / -1;
-}
-
-.settings-toggles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.settings-toggles .settings-toggle-row {
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--p-content-border-color);
-}
-
-.settings-toggles .settings-toggle-row:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.settings-toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.settings-toggle-row__label {
-  font-weight: 600;
-  color: var(--p-text-color);
-  cursor: pointer;
-}
-
-.settings-toggle-row__control {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  flex-shrink: 0;
-}
-
-.settings-toggle-row__state {
-  min-width: 3.25rem;
-  text-align: right;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-}
-
-.settings-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--p-content-background);
-  border-top: 1px solid var(--p-content-border-color);
-  box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
-  transform: translateY(110%);
-  transition: transform 0.2s ease;
 }
 
 .settings-bar--visible {
   transform: translateY(0);
 }
 
-.settings-bar__text {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--p-text-color);
-}
-
-.settings-bar__actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
 @media (max-width: 640px) {
-  .settings-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settings-bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
 
   .settings-bar__actions > * {
     flex: 1;
-  }
-
-  .settings-toggle-row__state {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-bar {
-    transition: none;
   }
 }
 </style>

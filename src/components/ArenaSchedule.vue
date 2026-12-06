@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-column md:flex-row gap-3">
+  <div class="flex flex-col md:flex-row gap-4">
     <DatePicker v-model="selectedDate" inline :minDate="minDate">
       <template #date="slotProps">
         <span :class="{ 'not-schedule': !hasSchedule(slotProps.date), 'has-schedule': hasSchedule(slotProps.date) }">
@@ -9,32 +9,32 @@
     </DatePicker>
     <Transition name="fade" mode="out-in" class="w-full">
       <div v-if="schedulesOfTheDay.length > 0" :key="selectedDate.toString()"
-        class="flex flex-column border-round border-1 border-gray-400 gap-2 p-3">
+        class="flex flex-col rounded-border border border-gray-400 gap-2 p-4">
         <h3 class="m-0 uppercase">{{ dayjs(selectedDate).format('DD [de] MMMM [de] YYYY') }}</h3>
 
         <template v-for="schedule in schedulesOfTheDay" :key="schedule.$id">
-          <div class="flex flex-column gap-2 align-items-start">
+          <div class="flex flex-col gap-2 items-start">
             <Tag :value="SCHEDULE_TYPES[schedule.type].label" :severity="SCHEDULE_TYPES[schedule.type].severity" />
-            <div class="flex flex-column gap-1">
-              <span class="text-xs font-bold text-600">HORÁRIO </span>
-              <div class="flex align-items-center gap-2">
-                <span class="text-primary font-bold">07:00 — 09:00</span>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-bold text-exd-soft">HORÁRIO </span>
+              <div class="flex items-center gap-2">
+                <span class="text-exd-accent font-bold">07:00 — 09:00</span>
                 <Tag :value="SCHEDULE_STATUS[schedule.status].label"
                   :severity="SCHEDULE_STATUS[schedule.status].severity" />
               </div>
             </div>
-            <span class="line-height-2 py-2">{{ schedule.description }}</span>
-            <div class="flex flex-column gap-1">
-              <span class="text-xs font-bold text-600">LÍDER</span>
-              <span class="text-primary font-bold">{{ schedule.leader.codename }}</span>
+            <span class="leading-tight py-2">{{ schedule.description }}</span>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-bold text-exd-soft">LÍDER</span>
+              <span class="text-exd-accent font-bold">{{ schedule.leader.codename }}</span>
             </div>
           </div>
 
-          <Divider class="my-3" />
+          <Divider class="my-4" />
 
-          <div class="flex flex-column md:flex-row md:justify-content-between md:align-items-center gap-3">
-            <div class="flex flex-column gap-2">
-              <span class="text-xs font-bold text-600 uppercase">Operadores Escalados</span>
+          <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+            <div class="flex flex-col gap-2">
+              <span class="text-xs font-bold text-exd-soft uppercase">Operadores Escalados</span>
               <AvatarGroup>
                 <Avatar :image="schedule.leader.avatar" :icon="!schedule.leader.avatar ? 'pi pi-user' : undefined"
                   shape="circle" class="avatar-group"
@@ -52,7 +52,7 @@
       </div>
 
       <div v-else
-        class="flex flex-column w-full align-items-center justify-content-center border-1 border-round border-gray-400 p-3">
+        class="flex flex-col w-full items-center justify-center border rounded-border border-gray-400 p-4">
         <Empty label="Selecione uma data marcada no calendário" icon="ri-calendar-schedule-line" />
       </div>
     </Transition>

@@ -7,12 +7,12 @@
       </template>
 
       <template #extra-columns-start>
-        <Column header="Operador" style="width: 15%;">
+        <Column header="Operador" class="w-[15%]">
           <template #body="{ data }">
             <Skeleton v-if="loading" width="100%" height="1rem" />
             <template v-else>
-              <div class="flex flex-column gap-2">
-                <div v-for="operator in data.operators" :key="operator.$id" class="flex align-items-center gap-2">
+              <div class="flex flex-col gap-2">
+                <div v-for="operator in data.operators" :key="operator.$id" class="flex items-center gap-2">
                   <i v-if="data.attended?.length > 0 && data.status === 'completed'"
                     :class="['pi', data.attended.includes(operator.$id) ? 'pi-check text-green-500' : 'pi-times text-red-500']"></i>
                   <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi pi-user' : undefined" shape="circle"
@@ -27,7 +27,7 @@
 
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
-        <div v-else class="flex gap-2 justify-content-center">
+        <div v-else class="flex gap-2 justify-center">
           <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editSchedule(data)"
             :disabled="['completed', 'canceled'].includes(data.status)" />
           <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"

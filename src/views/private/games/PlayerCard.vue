@@ -1,5 +1,5 @@
 <template>
-  <div class="flex align-items-center justify-content-center py-3">
+  <div class="flex items-center justify-center py-4">
     <StatsCard :operator="operator" buttons />
   </div>
 </template>

@@ -61,6 +61,14 @@ test("mapa: travado não captura o arrasto", async ({ page }) => {
   await page.keyboard.press("+");
   await page.waitForTimeout(800);
   expect(await width()).toBeCloseTo(before, 0);
+  // o cadeado continua valendo em tela cheia
+  const fullscreen = page.getByRole("button", { name: "Tela Cheia" });
+  await fullscreen.click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect(map).not.toHaveClass(/leaflet-grab/);
+  await expect(page.getByRole("button", { name: "Aumentar Zoom" })).toBeDisabled();
+  await fullscreen.click();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await lock.click();
   await expect(map).toHaveClass(/leaflet-grab/);
   await map.hover();

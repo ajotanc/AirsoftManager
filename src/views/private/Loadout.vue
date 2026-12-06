@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-column gap-4">
+  <div class="flex flex-col gap-6">
     <Loadout v-model:items="loadout" :owner="operator.$id" :min-complete-uniforms="MIN_COMPLETE_UNIFORMS" editable />
   </div>
 </template>

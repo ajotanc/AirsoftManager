@@ -1,7 +1,7 @@
 <template>
-    <div ref="mapWrapperRef" class="map-wrapper shadow-2 border-round" :class="{ 'hide-op-labels': !showOpLabels, 'map-locked': isFrozen }">
-        <div id="tactical-map" class="map-container border-round"></div>
-        <div class="map-controls left flex flex-column gap-2">
+    <div ref="mapWrapperRef" class="map-wrapper shadow-2 rounded-border my-0 mx-auto relative z-1 w-full h-100 aspect-3/2 overflow-hidden" :class="{ 'hide-op-labels': !showOpLabels, 'map-locked': isFrozen }">
+        <div id="tactical-map" class="map-container rounded-border"></div>
+        <div class="map-controls left flex flex-col gap-2">
             <Button icon="ri-zoom-in-line" severity="secondary" rounded :disabled="isMaxZoom || isFrozen" size="small"
                 v-tooltip.top="'Aumentar Zoom'" aria-label="Aumentar Zoom" @click="zoomIn" />
             <Button icon="ri-zoom-out-line" severity="secondary" rounded :disabled="isMinZoom || isFrozen" size="small"
@@ -17,7 +17,7 @@
                 size="small" v-tooltip.top="isLocked ? 'Destravar Mapa' : 'Travar Mapa (rolar a página)'"
                 aria-label="Travar Mapa" :aria-pressed="isLocked" @click="isLocked = !isLocked" />
         </div>
-        <div class="map-controls right flex flex-column gap-2">
+        <div class="map-controls right flex flex-col gap-2">
             <template v-if="!isGlobal">
                 <Button :icon="showPolylines ? 'ri-shapes-fill' : 'ri-shapes-line'" severity="secondary" rounded
                     size="small" v-tooltip.top="showPolylines ? 'Ocultar Zonas' : 'Mostrar Zonas'" aria-label="Zonas"
@@ -25,29 +25,38 @@
                 <Button :icon="showGrid ? 'ri-grid-fill' : 'ri-grid-line'" severity="secondary" rounded size="small"
                     v-tooltip.top="showGrid ? 'Ocultar Grade Tática' : 'Mostrar Grade Tática'" aria-label="Grade Tática"
                     @click="toggleGrid" />
-                <Button v-if="authStore.canManage" icon="ri-download-2-line" severity="secondary" rounded size="small"
-                    :loading="isDownloading" v-tooltip.top="'Baixar Mapa'" aria-label="Baixar Mapa"
-                    @click="downloadMap" />
-                <Button v-if="can('map.manage')" :icon="isSimulating ? 'ri-walk-fill' : 'ri-walk-line'"
-                    :severity="isSimulating ? 'warn' : 'secondary'" rounded size="small"
-                    v-tooltip.top="isSimulating ? 'Parar Simulação GPS' : 'Simular Movimento GPS na Arena'"
-                    aria-label="Simular GPS" @click="toggleSimulation" />
-                <Button v-if="can('map.manage')" :icon="isDrawMode ? 'ri-pencil-fill' : 'ri-pencil-line'"
-                    :severity="isDrawMode ? 'warn' : 'secondary'" rounded size="small"
-                    v-tooltip.top="isDrawMode ? 'Salvar e Sair da Edição' : 'Editar Áreas do Mapa'"
-                    aria-label="Modo Edição" @click="isDrawMode = !isDrawMode" />
             </template>
-            <Button v-if="can('map.manage')" :icon="isGlobal ? 'ri-earth-fill' : 'ri-earth-line'"
-                :severity="isGlobal ? 'info' : 'secondary'" rounded size="small" :loading="isTogglingGlobal"
-                v-tooltip.top="isGlobal ? 'Mapa Tático' : 'Mapa Global'" aria-label="Alternar Mapa"
-                @click="toggleGlobalMap" />
+            <Button v-if="authStore.canManage || can('map.manage')" :icon="showAdminTools ? 'ri-settings-3-fill' : 'ri-settings-3-line'"
+                :severity="isDrawMode || isSimulating ? 'warn' : 'secondary'" rounded size="small"
+                v-tooltip.top="showAdminTools ? 'Ocultar Ferramentas' : 'Ferramentas de Administração'"
+                aria-label="Ferramentas de Administração" :aria-expanded="showAdminTools"
+                @click="showAdminTools = !showAdminTools" />
+            <template v-if="showAdminTools">
+                <template v-if="!isGlobal">
+                    <Button v-if="authStore.canManage" icon="ri-download-2-line" severity="secondary" rounded size="small"
+                        :loading="isDownloading" v-tooltip.top="'Baixar Mapa'" aria-label="Baixar Mapa"
+                        @click="downloadMap" />
+                    <Button v-if="can('map.manage')" :icon="isSimulating ? 'ri-walk-fill' : 'ri-walk-line'"
+                        :severity="isSimulating ? 'warn' : 'secondary'" rounded size="small"
+                        v-tooltip.top="isSimulating ? 'Parar Simulação GPS' : 'Simular Movimento GPS na Arena'"
+                        aria-label="Simular GPS" @click="toggleSimulation" />
+                    <Button v-if="can('map.manage')" :icon="isDrawMode ? 'ri-pencil-fill' : 'ri-pencil-line'"
+                        :severity="isDrawMode ? 'warn' : 'secondary'" rounded size="small"
+                        v-tooltip.top="isDrawMode ? 'Salvar e Sair da Edição' : 'Editar Áreas do Mapa'"
+                        aria-label="Modo Edição" @click="isDrawMode = !isDrawMode" />
+                </template>
+                <Button v-if="can('map.manage')" :icon="isGlobal ? 'ri-earth-fill' : 'ri-earth-line'"
+                    :severity="isGlobal ? 'info' : 'secondary'" rounded size="small" :loading="isTogglingGlobal"
+                    v-tooltip.top="isGlobal ? 'Mapa Tático' : 'Mapa Global'" aria-label="Alternar Mapa"
+                    @click="toggleGlobalMap" />
+            </template>
             <template v-if="isTransmitting">
                 <div class="relative">
                     <Button icon="ri-chat-4-line" severity="secondary" rounded size="small"
                         v-tooltip.top="'Chat Tático em Tempo Real'" aria-label="Chat Tático" @click="toggleChatDrawer"
                         :disabled="isDead || isMedic" />
                     <span v-if="unreadChatCount > 0"
-                        class="chat-unread-badge flex align-items-center justify-content-center border-circle bg-red-500 text-white font-bold text-xs shadow-2">
+                        class="flex items-center justify-center rounded-[50%] bg-red-500 text-white font-bold text-xs shadow-2 absolute -top-1 -right-1 w-4.5 h-4.5 pointer-events-none z-10 text-[8px]!">
                         {{ unreadChatCount > 5 ? '5+' : unreadChatCount }}
                     </span>
                 </div>
@@ -75,11 +84,11 @@
             :guides="areaGuides" :editing="isDrawMode && !isGlobal && can('map.manage')" />
 
         <!-- Drawer de Chat Tático P2P -->
-        <Drawer v-model:visible="showChatDrawer" position="right" class="tactical-chat-drawer">
+        <Drawer v-model:visible="showChatDrawer" position="right" class="tactical-chat-drawer w-92! max-w-[90vw]! border-l! border-l-(--p-gray-100)! border-0 border-none">
             <template #header>
-                <div class="flex align-items-center gap-2">
-                    <img src="/images/exd.webp" :alt="TEAM_NAME" class="w-3rem h-3rem" />
-                    <div class="flex flex-column">
+                <div class="flex items-center gap-2">
+                    <img src="/images/exd.webp" :alt="TEAM_NAME" class="w-12 h-12" />
+                    <div class="flex flex-col">
                         <span class="font-bold text-gray-900 text-base uppercase tracking-wide">{{ TEAM_NAME }}</span>
                         <span class="text-xs text-gray-500 font-medium">{{
                             totalConnectedOperators.toString().padStart(2, '0')
@@ -88,57 +97,57 @@
                 </div>
             </template>
 
-            <div class="flex flex-column h-full justify-content-between">
+            <div class="flex flex-col h-full justify-between">
                 <!-- Alertas Rápidos de 1 toque (Código Q & Alertas de Campo em Grid) -->
-                <div class="callouts-section flex flex-column gap-2 pb-3 border-bottom-1 border-gray-100">
-                    <span class="flex align-items-center gap-2">
+                <div class="callouts-section flex flex-col gap-2 pb-4 border-b border-gray-100">
+                    <span class="flex items-center gap-2">
                         <span class="text-sm uppercase font-bold">Código Q & Alertas Rápidos</span>
-                        <span class="code-q" @click="openLink('radio-communication')">LINK</span>
+                        <span class="py-0.5 px-1 text-xxs text-(--p-red-500) bg-(--p-red-100) rounded-(--p-border-radius-sm) font-bold border border-(--p-red-200) uppercase" @click="openLink('radio-communication')">LINK</span>
                     </span>
-                    <div class="tactical-quick-grid">
+                    <div class="grid grid-cols-[repeat(8,1fr)] gap-[0.35rem]">
                         <Button v-for="(c, idx) in quickCallouts" :key="idx" :title="c.desc" v-tooltip.top="c.desc"
-                            class="text-xxs font-bold p-1 border-round shadow-1 text-center" outlined
+                            class="text-xxs font-bold p-1 rounded-border shadow-1 text-center" outlined
                             :severity="c?.severity || 'secondary'" @click="sendChatMessage(c.text, c.isCallout)"
                             :label="c.label" />
                     </div>
                 </div>
                 <div v-if="peerStatusList.length > 0"
-                    class="peer-status-row flex align-items-center gap-2 py-2 overflow-x-auto">
+                    class="flex items-center gap-2 py-2 overflow-x-auto border-b border-b-(--p-gray-100)">
                     <div v-for="peer in peerStatusList" :key="peer.peerId"
-                        class="peer-status-chip flex align-items-center gap-1 flex-shrink-0" v-tooltip.top="peer.state">
-                        <span class="peer-status-dot" :class="'status-' + peer.state"></span>
+                        class="flex items-center gap-1 shrink-0 py-[0.15rem] px-2 bg-exd-bg-muted border border-exd-border rounded-2xl" v-tooltip.top="peer.state">
+                        <span class="w-1.5 h-1.5 rounded-[50%] shrink-0" :class="'status-' + peer.state"></span>
                         <span class="text-xxs font-medium">{{ peer.codename }}</span>
                     </div>
                 </div>
                 <!-- Feed de Mensagens -->
-                <div ref="chatContainerRef" class="chat-feed flex flex-column gap-2 overflow-y-auto flex-1 py-2 pr-1">
+                <div ref="chatContainerRef" class="chat-feed flex flex-col gap-2 overflow-y-auto flex-1 py-2 pr-1">
                     <div v-if="chatMessages.length === 0"
-                        class="flex flex-column align-items-center justify-content-center h-full text-gray-400 gap-2">
+                        class="flex flex-col items-center justify-center h-full text-gray-400 gap-2">
                         <i class="ri-radar-line text-5xl text-yellow-500"></i>
-                        <span class="text-xs text-center line-height-3 text-gray-500">Canal de rádio tático
+                        <span class="text-xs text-center leading-normal text-gray-500">Canal de rádio tático
                             pronto.<br>Envie um
                             alerta rápido ou mensagem para a equipe.</span>
                     </div>
 
                     <div v-for="msg in chatMessages" :key="msg.id">
-                        <div v-if="msg.isSystem" class="flex justify-content-center">
+                        <div v-if="msg.isSystem" class="flex justify-center">
                             <span class="text-xxs text-gray-400 font-medium uppercase tracking-wide">{{ msg.text
                                 }}</span>
                         </div>
-                        <div v-else class="chat-bubble-wrapper flex gap-2 align-items-start"
-                            :class="{ 'justify-content-end': msg.isSelf }">
+                        <div v-else class="chat-bubble-wrapper flex gap-2 items-start"
+                            :class="{ 'justify-end': msg.isSelf }">
 
                             <img v-if="!msg.isSelf" :src="msg.avatar || '/images/default-avatar.png'"
-                                class="chat-bubble-avatar w-2rem h-2rem border-circle border-1 border-amber-500 flex-shrink-0"
+                                class="w-8 h-8 rounded-[50%] border border-amber-500 shrink-0 object-cover block [outline:none]"
                                 onerror="this.src='/favicon.ico'" />
 
-                            <div class="chat-bubble flex flex-column gap-1 p-2 border-round max-w-18rem shadow-1"
+                            <div class="chat-bubble flex flex-col gap-1 p-2 rounded-border max-w-72 shadow-1"
                                 :class="[
                                     msg.isCallout
                                         ? 'chat-bubble-callout'
                                         : (msg.isSelf ? 'chat-bubble-self' : 'chat-bubble-incoming')
                                 ]">
-                                <div class="flex justify-content-between align-items-center gap-3">
+                                <div class="flex justify-between items-center gap-4">
                                     <span class="text-xxs font-bold"
                                         :class="msg.isCallout ? 'text-red-900' : (msg.isSelf ? 'text-amber-900' : 'text-amber-700')">
                                         {{ msg.isSelf ? 'Você' : msg.codename }}
@@ -147,7 +156,7 @@
                                         {{ formatTime(msg.timestamp) }}
                                     </span>
                                 </div>
-                                <span class="text-xs font-medium line-height-2 word-break-break-word">{{ msg.text
+                                <span class="text-xs font-medium leading-tight word-break-break-word">{{ msg.text
                                     }}</span>
                             </div>
                         </div>
@@ -155,7 +164,7 @@
                 </div>
 
                 <!-- Input de Mensagem -->
-                <div class="chat-input-row pt-3 border-top-1 border-gray-100">
+                <div class="chat-input-row pt-4 border-t border-gray-100">
                     <InputGroup>
                         <InputText v-model="chatInputText" placeholder="Mensagem tática..." aria-label="Mensagem tática" size="small"
                             class="tactical-chat-input" @keyup.enter="sendChatMessage()" />
@@ -210,6 +219,7 @@ const isFullscreen = ref(false);
 /** Travado, o mapa não captura o gesto: a página rola por cima dele. Em telas de toque já começa assim. */
 const isLocked = ref(true);
 const showGrid = ref(true);
+const showAdminTools = ref(false);
 const showOpLabels = ref(true);
 
 const currentZoom = ref<number>(0);
@@ -1105,8 +1115,8 @@ const toggleFullscreen = () => {
     }
 };
 
-// em tela cheia não há página para rolar, e a edição precisa do mapa solto
-const isFrozen = computed(() => isLocked.value && !isFullscreen.value && !isDrawMode.value);
+// o cadeado vale também em tela cheia; só a edição precisa do mapa solto
+const isFrozen = computed(() => isLocked.value && !isDrawMode.value);
 let frozen: L.Handler[] = [];
 watch([mapInstance, isFrozen], () => {
     const map = mapInstance.value as (L.Map & { touchGestures?: L.Handler; touchRotate?: L.Handler; shiftKeyRotate?: L.Handler }) | null;
@@ -1697,17 +1707,6 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.map-wrapper {
-    position: relative;
-    z-index: 1;
-    /* Cria um contexto de empilhamento baixo para que os botões (1000) não sobreponham menus do sistema */
-    width: 100%;
-    height: 400px;
-    aspect-ratio: 3/2;
-    margin: 0 auto;
-    overflow: hidden;
-}
-
 .map-wrapper:fullscreen {
     z-index: 9999 !important;
     /* Na tela cheia, passa por cima de tudo */
@@ -1731,18 +1730,26 @@ onBeforeUnmount(() => {
 }
 
 .map-controls {
+    --p-button-sm-icon-only-width: 2.25rem;
     position: absolute;
     z-index: 1000;
 
     &.right {
         top: 1rem;
         right: 1rem;
+        /* transmitindo são muitos botões: o que não couber na altura do mapa vira uma segunda coluna */
+        max-height: calc(100% - 2rem);
+        flex-wrap: wrap-reverse;
     }
 
     &.left {
         top: 1rem;
         left: 1rem;
     }
+}
+
+.map-controls :deep(.p-button-icon) {
+    font-size: 1rem;
 }
 
 :deep(.tactical-zone-tooltip-bare) {
@@ -1958,29 +1965,12 @@ onBeforeUnmount(() => {
 :deep(.hide-op-labels .op-label) {
     display: none !important;
 }
-
-.chat-unread-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 18px;
-    height: 18px;
-    font-size: 8px !important;
-    pointer-events: none;
-    z-index: 10;
-}
 </style>
 
 <style>
 /* =========================================
    ESTILIZAÇÃO GLOBAL DO CHAT TÁTICO P2P (MODO CLARO)
 ========================================= */
-.tactical-chat-drawer {
-    width: 23rem !important;
-    max-width: 90vw !important;
-    border: 0;
-    border-left: 1px solid var(--p-gray-100) !important;
-}
 
 .tactical-chat-drawer .p-drawer-header {
     background-color: var(--p-surface-0);
@@ -2010,11 +2000,6 @@ onBeforeUnmount(() => {
 }
 
 /* Bolhas de Mensagem Táticas (Modo Claro) */
-.chat-bubble-avatar {
-    object-fit: cover;
-    display: block;
-    outline: none;
-}
 
 .chat-bubble-incoming {
     background-color: var(--p-slate-100);
@@ -2035,40 +2020,6 @@ onBeforeUnmount(() => {
 }
 
 /* Botões de Alerta Rápido em Grid */
-.tactical-quick-grid {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 0.35rem;
-}
-
-.code-q {
-    font-size: 0.6rem;
-    color: var(--p-red-500);
-    background-color: var(--p-red-100);
-    padding: 0.125rem 0.25rem;
-    border-radius: var(--p-border-radius-sm);
-    font-weight: 700;
-    border: 1px solid var(--p-red-200);
-    text-transform: uppercase;
-}
-
-.peer-status-row {
-    border-bottom: 1px solid var(--p-gray-100);
-}
-
-.peer-status-chip {
-    background: var(--p-surface-50);
-    border: 1px solid var(--p-surface-200);
-    border-radius: 1rem;
-    padding: 0.15rem 0.5rem;
-}
-
-.peer-status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
 
 .status-connected {
     background: var(--p-green-500);

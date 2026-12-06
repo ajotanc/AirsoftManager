@@ -1,6 +1,6 @@
 <template>
   <div class="card">
-    <div class="surface-card shadow-3 border-round overflow-hidden">
+    <div class="bg-exd-bg shadow-3 rounded-border overflow-hidden">
 
       <DataTable :value="dtValue" paginator :rows="20" stripedRows v-model:filters="filters"
         :globalFilterFields="labels" v-model:editingRows="editingRows" editMode="row" dataKey="$id"
@@ -11,18 +11,18 @@
         tableStyle="min-width: 50rem" v-model:expandedRows="expandedRows">
 
         <template #header>
-          <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
+          <div class="flex flex-wrap items-center justify-between gap-4 p-2">
 
-            <div class="flex align-items-center gap-3">
+            <div class="flex items-center gap-4">
               <span class="text-xl font-bold">Operadore(s)</span>
             </div>
 
-            <InputGroup class="w-auto">
-              <IconField iconPosition="left">
+            <InputGroup class="w-full sm:w-auto">
+              <IconField iconPosition="left" class="flex-1">
                 <InputIcon>
                   <i class="pi pi-search" />
                 </InputIcon>
-                <InputText v-model="filters['global'].value" placeholder="Procurar..." />
+                <InputText v-model="filters['global'].value" placeholder="Procurar..." aria-label="Procurar" fluid />
               </IconField>
               <InputGroupAddon>
               <Button :icon="STATUS_FILTERS[statusFilter].icon" :severity="STATUS_FILTERS[statusFilter].severity"
@@ -34,8 +34,8 @@
           </div>
         </template>
 
-        <Column expander style="width: 5rem" />
-        <Column style="width: 5rem">
+        <Column expander class="w-20" />
+        <Column class="w-20">
           <template #body="{ data: { $id, avatar } }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
@@ -45,11 +45,11 @@
           </template>
         </Column>
 
-        <Column header="Codinome" style="width: 12rem; min-width: 12rem;">
+        <Column header="Codinome" class="w-48 min-w-48">
           <template #body="{ data: { name, codename } }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
-              <div class="flex flex-column">
+              <div class="flex flex-col">
                 <span class="font-bold">{{ getShortName(name) }}</span>
                 <small>{{ codename }}</small>
               </div>
@@ -57,7 +57,7 @@
           </template>
         </Column>
 
-        <Column field="info.isComplete" header="Perfil" sortable style="width: 8rem; min-width: 8rem;">
+        <Column field="info.isComplete" header="Perfil" sortable class="w-32 min-w-32">
           <template #body="{ data }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
@@ -78,7 +78,7 @@
           </template>
         </Column>
 
-        <Column header="Cursos" style="width: 14rem; min-width: 14rem;">
+        <Column header="Cursos" class="w-56 min-w-56">
           <template #body="{ data }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
@@ -95,14 +95,14 @@
           <template #body="{ data }">
             <Skeleton v-if="isLoading" width="100%" height="1rem" />
             <template v-else>
-              <div class="flex flex-column gap-1">
+              <div class="flex flex-col gap-1">
                 <Rating v-model="data.rating" :readonly="true" :aria-label="`${data.rating || 0} estrelas`" />
                 <span class="text-sm font-bold">{{ getRatingRank(data.rating) }}</span>
               </div>
             </template>
           </template>
           <template #editor="{ data }">
-            <div class="flex flex-column gap-1">
+            <div class="flex flex-col gap-1">
               <Rating v-model="data.rating" />
               <span class="text-sm font-bold">{{ getRatingRank(data.rating) }}</span>
             </div>
@@ -144,7 +144,7 @@
         </template>
 
         <template #paginatorstart>
-          <div class="flex flex-wrap gap-2 p-2 justify-content-center">
+          <div class="flex flex-wrap gap-2 p-2 justify-center">
             <Button aria-label="Atualizar" icon="ri-reset-right-line" rounded @click="() => refetch()"
               v-tooltip.top="'Atualizar'" />
             <Button v-if="authStore.can('operators.personal_data')" aria-label="Ficha Médica" type="button" icon="ri-health-book-line" severity="danger" rounded

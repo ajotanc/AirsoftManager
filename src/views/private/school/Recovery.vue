@@ -1,33 +1,33 @@
 <template>
-  <div class="flex flex-column align-items-center p-3">
-    <div v-if="loading" class="flex justify-content-center align-items-center">
+  <div class="flex flex-col items-center p-4">
+    <div v-if="loading" class="flex justify-center items-center">
       <ProgressSpinner />
     </div>
 
     <template v-else>
-      <div class="w-full mb-4 text-left">
-        <h1 class="text-4xl font-black uppercase m-0 text-primary tracking-tight">
+      <div class="w-full mb-6 text-left">
+        <h1 class="text-4xl font-black uppercase m-0 text-exd-accent tracking-tight">
           Avaliação de Recuperação
         </h1>
 
-        <div class="flex flex-column gap-2 mt-2">
-          <p class="text-700 m-0 line-height-3">
+        <div class="flex flex-col gap-2 mt-2">
+          <p class="text-exd-text m-0 leading-normal">
             Esta avaliação abrange <strong>{{ questions.length }} questões</strong>, {{ questionsCategory }} de cada
             módulo pendente ({{ pendingLabels }}).
             Você precisa atingir no mínimo <strong>70% de aproveitamento em cada módulo
               ({{ Math.ceil(questionsCategory * 0.7) }} acertos de {{ questionsCategory }})</strong> para regularizar
             e liberar seu acesso ao sistema.
           </p>
-          <div class="flex align-items-center gap-2 mt-2">
+          <div class="flex items-center gap-2 mt-2">
             <SchoolBadges timeText="Leva 10 a 15 min" xpText="Ganhe +300 XP" />
             <Tag v-if="currentAttemptNumber > 1" :value="`Tentativa #${currentAttemptNumber}`" severity="warn" rounded />
           </div>
-          <q class="font-italic p-1 mt-1 border-left-3 border-surface-400 text-400 text-sm">O conhecimento da regra é a maior
+          <q class="italic p-1 mt-1 border-l-[3px] border-surface-400 text-surface-400 text-sm">O conhecimento da regra é a maior
             arma que o ser humano pode obter.</q>
         </div>
       </div>
 
-      <div v-if="isFinished" class="w-full mb-3 p-4 border-round-xl text-white shadow-3 text-center"
+      <div v-if="isFinished" class="w-full mb-4 p-6 rounded-xl text-white shadow-3 text-center"
         :class="isApproved ? 'bg-green-600' : 'bg-red-600'">
         <h2 class="m-0 text-2xl font-bold">
           {{ isApproved ? 'Aprovado na Recuperação!' : 'Nota Insuficiente' }}
@@ -35,7 +35,7 @@
         <div class="text-4xl font-black my-2">Nota: {{ finalGrade.toFixed(1) }}</div>
         <p class="m-0 text-lg">Você acertou {{ correctCount }} de {{ questions.length }} questões ({{ percentageScore
         }}%)</p>
-        <ul class="list-none p-0 mt-3 mb-0 flex flex-column gap-1 text-sm">
+        <ul class="list-none p-0 mt-4 mb-0 flex flex-col gap-1 text-sm">
           <li v-for="item in categoryResults" :key="item.category">
             <strong class="uppercase">{{ item.category }}</strong>: {{ item.correct }}/{{ item.total }} ({{ item.percentage }}%)
             <i :class="item.percentage >= 70 ? 'ri-check-line' : 'ri-close-line'" role="img"
@@ -46,20 +46,20 @@
           É necessário acertar no mínimo 70% em cada módulo pendente para ser aprovado.
         </p>
 
-        <div class="mt-4 flex flex-column md:flex-row justify-content-center gap-2">
+        <div class="mt-6 flex flex-col md:flex-row justify-center gap-2">
           <Button v-if="isApproved" label="Sair" icon="pi pi-home" severity="secondary"
             @click="$router.push('/dashboard')" />
           <Button v-else label="Tentar Novamente" icon="pi pi-refresh" severity="secondary" @click="loadServices" />
         </div>
       </div>
 
-      <div class="w-full card shadow-3 p-0 overflow-hidden border-round-xl">
+      <div class="w-full card shadow-3 p-0 overflow-hidden rounded-xl">
         <Stepper v-model:value="activeStep">
           <StepPanels>
             <StepPanel v-for="(question, index) in questions" :key="question.$id || index" :value="index">
-              <div class="p-3 bg-card">
-                <div class="flex flex-wrap md:flex-row justify-content-between align-items-center gap-2 mb-3">
-                  <div class="flex align-items-center gap-2">
+              <div class="p-4 bg-card">
+                <div class="flex flex-wrap md:flex-row justify-between items-center gap-2 mb-4">
+                  <div class="flex items-center gap-2">
                     <Tag :value="`Questão ${index + 1} de ${questions.length}`"
                       :severity="difficulty[question.difficulty]" class="uppercase font-bold" />
                     <Tag :value="question.category.toUpperCase()" severity="info" class="uppercase font-bold" />
@@ -67,14 +67,14 @@
                   <Tag :value="question.type" :severity="difficulty[question.difficulty]" class="uppercase" />
                 </div>
 
-                <div class="text-xl font-bold line-height-3 text-900 white-space-pre-line my-3">
+                <div class="text-xl font-bold leading-normal text-exd-heading white-space-pre-line my-4">
                   {{ question.text }}
                 </div>
 
                 <div v-for="(option, optionIndex) in question.options" :key="optionIndex"
-                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-colors" :class="[
-                    !isFinished && answers[index] === option ? 'border-primary bg-primary-100 cursor-pointer' : '',
-                    !isFinished ? 'hover:surface-100 hover:text-primary cursor-pointer border-surface-300' : 'cursor-default',
+                  class="flex items-center p-4 mb-2 border rounded-lg transition-[background-color,border-color,color]" :class="[
+                    !isFinished && answers[index] === option ? 'border-exd-accent bg-primary-100 cursor-pointer' : '',
+                    !isFinished ? 'hover:bg-exd-surface hover:text-exd-accent cursor-pointer border-surface-300' : 'cursor-default',
                     isFinished && option === keys[index] ? 'correct bg-green-100 border-green-500 text-green-900' : '',
                     isFinished && option !== keys[index] && answers[index] === option ? 'incorrect bg-red-100 border-red-500 text-red-900' : '',
                     isFinished && option !== keys[index] && answers[index] !== option ? 'opacity-50 border-surface-300' : ''
@@ -87,7 +87,7 @@
                   }}</label>
                 </div>
 
-                <div class="flex justify-content-between pt-3">
+                <div class="flex justify-between pt-4">
                   <Button label="Voltar" v-if="index > 0" severity="secondary" icon="pi pi-arrow-left"
                     @click="activeStep--" />
                   <div v-else></div>

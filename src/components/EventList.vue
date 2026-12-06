@@ -7,7 +7,7 @@
                     <Skeleton width="100%" height="16rem" borderRadius="16px" />
                 </div>
                 <template v-else>
-                    <Card class="h-full border-1 border-white-alpha-10 flex flex-column overflow-hidden shadow-3 m-2">
+                    <Card class="h-full border border-white/10 flex flex-col overflow-hidden shadow-3 m-2">
                         <template #header>
                             <div class="relative">
                                 <div class="absolute top-0 left-0 m-2 flex flex-wrap gap-1 z-1">
@@ -23,8 +23,8 @@
                                     backgroundSize: 'cover',
                                     backgroundPosition: 'center'
                                 }" />
-                                <div v-else class="flex align-items-center justify-content-center bg-gray-800"
-                                    style="height: 10rem;">
+                                <div v-else class="flex items-center justify-center bg-gray-800 h-40"
+>
                                     <i class="pi pi-image text-3xl text-gray-600"></i>
                                 </div>
                             </div>
@@ -39,7 +39,7 @@
                         </template>
 
                         <template #content>
-                            <div class="flex flex-column gap-1 text-sm text-gray-600">
+                            <div class="flex flex-col gap-1 text-sm text-gray-600">
                                 <span><i class="pi pi-map-marker mr-1 text-xs"></i>{{ event.location }}</span>
                                 <span><i class="pi pi-calendar mr-1 text-xs text-gray-600"></i>{{
                                     dayjs(event.date).format('DD/MM/YYYY') }}</span>

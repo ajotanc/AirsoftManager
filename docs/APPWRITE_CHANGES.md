@@ -172,7 +172,7 @@ Tudo isso foi aplicado **só no desenvolvimento**. Para a produção, o `setup_s
 
 **Mudou na função General:** ações novas `rating.save`, `rating.delete`, `guest.save`, `schedule.update`, `event.health` e `arsenal.verify` (pública); `operator.presence` foi removida. A função agora é executável por `users` e `guests`.
 
-**Decisão sobre ícones e CSS.** `remixicon` fica: o app usa 155 ícones dele (insígnias e identidade militar como espada, caveira, radar, mira, espião) que o `primeicons` não tem. `primeflex` fica: são centenas de classes utilitárias em dezenas de telas e trocar tudo por Tailwind sem teste visual é risco sem ganho. As duas bibliotecas coexistem de propósito.
+**Decisão sobre ícones e CSS.** `remixicon` fica: o app usa 155 ícones dele (insígnias e identidade militar como espada, caveira, radar, mira, espião) que o `primeicons` não tem. `primeflex` fica: são centenas de classes utilitárias em dezenas de telas e trocar tudo por Tailwind sem teste visual é risco sem ganho. As duas bibliotecas coexistem de propósito. (Revisto depois: o `primeflex` saiu e as classes foram convertidas para Tailwind v4, conferidas por comparação de estilos calculados; veja o `CLAUDE.md`.)
 
 ## Cargos configuráveis, etapa 1: catálogo, tabela `roles` e cargos padrão
 Primeira de quatro etapas (as próximas trocam as checagens de cargo do app e da função por capacidades e criam a tela em Configurações). **Nada do que existe mudou de comportamento:** hoje nada lê a tabela nova.

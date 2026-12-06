@@ -1,24 +1,24 @@
 <template>
   <Dialog v-model:visible="visible" :header="header" modal
-    :style="{ width: '90vw', maxWidth: '375px', overflow: 'hidden' }"
+    class="w-[90vw]! max-w-93.75! overflow-hidden"
     :contentStyle="{ padding: '0', display: 'flex', flexDirection: 'column' }" @hide="onClose">
-    <div class="relative scanner-viewport">
-      <QrcodeStream class="qrcode-stream-wrapper" @detect="onDetectInternal" @init="onInit" :track="paintOutline"
+    <div class="relative flex flex-col h-dvh overflow-hidden">
+      <QrcodeStream class="w-full h-full" @detect="onDetectInternal" @init="onInit" :track="paintOutline"
         :constraints="{ facingMode }">
-        <div class="scanner-overlay">
+        <div class="py-8 w-full h-full flex flex-col items-center justify-between z-1 bg-transparent relative">
           <div class="scanner-frame"></div>
 
           <SelectButton v-model="facingMode" :options="cameraOptions" optionLabel="label" optionValue="value"
             class="camera-switch" :allowEmpty="false" />
 
-          <div class="scanner-instructions">
+          <div class="py-0 px-4 text-center text-white z-2 font-medium">
             <p class="text-xs m-0">Posicione o QR Code dentro da linha e aguarde.</p>
             <p class="text-xs opacity-70 m-0">A leitura é automática.</p>
           </div>
         </div>
       </QrcodeStream>
 
-      <div v-if="scannerError" class="center-all p-3 bg-red-900 text-white w-full text-center z-5">
+      <div v-if="scannerError" class="center-all p-4 bg-red-900 text-white w-full text-center z-5">
         {{ scannerError }}
       </div>
     </div>
@@ -90,32 +90,6 @@ function onClose() {
 </script>
 
 <style scoped>
-.scanner-viewport {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-.scanner-overlay {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  z-index: 1;
-  padding-block: 2rem;
-  background: transparent;
-  position: relative;
-}
-
-.qrcode-stream-wrapper {
-  width: 100%;
-  height: 100%;
-}
-
 .scanner-frame {
   position: absolute;
   top: 50%;
@@ -128,18 +102,6 @@ function onClose() {
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
   pointer-events: none;
   z-index: 2;
-}
-
-.scanner-instructions {
-  text-align: center;
-  color: white;
-  z-index: 2;
-  padding: 0 1rem;
-  font-weight: 500;
-}
-
-:deep(.col-4, col-6, .col-12) {
-  padding: 0 !important;
 }
 
 :deep(.camera-switch) {

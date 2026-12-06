@@ -31,6 +31,7 @@ test("áreas do mapa: desenhar, renomear, salvar, ajustar pontos e excluir", asy
   const stored = async () => (await rows("map_areas", "name", name))[0];
 
   try {
+    await page.getByRole("button", { name: "Ferramentas de Administração" }).click();
     await page.getByRole("button", { name: "Modo Edição" }).click();
     await click(90, 150);
     await click(190, 150);
@@ -62,6 +63,7 @@ test("áreas do mapa: desenhar, renomear, salvar, ajustar pontos e excluir", asy
     await removeRow((await top())!.$id);
     await page.reload();
     await expect(map.getByText(name, { exact: true })).toBeVisible({ timeout: 30000 });
+    await page.getByRole("button", { name: "Ferramentas de Administração" }).click();
     await page.getByRole("button", { name: "Modo Edição" }).click();
     await page.waitForLoadState("networkidle").catch(() => {});
     await map.scrollIntoViewIfNeeded();
@@ -173,6 +175,7 @@ test("rótulo solto: criar fora das áreas, mover, salvar e excluir", async ({ p
   const menu = (item: string) => page.getByRole("menuitem", { name: item, exact: true }).click();
   const label = map.locator(".tactical-rotated-box").filter({ hasText: name });
   try {
+    await page.getByRole("button", { name: "Ferramentas de Administração" }).click();
     await page.getByRole("button", { name: "Modo Edição" }).click();
     await map.click({ position: { x: 150, y: 200 }, button: "right" });
     await expect(page.getByRole("menuitem", { name: "Nova área aqui" })).toHaveCount(0);

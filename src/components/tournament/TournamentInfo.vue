@@ -1,52 +1,52 @@
 <template>
-  <div class="info-grid grid mb-3">
-    <div class="info-card col-12">
-      <div class="info-card-bg">NAME</div>
-      <div class="info-label"><i class="ri-trophy-line mr-1" aria-hidden="true"></i>Nome</div>
-      <div class="info-value">{{ tournament.name }}</div>
-      <div class="info-description">{{ tournament.description }}</div>
+  <div class="flex flex-wrap mb-4 bg-(--p-blue-100) border border-(--p-blue-100) rounded-lg overflow-hidden">
+    <div class="info-card flex-none p-2 w-full py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">NAME</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-trophy-line mr-1" aria-hidden="true"></i>Nome</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ tournament.name }}</div>
+      <div class="text-[14px] text-(--p-blue-400)">{{ tournament.description }}</div>
     </div>
   </div>
-  <div class="info-grid grid">
-    <div class="info-card col-12 md:col-4 lg:col-2">
-      <div class="info-card-bg">DATE</div>
-      <div class="info-label"><i class="ri-calendar-line mr-1" aria-hidden="true"></i>Data</div>
-      <div class="info-value">{{ formattedDate }}</div>
+  <div class="flex flex-wrap bg-(--p-blue-100) border border-(--p-blue-100) rounded-lg overflow-hidden">
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">DATE</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-calendar-line mr-1" aria-hidden="true"></i>Data</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ formattedDate }}</div>
     </div>
-    <div class="info-card col-12 md:col-4 lg:col-2" :class="{
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate" :class="{
       'accent-green': tournament.status === 'ongoing',
       'accent-red': tournament.status === 'finished',
     }">
-      <div class="info-card-bg">STA</div>
-      <div class="info-label"><i class="ri-alarm-warning-line mr-1" aria-hidden="true"></i>Situação</div>
-      <div class="info-value">{{ STATUS_LABEL[tournament.status] }}</div>
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">STA</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-alarm-warning-line mr-1" aria-hidden="true"></i>Situação</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ STATUS_LABEL[tournament.status] }}</div>
     </div>
-    <div class="info-card col-12 md:col-4 lg:col-2">
-      <div class="info-card-bg">TYPE</div>
-      <div class="info-label"><i class="ri-sword-line mr-1" aria-hidden="true"></i>Tipo</div>
-      <div class="info-value">{{ typeLabel }}</div>
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">TYPE</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-sword-line mr-1" aria-hidden="true"></i>Tipo</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ typeLabel }}</div>
     </div>
-    <div class="info-card col-12 md:col-4 lg:col-2">
-      <div class="info-card-bg">MODE</div>
-      <div class="info-label"><i class="ri-team-line mr-1" aria-hidden="true"></i>Modo</div>
-      <div class="info-value">{{ tournament.mode }}v{{ tournament.mode }}</div>
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">MODE</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-team-line mr-1" aria-hidden="true"></i>Modo</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ tournament.mode }}v{{ tournament.mode }}</div>
     </div>
-    <div class="info-card col-12 md:col-4 lg:col-2">
-      <div class="info-card-bg">CLS</div>
-      <div class="info-label"><i class="ri-medal-line mr-1" aria-hidden="true"></i>Classe</div>
-      <div class="info-value">{{ classLabel }}</div>
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">CLS</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-medal-line mr-1" aria-hidden="true"></i>Classe</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ classLabel }}</div>
     </div>
-    <div class="info-card col-12 md:col-4 lg:col-2" :class="{ 'accent-green': tournament.is_paid }">
-      <div class="info-card-bg">{{ tournament.is_paid ? 'PAID' : 'FREE' }}</div>
-      <div class="info-label"><i class="ri-money-dollar-circle-line mr-1" aria-hidden="true"></i>Inscrição</div>
-      <div class="info-value">{{ tournament.is_paid ? `R$ ${formatCurrency(tournament.price)}` : 'Gratuito' }}</div>
+    <div class="info-card flex-none p-2 w-full md:w-1/3 lg:w-1/6 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate" :class="{ 'accent-green': tournament.is_paid }">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">{{ tournament.is_paid ? 'PAID' : 'FREE' }}</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-money-dollar-circle-line mr-1" aria-hidden="true"></i>Inscrição</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ tournament.is_paid ? `R$ ${formatCurrency(tournament.price)}` : 'Gratuito' }}</div>
     </div>
-    <div class="info-card col-12 md:col-12 gold">
-      <div class="info-card-bg">AWDS</div>
-      <div class="info-label"><i class="ri-gift-line mr-1" aria-hidden="true"></i>Prêmios</div>
-      <div class="info-value">
-        <div class="flex flex-column md:flex-row awards-list md:gap-3">
-          <div v-for="(award, index) in tournament.awards" :key="index" :class="['award-item md:pr-3 md:border-right-1 border-blue-200', {
+    <div class="info-card flex-none p-2 w-full md:w-full gold py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-yellow-500) z-[-1]">AWDS</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-gift-line mr-1" aria-hidden="true"></i>Prêmios</div>
+      <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">
+        <div class="flex flex-col md:flex-row awards-list md:gap-4">
+          <div v-for="(award, index) in tournament.awards" :key="index" :class="['award-item md:pr-4 md:border-r border-blue-200', {
             'rank-1': index === 0,
             'rank-2': index === 1,
             'rank-3': index === 2,
@@ -56,27 +56,27 @@
     </div>
 
     <!-- Actions / Enrollment Section -->
-    <div class="info-card col-12 accent-red">
-      <div class="info-card-bg">JOIN</div>
-      <div class="flex flex-column sm:flex-row align-items-start sm:align-items-center justify-content-between gap-3">
+    <div class="info-card flex-none p-2 w-full accent-red py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">JOIN</div>
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div class="info-label"><i class="ri-file-edit-line mr-1" aria-hidden="true"></i>Inscrição de Operador</div>
-          <div class="text-xs text-400 mt-1" v-if="!userRegistration">
+          <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-file-edit-line mr-1" aria-hidden="true"></i>Inscrição de Operador</div>
+          <div class="text-xs text-surface-400 mt-1" v-if="!userRegistration">
             {{ tournament.is_paid ? `Valor: R$ ${formatCurrency(tournament.price)} (via PIX)` : 'Torneio Gratuito' }}
           </div>
-          <div class="text-xs text-400 mt-1" v-else-if="userRegistration.status === 'confirmed'">
+          <div class="text-xs text-surface-400 mt-1" v-else-if="userRegistration.status === 'confirmed'">
             Você já está inscrito neste torneio!
           </div>
-          <div class="text-xs text-400 mt-1" v-else>
+          <div class="text-xs text-surface-400 mt-1" v-else>
             Comprovante enviado. Aguardando aprovação do pagamento pelo financeiro.
           </div>
         </div>
 
-        <div class="flex align-items-center gap-2 w-full sm:w-auto">
-          <Tag v-if="userRegistration?.status === 'confirmed'" value="Inscrição Confirmada" severity="success" icon="pi pi-check" class="font-bold text-sm px-3 py-2" />
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <Tag v-if="userRegistration?.status === 'confirmed'" value="Inscrição Confirmada" severity="success" icon="pi pi-check" class="font-bold text-sm px-4 py-2" />
           
           <template v-else-if="userRegistration?.status === 'pending'">
-            <Tag value="Aguardando Confirmação" severity="warn" icon="pi pi-clock" class="font-bold text-sm px-3 py-2" />
+            <Tag value="Aguardando Confirmação" severity="warn" icon="pi pi-clock" class="font-bold text-sm px-4 py-2" />
           </template>
 
           <template v-else>

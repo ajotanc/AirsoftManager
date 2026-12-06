@@ -1,29 +1,29 @@
 <template>
   <TournamentSkeleton v-if="isInitialLoading" />
-  <div v-else class="p-3">
+  <div v-else class="p-4">
     <Accordion :value="['panel', 'info', 'bracket', 'leaderboard']" multiple unstyled>
-      <AccordionPanel value="panel" class="tournament-wrapper" v-if="authStore.can('tournaments.manage')">
-        <AccordionHeader class="tournament-header">
-          <div class="section-title">Painel Administrativo</div>
+      <AccordionPanel value="panel" class="flex flex-col gap-4 mb-4" v-if="authStore.can('tournaments.manage')">
+        <AccordionHeader class="border-0! border-none! [background:none]! px-0 flex items-center justify-between text-(--p-blue-300)">
+          <div class="section-title text-[11px] font-bold tracking-[.15em] uppercase text-(--p-blue-300) flex items-center gap-2">Painel Administrativo</div>
         </AccordionHeader>
         <AccordionContent>
-          <div class="info-grid grid">
-            <div class="info-card col-12 md:col-6 accent-green">
-              <div class="info-card-bg">OPS</div>
-              <div class="info-label"><i class="ri-checkbox-circle-line mr-1" aria-hidden="true"></i>Confirmados</div>
-              <div class="info-value">{{ registrations.length }} <span>ops</span></div>
+          <div class="flex flex-wrap bg-(--p-blue-100) border border-(--p-blue-100) rounded-lg overflow-hidden">
+            <div class="info-card flex-none p-2 w-full md:w-1/2 accent-green py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+              <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">OPS</div>
+              <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-checkbox-circle-line mr-1" aria-hidden="true"></i>Confirmados</div>
+              <div class="text-[20px] font-extrabold text-(--p-blue-700) leading-[1.1]">{{ registrations.length }} <span class="text-[12px] font-medium text-(--p-blue-300)">ops</span></div>
             </div>
-            <div class="info-card col-12 md:col-6">
-              <div class="info-card-bg">BAR</div>
-              <div class="info-label"><i class="ri-bar-chart-box-line mr-1" aria-hidden="true"></i>Progresso</div>
-              <ProgressBar aria-label="Progresso das inscrições" :value="registrationProgress" :showValue="false" style="height: 8px; margin-top: 6px;" />
-              <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">
+            <div class="info-card flex-none p-2 w-full md:w-1/2 py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+              <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-900) z-[-1]">BAR</div>
+              <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-300) mb-0.5"><i class="ri-bar-chart-box-line mr-1" aria-hidden="true"></i>Progresso</div>
+              <ProgressBar aria-label="Progresso das inscrições" :value="registrationProgress" :showValue="false" class="h-2! mt-1.5" />
+              <div class="text-[12px] text-[#94a3b8] mt-1">
                 {{ validation.current }}/{{ validation.required }} ops
               </div>
             </div>
 
-            <div v-if="authStore.can('tournaments.manage')" class="info-card col-12">
-              <div class="flex align-items-center justify-content-between flex-wrap gap-2">
+            <div v-if="authStore.can('tournaments.manage')" class="info-card flex-none p-2 w-full py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+              <div class="flex items-center justify-between flex-wrap gap-2">
                 <small :class="['font-bold', canGenerate ? 'text-green-500' : 'text-red-500']">{{ validationMessage
                 }}</small>
                 <Button v-if="tournament.status === 'open'" label="Gerar Times e Chaveamento" icon="pi pi-sitemap"
@@ -35,26 +35,26 @@
           </div>
         </AccordionContent>
       </AccordionPanel>
-      <AccordionPanel value="info" class="tournament-wrapper">
-        <AccordionHeader class="tournament-header">
-          <div class="section-title">Informações do Torneio</div>
+      <AccordionPanel value="info" class="flex flex-col gap-4 mb-4">
+        <AccordionHeader class="border-0! border-none! [background:none]! px-0 flex items-center justify-between text-(--p-blue-300)">
+          <div class="section-title text-[11px] font-bold tracking-[.15em] uppercase text-(--p-blue-300) flex items-center gap-2">Informações do Torneio</div>
         </AccordionHeader>
         <AccordionContent>
           <TournamentInfo :tournament="tournament" @registered="handleRegistration" />
         </AccordionContent>
       </AccordionPanel>
-      <AccordionPanel value="bracket" class="tournament-wrapper">
-        <AccordionHeader class="tournament-header">
-          <div class="section-title">Chaveamento</div>
+      <AccordionPanel value="bracket" class="flex flex-col gap-4 mb-4">
+        <AccordionHeader class="border-0! border-none! [background:none]! px-0 flex items-center justify-between text-(--p-blue-300)">
+          <div class="section-title text-[11px] font-bold tracking-[.15em] uppercase text-(--p-blue-300) flex items-center gap-2">Chaveamento</div>
         </AccordionHeader>
         <AccordionContent>
           <TournamentBracket :matches="bracketMatches" :tournament="tournament" :rankings="rankings"
             @update-score="handleUpdateScore" @set-winner="handleSetWinner" @set-stat="handleSetRanking" />
         </AccordionContent>
       </AccordionPanel>
-      <AccordionPanel value="leaderboard" class="tournament-wrapper" v-if="rankings.length > 0">
-        <AccordionHeader class="tournament-header">
-          <div class="section-title">Destaques & Leaderboard</div>
+      <AccordionPanel value="leaderboard" class="flex flex-col gap-4 mb-4" v-if="rankings.length > 0">
+        <AccordionHeader class="border-0! border-none! [background:none]! px-0 flex items-center justify-between text-(--p-blue-300)">
+          <div class="section-title text-[11px] font-bold tracking-[.15em] uppercase text-(--p-blue-300) flex items-center gap-2">Destaques & Leaderboard</div>
         </AccordionHeader>
         <AccordionContent>
           <Leaderboard :rankings="rankings" :teams="teams" />

@@ -3,13 +3,13 @@
     :resolver="resolver" :initialValues="initialValues" submitLabel="Gerar Mensagem" cancelLabel="Fechar"
     :loading="isGenerating" @submit="handleGenerate" @field-change="onFieldChange">
     <template #field-asNotification="{ field }">
-      <div class="flex align-items-center justify-content-between gap-3">
+      <div class="flex items-center justify-between gap-4">
         <label for="asNotification">Gerar para notificação</label>
         <ToggleSwitch inputId="asNotification" v-model="field.value" @update:modelValue="setAsNotification" />
       </div>
     </template>
     <template #extra-actions>
-      <div v-if="initialValues.messageText" class="col-12 flex flex-column md:flex-row gap-2">
+      <div v-if="initialValues.messageText" class="flex-none p-2 w-full flex flex-col md:flex-row gap-2">
         <Button v-if="initialValues.asNotification" label="Enviar Notificação" icon="ri-notification-3-line" fluid
           :loading="isSending" @click="confirmNotification" />
         <Button label="WhatsApp" aria-label="Compartilhar no WhatsApp" icon="pi pi-whatsapp" severity="success" fluid

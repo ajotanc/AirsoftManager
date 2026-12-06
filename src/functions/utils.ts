@@ -1,10 +1,7 @@
-import imageCompression from 'browser-image-compression';
 import dayjs from 'dayjs';
 import { saveAs } from 'file-saver';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { type FormResolverOptions } from '@primevue/forms';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 import { z } from "zod";
 
 import { BUCKET_ID, storage } from '@/services/appwrite';
@@ -15,7 +12,6 @@ import type { Component } from 'vue';
 import type { IPayment } from '@/services/payment';
 
 dayjs.extend(customParseFormat);
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker || '/js/pdf.worker.min.mjs';
 
 export type FormComponent = Component & { name?: string };
 
@@ -203,6 +199,7 @@ export const processImage = async (file: File) => {
   };
 
   try {
+    const { default: imageCompression } = await import('browser-image-compression');
     const compressedBlob = await imageCompression(file, options);
 
     const fileName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
@@ -313,6 +310,9 @@ export const convertPdfToImage = async (file: File): Promise<File> => {
   const arrayBuffer = await file.arrayBuffer();
   const typedArray = new Uint8Array(arrayBuffer);
 
+  // o leitor de PDF só é baixado quando alguém envia um PDF (é grande demais para a abertura do app)
+  const pdfjsLib = await import('pdfjs-dist');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.mjs?url')).default;
   const pdf = await pdfjsLib.getDocument({ data: typedArray, verbosity: 0 }).promise;
   const page = await pdf.getPage(1);
   const viewport = page.getViewport({ scale: 2.0 });

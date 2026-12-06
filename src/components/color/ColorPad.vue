@@ -70,7 +70,7 @@ function setHue(value: number | number[]) {
 </script>
 
 <template>
-  <div class="flex flex-column w-full gap-3">
+  <div class="flex flex-col w-full gap-4">
     <div
       ref="area"
       role="slider"
@@ -79,7 +79,7 @@ function setHue(value: number | number[]) {
       aria-valuemax="100"
       :aria-valuenow="Math.round(s * 100)"
       :aria-valuetext="`${Math.round(s * 100)}% / ${Math.round(v * 100)}%`"
-      class="color-area relative w-full border-round"
+      class="relative w-full rounded-border h-36 cursor-crosshair touch-none"
       aria-label="Saturação e brilho"
       :style="{
         backgroundColor: `hsl(${h} 100% 50%)`,
@@ -91,27 +91,13 @@ function setHue(value: number | number[]) {
       @pointercancel="up"
       @keydown="key"
     >
-      <span class="color-cursor absolute border-circle shadow-2" :style="{ left: `${s * 100}%`, top: `${(1 - v) * 100}%` }" />
+      <span class="absolute rounded-[50%] shadow-2 w-4 h-4 transform-[translate(-50%,-50%)] border-2 border-white pointer-events-none" :style="{ left: `${s * 100}%`, top: `${(1 - v) * 100}%` }" />
     </div>
     <Slider :model-value="h" :min="0" :max="360" class="hue-slider" aria-label="Matiz" @update:model-value="setHue" />
   </div>
 </template>
 
 <style scoped>
-.color-area {
-  height: 9rem;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.color-cursor {
-  width: 1rem;
-  height: 1rem;
-  transform: translate(-50%, -50%);
-  border: 2px solid #fff;
-  pointer-events: none;
-}
-
 .hue-slider {
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
 }

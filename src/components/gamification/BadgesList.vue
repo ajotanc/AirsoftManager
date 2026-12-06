@@ -1,15 +1,15 @@
 <template>
-    <div v-if="showActions" class="flex flex-column md:flex-row justify-content-between align-items-center mb-3">
-        <div class="flex flex-column text-center md:text-left mb-3 md:mb-0">
+    <div v-if="showActions" class="flex flex-col md:flex-row justify-between items-center mb-4">
+        <div class="flex flex-col text-center md:text-left mb-4 md:mb-0">
             <h2 class="text-2xl font-bold m-0">Minhas Conquistas</h2>
             <span class="text-lg">{{ operator.badges?.length || 0 }}/{{ displayedBadges.length }}</span>
         </div>
         <Tag severity="warn" :value="`${operator.featured_badges?.length || 0} / 5 Destaques`" icon="pi pi-star-fill" />
     </div>
 
-    <div class="flex flex-wrap justify-content-center gap-3">
+    <div class="flex flex-wrap justify-center gap-4">
         <div v-for="badge in displayedBadges" :key="badge.slug"
-            class="badge-item flex flex-column justify-content-center align-items-center gap-3 p-3 border-2 border-round transition-lift transition-duration-300 relative"
+            class="badge-item flex flex-col justify-center items-center gap-4 p-4 border-2 border-(--p-gray-300) rounded-border transition-[transform,box-shadow,filter] duration-300 relative w-full max-w-30 bg-(--surface-card) cursor-pointer"
             :class="{
                 'earned-badge': isEarned(badge.slug),
                 'locked-badge': !isEarned(badge.slug),
@@ -20,7 +20,7 @@
             }">
             <BadgeIcon :slug="badge.slug" :earned="isEarned(badge.slug)" size="large" />
 
-            <span class="badge-label font-bold text-xs text-center uppercase">
+            <span class="font-bold text-xs text-center uppercase text-(--text-color)">
                 {{ badge.label }}
             </span>
             <Button v-if="showActions" @click="toggleFeatured(badge.slug)" severity="warn"
@@ -85,15 +85,6 @@ const toggleFeatured = async (slug: string) => {
 </script>
 
 <style scoped>
-.badge-item {
-    width: 100%;
-    max-width: 120px;
-    background: var(--surface-card);
-    border: 1px solid var(--surface-border);
-    cursor: pointer;
-    border: 2px solid var(--p-gray-300);
-}
-
 .badge-item:hover {
     transform: translateY(-5px);
     filter: brightness(1.1);
@@ -109,9 +100,5 @@ const toggleFeatured = async (slug: string) => {
     opacity: 0.6;
     filter: grayscale(1);
     cursor: not-allowed;
-}
-
-.badge-label {
-    color: var(--text-color);
 }
 </style>

@@ -1,23 +1,23 @@
 <template>
   <Dialog :visible="visible" @update:visible="$emit('update:visible', $event)"
     :header="payment?.description || 'Efetuar Pagamento'" modal :closable="true" :key="payment?.$id"
-    :style="{ width: '90vw', maxWidth: '375px' }">
-    <div class="grid">
-      <div v-if="payment?.category === 'goal'" class="col-12">
+    class="w-[90vw]! max-w-93.75!">
+    <div class="flex flex-wrap">
+      <div v-if="payment?.category === 'goal'" class="flex-none p-2 w-full">
         <FloatLabel variant="in">
           <InputNumber v-model="localAmount" mode="currency" currency="BRL" locale="pt-BR" :min="1" fluid input-id="amount" />
           <label for="amount">Quanto deseja contribuir?</label>
         </FloatLabel>
       </div>
 
-      <div class="col-12 flex flex-column align-items-center gap-3">
+      <div class="flex-none p-2 w-full flex flex-col items-center gap-4">
         <div v-if="loading"
-          class="flex justify-content-center align-items-center w-full border-1 border-round border-blue-300 relative"
-          style="height: 326px">
+          class="flex justify-center items-center w-full border rounded-border border-blue-300 relative h-81.5"
+>
           <Skeleton width="276px" height="276px" border-radius="0" />
-          <span class="absolute"><i class="ri-loop-right-line icon-spinner"></i> Atualizando QR Code...</span>
+          <span class="absolute"><i class="ri-loop-right-line animate-spin inline-block"></i> Atualizando QR Code...</span>
         </div>
-        <img v-else :src="localPixData.base64" alt="QR Code Pix" class="w-full border-1 border-round border-blue-300" />
+        <img v-else :src="localPixData.base64" alt="QR Code Pix" class="w-full border rounded-border border-blue-300" />
 
         <InputGroup>
           <IftaLabel>
@@ -32,22 +32,22 @@
 
       <Divider class="px-2 m-2" />
 
-      <div class="col-12 pb-0">
+      <div class="flex-none p-2 w-full pb-0">
         <FileUpload accept="image/*, application/pdf" customUpload @uploader="onUploader" :maxFileSize="MAX_FILE_SIZE"
           fluid chooseLabel="Buscar" uploadLabel="Enviar" :cancel-button-props="{ style: { display: 'none' } }">
           <template #content="{ files, removeFileCallback }">
             <div v-for="(file, index) of files" :key="file.name + file.type + file.size"
-              class="flex align-items-center gap-3 p-2 border-round border-1 border-white-alpha-10 surface-card w-full my-2">
+              class="flex items-center gap-4 p-2 rounded-border border border-white/10 bg-exd-bg w-full my-2">
               <img v-if="file.type.startsWith('image/')" :src="file.objectURL" :alt="file.name"
-                class="w-3rem h-3rem border-round object-fit-cover flex-shrink-0" />
-              <div v-else class="flex align-items-center justify-content-center border-round surface-hover w-3rem h-3rem flex-shrink-0">
+                class="w-12 h-12 rounded-border object-fit-cover shrink-0" />
+              <div v-else class="flex items-center justify-center rounded-border bg-surface-800 w-12 h-12 shrink-0">
                 <i class="ri-file-pdf-2-line text-3xl text-red-500"></i>
               </div>
-              <div class="flex flex-column overflow-hidden flex-grow-1">
+              <div class="flex flex-col overflow-hidden grow">
                 <span class="font-medium text-sm text-truncate">{{ file.name }}</span>
-                <span class="text-xs text-400">{{ formatFileSize(file.size) }}</span>
+                <span class="text-xs text-surface-400">{{ formatFileSize(file.size) }}</span>
               </div>
-              <Button aria-label="Remover arquivo" icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="flex-shrink-0" />
+              <Button aria-label="Remover arquivo" icon="pi pi-times" severity="danger" text rounded @click="removeFileCallback(index)" class="shrink-0" />
             </div>
           </template>
           <template #empty>

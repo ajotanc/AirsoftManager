@@ -1,17 +1,17 @@
 <template>
-  <div class="flex align-items-center justify-content-center min-h-screen px-2 py-2">
-    <div class="surface-card p-4 shadow-3 border-round w-full lg:w-12">
-      <div class="flex justify-content-center align-items-center mb-3">
-        <Button type="button" unstyled class="avatar-wrapper cursor-pointer" aria-label="Alterar foto de perfil" @click="avatarUpload?.choose()">
+  <div class="flex items-center justify-center min-h-screen px-2 py-2">
+    <div class="bg-exd-bg p-6 shadow-3 rounded-border w-full lg:w-full">
+      <div class="flex justify-center items-center mb-4">
+        <Button type="button" unstyled class="avatar-wrapper cursor-pointer p-0 border-0 border-none [background:none] [font:inherit] relative inline-block rounded-[50%] overflow-hidden" aria-label="Alterar foto de perfil" @click="avatarUpload?.choose()">
           <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi pi-user' : undefined"
-            class="text-xl bg-gray-200" size="xlarge" shape="circle" :style="loadingAvatar ? 'opacity: 0.5' : ''" />
+             size="xlarge" shape="circle" :class="['text-xl bg-gray-200', { 'opacity-50': loadingAvatar }]" />
 
-          <div class="avatar-overlay">
+          <div class="avatar-overlay absolute top-0 left-0 w-full aspect-[1] bg-[rgba(0,0,0,0.5)] flex items-center justify-center opacity-0 [transition:opacity_0.3s_ease] rounded-[50%]">
             <i class="pi pi-camera text-white text-xl"></i>
           </div>
 
-          <div v-if="loadingAvatar" class="avatar-loading">
-            <i class="ri-loader-4-line icon-spinner text-white text-2xl"></i>
+          <div v-if="loadingAvatar" class="absolute top-0 left-0 w-full aspect-[1] flex items-center justify-center bg-[rgba(0,0,0,0.3)] z-20 rounded-[50%]">
+            <i class="ri-loader-4-line animate-spin text-white text-2xl"></i>
           </div>
         </Button>
         <!-- seletor de arquivo do PrimeVue (escondido): o botão acima o abre -->
@@ -19,11 +19,11 @@
           @select="handleUpdateAvatar" />
       </div>
 
-      <div class="flex justify-content-center mb-3">
+      <div class="flex justify-center mb-4">
         <RatingRank :rating="operator.rating" />
       </div>
 
-      <Message v-if="!authStore.isProfileComplete" severity="error" class="mb-3" closable>
+      <Message v-if="!authStore.isProfileComplete" severity="error" class="mb-4" closable>
         <strong>Complete seu perfil para acessar todas as funcionalidades do sistema.</strong>
       </Message>
 
@@ -132,47 +132,7 @@ const handleUpdateAvatar = async (event: FileUploadSelectEvent) => {
 </script>
 
 <style scoped>
-.avatar-wrapper {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  position: relative;
-  display: inline-block;
-  border-radius: 50%;
-  overflow: hidden;
-}
-
-.avatar-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 1;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  border-radius: 50%;
-}
-
 .avatar-wrapper:hover .avatar-overlay {
   opacity: 1;
-}
-
-.avatar-loading {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(0, 0, 0, 0.3);
-  z-index: 20;
-  border-radius: 50%;
 }
 </style>

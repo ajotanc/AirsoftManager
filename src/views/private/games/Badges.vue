@@ -1,5 +1,5 @@
 <template>
-  <div class="p-3">
+  <div class="p-4">
     <BadgesList v-model:operator="operator" :showActions="true" />
   </div>
 </template>

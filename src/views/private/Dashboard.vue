@@ -1,11 +1,11 @@
 <template>
-  <div v-if="!isActiveOperator" class="col-12">
-    <Card class="border-top-3 border-red-500 text-center">
+  <div v-if="!isActiveOperator" class="flex-none p-2 w-full">
+    <Card class="border-t-[3px] border-red-500 text-center">
       <template #content>
-        <div class="flex flex-column gap-3">
+        <div class="flex flex-col gap-4">
           <i class="pi pi-lock text-4xl text-red-500"></i>
           <h2 class="m-0">Aguardando Aprovação</h2>
-          <div class="flex flex-column gap-1">
+          <div class="flex flex-col gap-1">
             <span>Aguardando validação do comando.</span>
             <span>Finalize o seu cadastro, <span class="font-bold cursor-pointer text-red-500"
                 @click="$router.push('/profile')">clique aqui</span>!</span>
@@ -15,38 +15,38 @@
     </Card>
   </div>
 
-  <div v-else-if="isActiveOperator" class="grid p-3">
-    <div class="col-12 flex justify-content-end pt-0 pr-0">
+  <div v-else-if="isActiveOperator" class="flex flex-wrap p-4">
+    <div class="flex-none w-full flex justify-end px-2 pt-2">
       <NotificationBell />
     </div>
 
-    <div class="col-12">
+    <div class="flex-none p-2 w-full">
       <Level :operator="operator" :qrcode="true" />
     </div>
 
     <template v-if="!isVisitor">
-      <div class="col-12">
+      <div class="flex-none p-2 w-full">
         <FinanceHealthCard />
       </div>
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <Card @click="$router.push('/administrative/finance/payments')" class="cursor-pointer">
           <template #title>Financeiro</template>
           <template #content>{{ openPayments.length }} Pagamento(s) em aberto</template>
         </Card>
       </div>
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <Card @click="$router.push('/administrative/school')" class="cursor-pointer">
           <template #title>Escola</template>
           <template #content>{{ missingCerts?.length }} Prova(s) pendente(s)</template>
         </Card>
       </div>
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <Card @click="$router.push('/arsenal')" class="cursor-pointer">
           <template #title>Arma(s)</template>
           <template #content>{{ arsenal.length }} Arma(s) cadastrada(s)</template>
         </Card>
       </div>
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <Card @click="$router.push('/loadout')" class="cursor-pointer">
           <template #title>Loadout(s)</template>
           <template #content>{{ loadout.length }} Loadout(s) cadastrado(s)</template>
@@ -54,7 +54,7 @@
       </div>
     </template>
 
-    <div v-if="showTacticalMap" class="col-12">
+    <div v-if="showTacticalMap" class="flex-none p-2 w-full">
       <Card>
         <template #title>Mapa Tático</template>
         <template #content>
@@ -63,7 +63,7 @@
       </Card>
     </div>
 
-    <div class="col-12" v-if="isTournamentActive">
+    <div class="flex-none p-2 w-full" v-if="isTournamentActive">
       <Card>
         <template #title>Torneio(s)</template>
         <template #content>
@@ -72,7 +72,7 @@
       </Card>
     </div>
 
-    <div class="col-12">
+    <div class="flex-none p-2 w-full">
       <Card>
         <template #title>Cronograma</template>
         <template #content>
@@ -81,7 +81,7 @@
       </Card>
     </div>
 
-    <div class="col-12">
+    <div class="flex-none p-2 w-full">
       <Card>
         <template #content>
           <OperatorList />
@@ -89,7 +89,7 @@
       </Card>
     </div>
 
-    <div class="col-12">
+    <div class="flex-none p-2 w-full">
       <Card>
         <template #title>Evento(s)</template>
         <template #content>
@@ -99,7 +99,7 @@
     </div>
 
     <template v-if="!isVisitor">
-      <div class="col-12">
+      <div class="flex-none p-2 w-full">
         <Card>
           <template #title>Meta(s)</template>
           <template #content>
@@ -107,7 +107,7 @@
           </template>
         </Card>
       </div>
-      <div class="col-12">
+      <div class="flex-none p-2 w-full">
         <Card>
           <template #title>Aniversariante(s)</template>
           <template #content>
@@ -118,11 +118,11 @@
     </template>
   </div>
 
-  <nav v-if="visibleActions.length" class="admin-nav-container shadow-3" aria-label="Atalhos de gestão">
+  <nav v-if="visibleActions.length" class="admin-nav-container shadow-3 p-4 [--p-button-sm-icon-only-width:2.25rem] fixed bottom-4 left-1/2 transform-[translateX(-50%)] w-[90vw] max-w-93.75 bg-(--p-card-background) rounded-(--p-card-border-radius) z-1 flex items-center justify-between" aria-label="Atalhos de gestão">
     <div v-for="(item, index) in visibleActions" :key="index" class="nav-item">
-      <Button v-if="item.to" as="router-link" :to="item.to" :icon="item.icon" rounded class="no-underline"
+      <Button v-if="item.to" as="router-link" :to="item.to" :icon="item.icon" rounded size="small" class="no-underline"
         :aria-label="item.label" v-tooltip.top="item.label" />
-      <Button v-else type="button" :icon="item.icon" rounded class="no-underline" :aria-label="item.label"
+      <Button v-else type="button" :icon="item.icon" rounded size="small" class="no-underline" :aria-label="item.label"
         v-tooltip.top="item.label" @click="item.command" />
     </div>
   </nav>
@@ -211,20 +211,7 @@ const visibleActions = computed(() => adminActions.filter((action) => authStore.
 </script>
 
 <style>
-.admin-nav-container {
-  position: fixed;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 90vw;
-  max-width: 375px;
-  background: var(--p-card-background);
-  border-radius: var(--p-card-border-radius);
-  box-shadow: var(--p-card-shadow);
-  padding: 1rem;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.admin-nav-container .p-button .p-button-icon {
+  font-size: 1rem;
 }
 </style>

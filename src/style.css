@@ -1,291 +1,452 @@
-/* Tailwind sem preflight (reset global), para coexistir com o PrimeFlex até a migração. */
-@layer theme, base, components, utilities;
+/*
+ * Tailwind v4. Ordem das camadas (a mesma do cssLayer do PrimeVue em main.ts): os utilitários vencem o PrimeVue,
+ * e o CSS de componente (<style> nos .vue, sem camada) vence os dois.
+ * Sem o preflight (reset global): o app foi desenhado sobre os estilos padrão do navegador.
+ */
+@layer theme, base, primevue, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "primeicons/primeicons.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 @plugin "tailwindcss-primeui";
+
+/* classes montadas em tempo de execução (ícone colorido do ColumnContent) */
+@source inline("text-{primary,yellow}-500");
+
+@theme {
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1536px;
+
+  /* tamanhos usados pelo app; a altura da linha segue a proporção padrão do Tailwind */
+  --text-xxs: 0.6rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2rem;
+  --text-5xl: 2.5rem;
+  --text-6xl: 3rem;
+
+  --shadow-1: 0px 3px 5px rgba(0, 0, 0, 0.02), 0px 0px 2px rgba(0, 0, 0, 0.05), 0px 1px 4px rgba(0, 0, 0, 0.08);
+  --shadow-2: 0px 4px 10px rgba(0, 0, 0, 0.03), 0px 0px 2px rgba(0, 0, 0, 0.06), 0px 2px 6px rgba(0, 0, 0, 0.12);
+  --shadow-3: 0px 1px 8px rgba(0, 0, 0, 0.08), 0px 3px 4px rgba(0, 0, 0, 0.1), 0px 1px 4px -1px rgba(0, 0, 0, 0.1);
+  --shadow-4: 0px 1px 10px rgba(0, 0, 0, 0.12), 0px 4px 5px rgba(0, 0, 0, 0.14), 0px 2px 4px -1px rgba(0, 0, 0, 0.2);
+}
+
+/* as paletas do tema do PrimeVue, no lugar das paletas padrão do Tailwind */
+@theme inline {
+  --color-blue-50: var(--p-blue-50);
+  --color-blue-100: var(--p-blue-100);
+  --color-blue-200: var(--p-blue-200);
+  --color-blue-300: var(--p-blue-300);
+  --color-blue-400: var(--p-blue-400);
+  --color-blue-500: var(--p-blue-500);
+  --color-blue-600: var(--p-blue-600);
+  --color-blue-700: var(--p-blue-700);
+  --color-blue-800: var(--p-blue-800);
+  --color-blue-900: var(--p-blue-900);
+  --color-gray-50: var(--p-gray-50);
+  --color-gray-100: var(--p-gray-100);
+  --color-gray-200: var(--p-gray-200);
+  --color-gray-300: var(--p-gray-300);
+  --color-gray-400: var(--p-gray-400);
+  --color-gray-500: var(--p-gray-500);
+  --color-gray-600: var(--p-gray-600);
+  --color-gray-700: var(--p-gray-700);
+  --color-gray-800: var(--p-gray-800);
+  --color-gray-900: var(--p-gray-900);
+  --color-green-50: var(--p-green-50);
+  --color-green-100: var(--p-green-100);
+  --color-green-200: var(--p-green-200);
+  --color-green-300: var(--p-green-300);
+  --color-green-400: var(--p-green-400);
+  --color-green-500: var(--p-green-500);
+  --color-green-600: var(--p-green-600);
+  --color-green-700: var(--p-green-700);
+  --color-green-800: var(--p-green-800);
+  --color-green-900: var(--p-green-900);
+  --color-red-50: var(--p-red-50);
+  --color-red-100: var(--p-red-100);
+  --color-red-200: var(--p-red-200);
+  --color-red-300: var(--p-red-300);
+  --color-red-400: var(--p-red-400);
+  --color-red-500: var(--p-red-500);
+  --color-red-600: var(--p-red-600);
+  --color-red-700: var(--p-red-700);
+  --color-red-800: var(--p-red-800);
+  --color-red-900: var(--p-red-900);
+  --color-yellow-50: var(--p-yellow-50);
+  --color-yellow-100: var(--p-yellow-100);
+  --color-yellow-200: var(--p-yellow-200);
+  --color-yellow-300: var(--p-yellow-300);
+  --color-yellow-400: var(--p-yellow-400);
+  --color-yellow-500: var(--p-yellow-500);
+  --color-yellow-600: var(--p-yellow-600);
+  --color-yellow-700: var(--p-yellow-700);
+  --color-yellow-800: var(--p-yellow-800);
+  --color-yellow-900: var(--p-yellow-900);
+  --color-orange-100: var(--p-orange-100);
+  --color-orange-500: var(--p-orange-500);
+  --color-orange-800: var(--p-orange-800);
+  --color-purple-500: var(--p-purple-500);
+}
+
+/*
+ * Tokens de cor, na proporção 60/30/10. As cores vêm do tema do PrimeVue (theme/exodo-preset.ts); aqui elas ganham o papel.
+ *   60% base      -> bg-exd-bg, bg-exd-bg-muted (fundo da página, calhas, respiro)
+ *   30% estrutura -> bg-exd-surface, bg-exd-brand, border-exd-border, text-exd-heading/text/soft/muted
+ *   10% acento    -> *-exd-accent (CTA, foco, link, estado ativo). Não usar em fundo amplo nem em enfeite.
+ */
+@theme inline {
+  --color-exd-bg: var(--p-surface-0);
+  --color-exd-bg-muted: var(--p-surface-50);
+  --color-exd-surface: var(--p-surface-100);
+  --color-exd-border: var(--p-surface-200);
+  --color-exd-muted: var(--p-surface-500);
+  --color-exd-soft: var(--p-surface-600);
+  --color-exd-text: var(--p-surface-700);
+  --color-exd-heading: var(--p-surface-900);
+  --color-exd-brand: var(--p-surface-950);
+  --color-exd-accent: var(--p-primary-color);
+  --color-exd-accent-contrast: var(--p-primary-contrast-color);
+  --color-exd-accent-soft: var(--p-primary-50);
+}
 
 :root {
   --font-family: "Google Sans Flex Variable", system-ui, -apple-system, sans-serif;
 }
 
+@layer base {
+  * {
+    font-family: var(--font-family);
+    font-optical-sizing: auto;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--p-content-background);
+  }
+  /* tamanho do ícone do Remix: perde para a regra do componente do PrimeVue e para os utilitários */
+  [class^="ri-"],
+  [class*=" ri-"] {
+    font-weight: normal;
+    font-variant: normal;
+    text-transform: none;
+    display: inline-block;
+    font-size: var(--p-icon-size);
+  }
+}
+
+/* ícones são sempre justos: o text-* aumenta o desenho sem aumentar a linha */
+.pi,
+[class^="ri-"],
+[class*=" ri-"] {
+  line-height: 1;
+}
+
+/* barra de rolagem: pseudo-elementos do navegador, sem utilitário */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--surface-ground);
-}
-
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-border);
   border-radius: 4px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--primary-color);
-}
-
-* {
-  font-family: var(--font-family);
-  font-optical-sizing: auto;
-}
-
-body {
-  margin: 0;
-  padding: 0;
-  font-family: var(--font-family);
-  background-color: var(--p-content-background);
-  color: var(--text-color);
-}
-
-#app {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.grid {
-  margin-right: 0 !important;
-  margin-left: 0 !important;
-  margin-top: 0 !important;
-}
-
-[class^="ri-"],
-[class*=" ri-"] {
-  font-weight: normal;
-  font-variant: normal;
-  text-transform: none;
-  line-height: 1;
-  display: inline-block;
-  font-size: var(--p-icon-size);
-}
-
-.rich-text-content {
-  max-width: 100%;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-all;
-}
-
-.rich-text-content p {
-  margin: 0;
-}
-
-.text-html {
-  max-width: 100%; 
-  margin: 0 auto; 
-  line-height: 1.6;
-  overflow-wrap: break-word; 
-  word-break: normal; 
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  hyphens: auto;
-  text-align: left;
-}
-
-.text-html p {
-  margin-bottom: 1rem;
-}
-
-.text-html p:last-child {
-  margin-bottom: 0;
-}
-
-.text-html strong {
-  font-weight: 700;
-}
-
-.text-html ul,
-.text-html ol {
-  margin-bottom: 1.5rem;
-  padding-left: 1.5rem;
-}
-
-.text-xxs {
-  font-size: 0.6rem !important;
-}
-
-.p-avatar img {
-  object-fit: cover;
-}
-
-.icon-spinner {
-  animation: spin 1s linear infinite;
-}
-
-
-.pulse {
-  animation: pulse;
-}
-
-.blink {
-  animation: fade;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
+/*
+ * Ajustes do PrimeVue: alcançam elementos internos dos componentes, que não recebem classe.
+ * Ficam em "components": vencem o tema do PrimeVue e perdem para um utilitário posto no template.
+ */
+@layer components {
+  .p-avatar img {
+    object-fit: cover;
   }
 
-  100% {
-    transform: rotate(360deg);
+  /* Botão com texto tem a mesma altura dos campos (input/select com FloatLabel "in" = 46px); os só com ícone ficam compactos */
+  .p-button:not(.p-button-icon-only) {
+    min-height: 2.875rem;
+  }
+
+  /* Botão dentro do grupo de input: quadrado 1:1 com a altura do campo (largura explícita igual à altura), mantendo o canto externo arredondado do grupo */
+  .p-inputgroupaddon:has(.p-button) {
+    padding: 0;
+    overflow: hidden;
+    flex: none;
+    width: 2.875rem;
+    min-width: 0;
+  }
+
+  /* nos cabeçalhos de tabela os campos têm 34px */
+  .p-datatable-header .p-inputgroupaddon:has(.p-button) {
+    width: 2.125rem;
+  }
+
+  /*
+   * Tabelas no celular: cada linha vira um cartão, com o título da coluna ao lado do valor (data-label, posto
+   * pelo pt de main.ts). O !important vence o min-width inline do tableStyle e as larguras postas nas colunas.
+   */
+  @media (width < 48rem) {
+    .p-datatable-table,
+    .p-datatable-tbody,
+    .p-datatable-tbody > tr {
+      display: block;
+      min-width: 0 !important;
+    }
+
+    .p-datatable-thead,
+    .p-datatable-tfoot {
+      display: none;
+    }
+
+    .p-datatable-tbody > tr {
+      margin: 0.75rem;
+      padding-block: 0.5rem;
+      border: 1px solid var(--p-content-border-color);
+      border-radius: var(--p-content-border-radius);
+    }
+
+    .p-datatable-tbody > tr > td {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      width: auto !important;
+      min-width: 0 !important;
+      padding: 0.375rem 0.75rem !important;
+      border: 0 !important;
+      text-align: right !important;
+      overflow-wrap: anywhere;
+    }
+
+    .p-datatable-tbody > tr > td[data-label]::before {
+      content: attr(data-label);
+      margin-right: auto;
+      color: var(--color-exd-muted);
+      font-weight: 600;
+      text-align: left;
+    }
+
+    /* linha vazia e linha expandida ocupam o cartão inteiro */
+    .p-datatable-tbody > tr > td[colspan] {
+      display: block;
+      text-align: center !important;
+    }
   }
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(0.9);
-  }
-
-  75% {
-    transform: scale(0.95);
-  }
-
-  100% {
-    transform: scale(0.9);
-  }
-}
-
-@keyframes fade {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0;
-  }
-}
-/* Botão com texto tem a mesma altura dos campos (input/select com FloatLabel "in" = 46px); os só com ícone ficam compactos */
-.p-button:not(.p-button-icon-only) {
-  min-height: 2.875rem;
-}
-
-/* Botão dentro do grupo de input: quadrado 1:1 com a altura do campo (largura explícita igual à altura), mantendo o canto externo arredondado do grupo */
-.p-inputgroupaddon:has(.p-button) {
-  padding: 0;
-  overflow: hidden;
-  flex: none;
-  width: 2.875rem;
-  min-width: 0;
-}
-/* nos cabeçalhos de tabela os campos têm 34px */
-.p-datatable-header .p-inputgroupaddon:has(.p-button) {
-  width: 2.125rem;
-}
+/* fora de camada: precisam vencer o !important do próprio PrimeVue e a regra do botão só com ícone */
 .p-inputgroupaddon .p-button {
   border-radius: 0;
-  /* important: a regra do botão só com ícone (2.5rem) é mais específica e deixava o botão solto dentro do grupo */
   width: 100% !important;
   height: 100% !important;
 }
 
-/* MultiSelect com chips: a mesma altura (46px) dos campos; o chip fica pequeno, alinhado ao rótulo e com folga em cima e embaixo */
-.p-floatlabel-in .p-multiselect-display-chip .p-multiselect-label:has(.p-chip) {
-  padding-block: 1.25rem 0.1875rem !important;
-  padding-inline-start: 0.625rem !important;
-}
-.p-multiselect-display-chip .p-multiselect-label .p-chip {
-  padding-block: 0;
-  padding-inline: 0.5rem 0.375rem;
-  gap: 0.25rem;
-  height: 1.25rem;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-.p-multiselect-display-chip .p-multiselect-label .p-chip-label {
-  line-height: inherit;
-}
-.p-multiselect-display-chip .p-multiselect-label .p-chip-remove-icon {
-  width: 0.75rem;
-  height: 0.75rem;
+@layer components {
+  /* MultiSelect com chips: a mesma altura (46px) dos campos; o chip fica pequeno, alinhado ao rótulo e com folga em cima e embaixo */
+  .p-floatlabel-in .p-multiselect-display-chip .p-multiselect-label:has(.p-chip) {
+    padding-block: 1.25rem 0.1875rem;
+    padding-inline-start: 0.625rem;
+  }
+
+  .p-multiselect-display-chip .p-multiselect-label .p-chip {
+    padding-block: 0;
+    padding-inline: 0.5rem 0.375rem;
+    gap: 0.25rem;
+    height: 1.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .p-multiselect-display-chip .p-multiselect-label .p-chip-label {
+    line-height: inherit;
+  }
+
+  .p-multiselect-display-chip .p-multiselect-label .p-chip-remove-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  /* Carregamento do PrimeVue: o desenho padrão é um anel tracejado que fica serrilhado girando; troca por um arco liso */
+  svg.p-icon.p-icon-spin {
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+  }
+
+  svg.p-icon.p-icon-spin > * {
+    display: none;
+  }
+
+  /* Spinner do botão em carregamento: um pouco maior para acompanhar o texto de 46px de altura */
+  .p-button .p-button-loading-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  /* Botão só com ícone é sempre quadrado 1:1 (40px). Ao lado de campos/botões de 46px, use a classe .btn-field para chegar nos 46px. */
+  .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .p-button-icon-only.btn-field:not(.p-button-sm):not(.p-button-lg) {
+    width: 2.875rem;
+    height: 2.875rem;
+  }
+
+  /* Ícone de campo (calendário do DatePicker, setas do InputNumber em linha): quadrado 1:1 com a altura do campo (46px) */
+  .p-datepicker > .p-datepicker-dropdown,
+  .p-inputnumber-horizontal .p-inputnumber-button {
+    width: 2.875rem;
+    height: auto;
+    align-self: stretch;
+  }
+
+  /* Cabeçalho e rodapé de tabela: campos sem rótulo flutuante têm ~34px, então os botões seguem a mesma altura (e os só de ícone são 34x34, 1:1) */
+  .p-datatable-header .p-button:not(.p-button-icon-only),
+  .p-datatable-footer .p-button:not(.p-button-icon-only),
+  .p-paginator .p-button:not(.p-button-icon-only) {
+    min-height: 0;
+  }
+
+  .p-datatable-header .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
+  .p-datatable-footer .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
+  .p-paginator .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
+    width: 2.125rem;
+    height: 2.125rem;
+  }
+
+  /* o interruptor não encolhe quando o texto ao lado ocupa a linha (celular) */
+  .p-toggleswitch {
+    flex-shrink: 0;
+  }
+
+  /* Alvos de toque: a área clicável cresce, o desenho e o espaçamento continuam os mesmos */
+  .p-toggleswitch-input {
+    top: -0.6875rem;
+    left: -0.25rem;
+    width: calc(100% + 0.5rem);
+    height: calc(100% + 1.375rem);
+  }
+
+  .p-checkbox-input {
+    top: -0.5rem;
+    left: -0.5rem;
+    width: calc(100% + 1rem);
+    height: calc(100% + 1rem);
+  }
+
+  /* botão só com ícone: a área de toque chega a 44px sem mudar o desenho (fora de grupos, paginador e campos, onde os vizinhos encostam); o overflow do PrimeVue cortaria o pseudo-elemento */
+  .p-button.p-button-icon-only:not(.p-inputgroup .p-button, .p-paginator .p-button, .p-datepicker-dropdown, .p-inputnumber-button) {
+    overflow: visible;
+  }
+
+  .p-button.p-button-icon-only:not(.p-inputgroup .p-button, .p-paginator .p-button, .p-datepicker-dropdown, .p-inputnumber-button)::before {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+  }
+
+  .p-carousel-indicator-list {
+    flex-wrap: wrap;
+  }
+
+  .p-carousel-indicator-button {
+    padding: 0.5rem;
+    border-radius: 50%;
+    background-clip: content-box;
+  }
+
+  .p-breadcrumb-item-link {
+    min-height: 1.5rem;
+    margin-block: -0.125rem;
+  }
+
+  .p-breadcrumb-home-item .p-breadcrumb-item-link {
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    margin: -0.75rem -0.9375rem;
+  }
+
+  /* Botão com texto ao lado de botões só com ícone: os mesmos 40px */
+  .p-button.btn-icon-height:not(.p-button-icon-only) {
+    min-height: 2.5rem;
+  }
+
+  .p-tag.p-component {
+    padding: 0.5rem 0.625rem;
+  }
+
+  /* Centralização óptica em badges e tags: remove a folga da fonte acima/abaixo e centraliza em grade */
+  .p-badge.p-component {
+    display: inline-grid;
+    place-items: center;
+    line-height: 1;
+    text-box: trim-both cap alphabetic;
+  }
+
+  .p-tag-label {
+    display: block;
+    text-box: trim-both cap alphabetic;
+  }
+
+  /* HTML vindo do editor (v-html): não há onde pôr classe nos elementos de dentro */
+  .rich-text-content {
+    max-width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-all;
+  }
+
+  .rich-text-content p {
+    margin: 0;
+  }
+
+  .text-html {
+    max-width: 100%;
+    margin: 0 auto;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+    word-break: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    hyphens: auto;
+    text-align: left;
+  }
+
+  .text-html p {
+    margin-bottom: 1rem;
+  }
+
+  .text-html p:last-child {
+    margin-bottom: 0;
+  }
+
+  .text-html strong {
+    font-weight: 700;
+  }
+
+  .text-html ul,
+  .text-html ol {
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+  }
 }
 
-/* Carregamento do PrimeVue: o desenho padrão é um anel tracejado que fica serrilhado girando; troca por um arco liso */
-svg.p-icon.p-icon-spin {
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-}
-svg.p-icon.p-icon-spin > * {
-  display: none;
-}
-
-/* Spinner do botão em carregamento: um pouco maior para acompanhar o texto de 46px de altura */
-.p-button .p-button-loading-icon {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-/* Botão só com ícone é sempre quadrado 1:1 (40px). Ao lado de campos/botões de 46px, use a classe .btn-field para chegar nos 46px. */
-.p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-.p-button-icon-only.btn-field:not(.p-button-sm):not(.p-button-lg) {
-  width: 2.875rem;
-  height: 2.875rem;
-}
-
-/* Ícone de campo (calendário do DatePicker, setas do InputNumber em linha): quadrado 1:1 com a altura do campo (46px) */
-.p-datepicker > .p-datepicker-dropdown,
-.p-inputnumber-horizontal .p-inputnumber-button {
-  width: 2.875rem;
-  height: auto;
-  align-self: stretch;
-}
-
-/* Cabeçalho e rodapé de tabela: campos sem rótulo flutuante têm ~34px, então os botões seguem a mesma altura (e os só de ícone são 34x34, 1:1) */
-.p-datatable-header .p-button:not(.p-button-icon-only),
-.p-datatable-footer .p-button:not(.p-button-icon-only),
-.p-paginator .p-button:not(.p-button-icon-only) {
-  min-height: 0;
-}
-.p-datatable-header .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
-.p-datatable-footer .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button),
-.p-paginator .p-button-icon-only:not(.p-button-sm):not(.p-button-lg):not(.p-datepicker-dropdown):not(.p-inputnumber-button) {
-  width: 2.125rem;
-  height: 2.125rem;
-}
-
-/* o interruptor não encolhe quando o texto ao lado ocupa a linha (celular) */
-.p-toggleswitch {
-  flex-shrink: 0;
-}
-
-/* Botão com texto ao lado de botões só com ícone: os mesmos 40px */
-.p-button.btn-icon-height:not(.p-button-icon-only) {
-  min-height: 2.5rem;
-}
-
-.p-tag.p-component {
-  padding: 0.5rem 0.625rem;
-}
-
-/* Centralização óptica em badges e tags: remove a folga da fonte acima/abaixo e centraliza em grade */
-.p-badge.p-component {
-  display: inline-grid;
-  place-items: center;
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
-}
-
-.p-tag-label {
-  display: block;
-  text-box: trim-both cap alphabetic;
-}
-
-/* transições com propriedades nomeadas (o PrimeFlex só tem colors e transform) */
-.transition-fade {
-  transition-property: opacity, filter, scale;
-}
-
-.transition-lift {
-  transition-property: transform, box-shadow, filter;
+/* no celular o realce padrão do toque é um quadrado azul, mesmo em botão redondo; o foco pelo teclado continua visível */
+.p-button {
+  -webkit-tap-highlight-color: transparent;
 }

@@ -137,6 +137,10 @@ const ExodoPreset = definePreset(Aura, {
         },
       }
     },
+    floatlabel: {
+      root: { active: { fontSize: "0.75rem" } },
+      in: { active: { top: "0.375rem" } },
+    },
     rating: {
       icon: {
         // Ícones precisam de 3:1 sobre branco: yellow.600 = 3,07:1.
@@ -166,11 +170,13 @@ const ExodoPreset = definePreset(Aura, {
     },
     carousel: {
       indicatorList: {
-        padding: '0.5rem 0 0',
+        padding: '0',
+        gap: '0',
       },
       indicator: {
-        width: '0.5rem',
-        height: '0.5rem',
+        // área de toque de 24px; a bolinha de 8px é desenhada pelo style.css
+        width: '1.5rem',
+        height: '1.5rem',
       }
     },
   },

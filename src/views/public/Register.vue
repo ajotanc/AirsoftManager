@@ -1,14 +1,14 @@
 <template>
-  <div class="flex align-items-center justify-content-center flex-1 surface-ground p-3">
-    <div class="surface-card p-4 shadow-3 border-round w-full lg:w-4">
-      <div class="text-center mb-3">
-        <Image src="/images/exd.webp" :alt="TEAM_NAME" imageClass="w-6rem h-6rem" />
-        <h1 class="text-900 text-3xl font-bold uppercase m-0">JUNTE-SE A NÓS</h1>
-        <span class="text-sm font-italic m-0">Onde a estratégia encontra a irmandade.</span>
+  <div class="flex items-center justify-center flex-1 bg-exd-bg-muted p-4">
+    <div class="bg-exd-bg p-6 shadow-3 rounded-border w-full lg:w-1/3">
+      <div class="text-center mb-4">
+        <Image src="/images/exd.webp" :alt="TEAM_NAME" imageClass="w-24 h-24" />
+        <h1 class="text-exd-heading text-3xl font-bold uppercase m-0">JUNTE-SE A NÓS</h1>
+        <span class="text-sm italic m-0">Onde a estratégia encontra a irmandade.</span>
       </div>
 
-      <Form :resolver="resolver" :initialValues="initialValues" @submit="handleRegister" class="flex flex-column gap-4">
-        <FormField name="name" v-slot="$field" class="flex flex-column gap-2">
+      <Form :resolver="resolver" :initialValues="initialValues" @submit="handleRegister" class="flex flex-col gap-6">
+        <FormField name="name" v-slot="$field" class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <InputText id="name" type="text" autocomplete="name" class="w-full" v-model="$field.value" fluid />
             <label for="name">Nome Completo</label>
@@ -17,7 +17,7 @@
             {{ $field.error.message }}
           </Message>
         </FormField>
-        <FormField name="email" v-slot="$field" class="flex flex-column gap-2">
+        <FormField name="email" v-slot="$field" class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <InputText id="email" type="text" autocomplete="email" class="w-full" v-model="$field.value" fluid />
             <label for="email">E-mail</label>
@@ -26,7 +26,7 @@
             {{ $field.error.message }}
           </Message>
         </FormField>
-        <FormField v-if="$props.role === 'visitor'" name="team" v-slot="$field" class="flex flex-column gap-2">
+        <FormField v-if="$props.role === 'visitor'" name="team" v-slot="$field" class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <Select inputId="team" ariaLabelledby="team_label" :options="TEAMS" class="w-full" v-model="$field.value" fluid filter />
             <label id="team_label" for="team">Equipe</label>
@@ -35,7 +35,7 @@
             {{ $field.error.message }}
           </Message>
         </FormField>
-        <FormField name="password" v-slot="$field" class="flex flex-column gap-2">
+        <FormField name="password" v-slot="$field" class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <Password inputId="password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
             <label for="password">Senha</label>
@@ -45,7 +45,7 @@
               variant="simple">{{ error.message }}</Message>
           </template>
         </FormField>
-        <FormField name="confirmPassword" v-slot="$field" class="flex flex-column gap-2">
+        <FormField name="confirmPassword" v-slot="$field" class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <Password inputId="confirm_password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" v-model="$field.value" fluid />
             <label for="confirm_password">Confirmar Senha</label>
@@ -55,17 +55,17 @@
           </Message>
         </FormField>
 
-        <FormField name="consent" v-slot="$field" class="flex flex-column gap-2">
-          <p id="consent_purpose" class="m-0 text-sm text-600">
+        <FormField name="consent" v-slot="$field" class="flex flex-col gap-2">
+          <p id="consent_purpose" class="m-0 text-sm text-exd-soft">
             Usamos seus dados para criar sua conta e gerir sua participação na equipe.
           </p>
-          <div class="flex align-items-start gap-2">
+          <div class="flex items-start gap-2">
             <Checkbox v-model="$field.value" binary inputId="consent" aria-describedby="consent_purpose" />
-            <label for="consent" class="text-sm line-height-3">
+            <label for="consent" class="text-sm leading-normal">
               Li e aceito os
-              <RouterLink to="/terms" target="_blank" class="consent-link">Termos de Uso</RouterLink>
+              <RouterLink to="/terms" target="_blank" class="text-exd-accent underline underline-offset-[0.2em]">Termos de Uso</RouterLink>
               e a
-              <RouterLink to="/privacy" target="_blank" class="consent-link">Política de Privacidade</RouterLink>.
+              <RouterLink to="/privacy" target="_blank" class="text-exd-accent underline underline-offset-[0.2em]">Política de Privacidade</RouterLink>.
             </label>
           </div>
           <Message v-if="$field.invalid" severity="error" size="small" variant="simple">
@@ -167,10 +167,3 @@ const handleRegister = async ({ valid, values }: FormSubmitEvent) => {
   }
 };
 </script>
-<style scoped>
-.consent-link {
-  color: var(--p-primary-color);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-</style>

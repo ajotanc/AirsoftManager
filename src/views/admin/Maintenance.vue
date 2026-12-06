@@ -18,7 +18,7 @@
 
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
-        <div v-else class="flex gap-2 justify-content-center">
+        <div v-else class="flex gap-2 justify-center">
           <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" @click="editMaintenance(data)"
             :disabled="data.status === 'completed'" />
           <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" @click="confirmDelete(data)"
@@ -35,14 +35,14 @@
           <Select inputId="operator" ariaLabelledby="operator_label" v-model="$field.value" :options="availableOperators" optionLabel="codename"
             optionValue="$id" class="w-full" :class="{ 'p-invalid': $field.invalid }" @update:model-value="getArsenalData" fluid>
             <template #option="slotProps">
-              <div class="flex align-items-center gap-2">
+              <div class="flex items-center gap-2">
                 <Avatar :image="slotProps.option.avatar" :icon="!slotProps.option.avatar ? 'pi pi-user' : undefined" shape="circle" size="small" />
                 <span>{{ slotProps.option.codename }}</span>
               </div>
             </template>
 
             <template #value="slotProps">
-              <div v-if="slotProps.value" class="flex align-items-center gap-2">
+              <div v-if="slotProps.value" class="flex items-center gap-2">
                 <Avatar :image="getOperatorData(slotProps.value)?.avatar" shape="circle" size="small" />
                 <span>{{ getOperatorData(slotProps.value)?.codename || 'Carregando...' }}</span>
               </div>

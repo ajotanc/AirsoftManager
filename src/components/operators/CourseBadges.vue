@@ -1,12 +1,12 @@
 <template>
-  <div class="flex flex-wrap align-items-center justify-content-center gap-1">
-    <div v-for="badge in courseGroups" :key="badge.key" class="course-badge-box"
+  <div class="flex flex-wrap items-center justify-center gap-1">
+    <div v-for="badge in courseGroups" :key="badge.key" class="flex items-center justify-center"
       :class="[sizeClass, badge.hasCourse ? 'earned' : 'unearned']">
       <Image :src="badge.image" :alt="badge.label" preview
         v-tooltip.top="`${badge.hasCourse ? badge.label : `${badge.label} (Não concluído)`}`">
         <template #original="{ class: className, style: styleName, previewCallback }">
-          <div class="flex flex-column align-items-center justify-content-center gap-2 pointer-events-auto">
-            <img :src="badge.image" :alt="badge.label"
+          <div class="flex flex-col items-center justify-center gap-2 pointer-events-auto">
+            <img loading="lazy" decoding="async" :src="badge.image" :alt="badge.label"
               :class="[className, badge.hasCourse ? 'badge-earned' : 'badge-unearned']" :style="styleName"
               @click="previewCallback" />
             <div class="flex align-itens-center gap-2">
@@ -70,12 +70,6 @@ const sizeClass = computed(() => {
 </script>
 
 <style scoped>
-.course-badge-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .size-small {
   width: 2.25rem;
   height: 2.25rem;

@@ -1,14 +1,14 @@
 <template>
-  <div class="flex align-items-center justify-content-center flex-1 surface-ground p-3">
-    <div class="surface-card p-4 shadow-3 border-round w-full lg:w-4">
-      <div class="text-center mb-3">
-        <div class="text-900 text-3xl font-bold uppercase">ALTERAR SENHA</div>
-        <span class="text-sm font-italic m-0">Mantenha seu perfil seguro e operacional.</span>
+  <div class="flex items-center justify-center flex-1 bg-exd-bg-muted p-4">
+    <div class="bg-exd-bg p-6 shadow-3 rounded-border w-full lg:w-1/3">
+      <div class="text-center mb-4">
+        <div class="text-exd-heading text-3xl font-bold uppercase">ALTERAR SENHA</div>
+        <span class="text-sm italic m-0">Mantenha seu perfil seguro e operacional.</span>
       </div>
 
       <Form v-slot="$form" :resolver="resolver" :initialValues="initialValues" @submit="handleSubmit"
-        class="flex flex-column gap-3">
-        <div class="flex flex-column gap-2">
+        class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
           <FloatLabel variant="in">
             <Password inputId="password" name="password" autocomplete="new-password" :feedback="false" toggleMask class="w-full" fluid />
             <label for="password">Senha</label>
@@ -19,7 +19,7 @@
           </template>
         </div>
 
-        <div class="flex flex-column gap-2">
+        <div class="flex flex-col gap-2">
           <Button type="submit" label="Salvar" :loading="loading" class="w-full" />
         </div>
       </Form>

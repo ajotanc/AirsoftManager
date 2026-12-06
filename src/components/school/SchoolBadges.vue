@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap align-items-center gap-2">
+  <div class="flex flex-wrap items-center gap-2">
     <Tag icon="ri-time-line" :value="timeText" :severity="timeSeverity" rounded />
     <Tag icon="ri-trophy-line" :value="xpText" :severity="xpSeverity" rounded />
   </div>

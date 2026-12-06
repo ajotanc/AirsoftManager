@@ -3,24 +3,24 @@
     :numVisible="5" :numScroll="1" :responsiveOptions="responsiveOptions" :autoplayInterval="4000">
     <template #item="{ data: birthday }">
       <div v-if="loading" class="flex gap-2">
-        <Skeleton width="100%" style="aspect-ratio: 3 / 4;" borderRadius="16px" />
+        <Skeleton width="100%" class="aspect-3/4" borderRadius="16px" />
       </div>
       <template v-else>
-        <Card class="border-1 border-white-alpha-10 overflow-hidden shadow-3 m-2">
+        <Card class="border border-white/10 overflow-hidden shadow-3 m-2">
           <template #content>
-            <div class="wrapper" @click="goToBirthday(birthday)">
+            <div class="wrapper cursor-pointer" role="button" tabindex="0" @click="goToBirthday(birthday)" @keydown.enter.prevent="goToBirthday(birthday)" @keydown.space.prevent="goToBirthday(birthday)">
               <div v-if="isBirthdayToday(birthday.birth_date)"
-                class="w-full flex justify-content-between align-items-center absolute top-0 right-0 p-3 z-2">
+                class="w-full flex justify-between items-center absolute top-0 right-0 p-4 z-2">
                 <Tag value="Feliz Aniversário!" severity="warn" />
                 <i class="pi pi-gift text-base md:text-xl text-yellow-50"></i>
               </div>
 
-              <img v-if="birthday.avatar && isValidUrl(birthday.avatar)" :src="birthday.avatar"
-                :alt="birthday.codename" class="avatar-img" />
-              <div v-else class="avatar-fallback flex justify-content-center align-items-center">
+              <img loading="lazy" decoding="async" v-if="birthday.avatar && isValidUrl(birthday.avatar)" :src="birthday.avatar"
+                :alt="birthday.codename" class="w-full h-full object-cover object-center block" />
+              <div v-else class="flex justify-center items-center w-full h-full bg-(--p-surface-800)">
                 <i class="pi pi-image text-3xl text-blue-200"></i>
               </div>
-              <div class="content">
+              <div class="px-4 absolute bottom-0 left-0 right-0 flex flex-col z-1 text-white uppercase pt-6 pb-4">
                 <span class="text-xs md:text-base font-bold text-yellow-500">{{ birthday.codename }}</span>
                 <span class="text-base md:text-2xl font-bold">{{ getShortName(birthday.name) }}</span>
                 <span class="text-xs md:text-base">{{ formatDate(birthday.birth_date).toLocaleDateString('pt-BR')
@@ -129,32 +129,5 @@ const dtValue = computed(() => {
   inset: 0;
   background: linear-gradient(to bottom, transparent 20%, rgba(0, 0, 0, 0.8) 80%);
   border-radius: inherit;
-}
-
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-
-.avatar-fallback {
-  width: 100%;
-  height: 100%;
-  background-color: var(--p-surface-800);
-}
-
-.content {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  z-index: 1;
-  color: white;
-  text-transform: uppercase;
-  padding: 1.5rem 1rem 1rem 1rem;
 }
 </style>

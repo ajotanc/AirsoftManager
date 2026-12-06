@@ -132,7 +132,7 @@ export const EventService = {
             "guest_participations.*",
             "guest_participations.guest.*",
           ]),
-          Query.orderAsc("date"),
+          Query.orderDesc("date"),
           Query.limit(1000),
           Query.or([
             Query.equal("reference", currentMonth),

@@ -22,8 +22,6 @@ import { useSettingsStore } from "@/stores/settings";
 import ExodoPreset from "./theme/exodo-preset";
 
 import "@fontsource-variable/google-sans-flex/full.css";
-import "primeicons/primeicons.css";
-import "primeflex/primeflex.css";
 import "./style.css";
 
 import "remixicon/fonts/remixicon.css";
@@ -64,6 +62,8 @@ app.use(PrimeVue, {
   // nome acessível dos seletores de mês/ano do calendário vira o texto visível.
   pt: {
     avatar: { image: { alt: "" } },
+    // título da coluna em cada célula: no celular a tabela vira cartões e o CSS mostra o título ao lado do valor
+    column: { bodyCell: ({ props }: any) => ({ "data-label": props.header }) },
     carousel: { item: ({ context }: any) => (context?.active ? {} : { inert: "" }) },
     // span do dia não tem papel: aria-selected é inválido nele, então vira botão com aria-pressed
     datepicker: { day: ({ context }: any) => ({ role: "button", "aria-selected": undefined, "aria-pressed": context?.selected ? "true" : "false" }), selectMonth: { "aria-label": undefined }, selectYear: { "aria-label": undefined } },
@@ -72,7 +72,7 @@ app.use(PrimeVue, {
     preset: ExodoPreset,
     options: {
       darkModeSelector: false,
-      cssLayer: false,
+      cssLayer: { name: "primevue", order: "theme, base, primevue, components, utilities" },
     },
   },
   locale: {
@@ -164,10 +164,7 @@ app.directive("asterisk", {
         if (isRequired && !label.querySelector(".auto-asterisk")) {
           const star = document.createElement("span");
           star.innerText = "*";
-          star.style.paddingLeft = "0.15rem";
-          star.style.color = "var(--p-red-500)";
-          star.style.fontWeight = "bold";
-          star.classList.add("auto-asterisk");
+          star.classList.add("auto-asterisk", "pl-[0.15rem]", "text-red-500", "font-bold");
           label.appendChild(star);
         }
       }

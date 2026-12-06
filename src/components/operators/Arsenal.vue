@@ -1,7 +1,7 @@
 <template>
   <div class="card">
-    <div class="surface-card shadow-3 border-round overflow-hidden">
-      <Message v-if="!authStore.hasArsenal" severity="error" class="m-3" closable>
+    <div class="bg-exd-bg shadow-3 rounded-border overflow-hidden">
+      <Message v-if="!authStore.hasArsenal" severity="error" class="m-4" closable>
         <strong>Cadastre seu arsenal para liberar todas as funções do sistema.</strong>
       </Message>
       <DataTable :value="items" paginator :rows="5" stripedRows v-model:filters="filters" :globalFilterFields="labels"
@@ -10,18 +10,18 @@
         currentPageReportTemplate="Exibindo {first} a {last} de {totalRecords} arma(s)" tableStyle="min-width: 50rem">
 
         <template #header>
-          <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
+          <div class="flex flex-wrap items-center justify-between gap-4 p-2">
 
-            <div class="flex align-items-center gap-3">
+            <div class="flex items-center gap-4">
               <span class="text-xl font-bold">Arsenal</span>
               <Button v-if="editable" label="Novo" icon="pi pi-plus" @click="newWeapon" />
             </div>
 
-            <IconField iconPosition="left">
+            <IconField iconPosition="left" class="w-full sm:w-auto">
               <InputIcon>
                 <i class="pi pi-search" />
               </InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Procurar..." />
+              <InputText v-model="filters['global'].value" placeholder="Procurar..." aria-label="Procurar" fluid />
             </IconField>
 
           </div>
@@ -33,13 +33,13 @@
           </template>
         </Column>
 
-        <Column header="Ações" v-if="qrcode || editable" style="width: 10%; min-width: 8rem"
+        <Column header="Ações" v-if="qrcode || editable" class="w-[10%] min-w-32"
           bodyStyle="text-align: center">
           <template #body="{ data: weapon }">
-            <div class="flex gap-2 justify-content-start align-items-center">
+            <div class="flex gap-2 justify-start items-center">
               <Button aria-label="Nota Fiscal" as="a" :href="weapon.invoice" target="_blank" rel="noopener" v-if="weapon.invoice"
                 icon="pi pi-file-pdf" text rounded severity="secondary" v-tooltip.top="'Nota Fiscal'" download
-                style="text-decoration: none;" />
+                class="no-underline" />
               <Button aria-label="QRCode" v-if="qrcode" icon="pi pi-qrcode" text rounded severity="secondary" v-tooltip.top="'QRCode'"
                 @click="openQrDialog(weapon)" />
               <Button aria-label="Manutenções" icon="pi pi-history" text rounded severity="secondary" v-tooltip.top="'Manutenções'"
@@ -60,11 +60,11 @@
   </div>
 
   <Dialog v-model:visible="weaponDialog" modal header="Detalhes do Arsenal"
-    :style="{ width: '90vw', maxWidth: '667px' }">
+    class="w-[90vw]! max-w-166.75!">
     <Form :resolver="resolver" :initialValues="selectedWeapon" @submit="saveWeapon" :key="selectedWeapon.$id || 'new'"
-      class="grid">
-      <div v-for="{ name, label, component, col, props } in fields" :key="name" :class="`col-12 md:col-${col}`">
-        <FormField v-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field" class="flex flex-column gap-1">
+      class="flex flex-wrap">
+      <div v-for="{ name, label, component, col, props } in fields" :key="name" :class="['flex-none p-2 w-full', MD_COL_WIDTH[Number(col)]]">
+        <FormField v-if="component.name === 'ToggleSwitch'" :name="name" v-slot="$field" class="flex flex-col gap-1">
           <div class="flex gap-2">
             <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value" fluid />
             <label :id="`${name}_label`" :for="name">{{ label }}</label>
@@ -73,7 +73,7 @@
             {{ $field.error?.message }}
           </Message>
         </FormField>
-        <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
+        <FormField v-else :name="name" v-slot="$field" class="flex flex-col gap-1">
           <FloatLabel variant="in">
             <component :is="component" v-bind="{ ...fieldIdProps(component, name), ...props }" v-model="$field.value" class="w-full"
               :class="{ 'p-invalid': $field.invalid }" fluid />
@@ -86,10 +86,10 @@
         </FormField>
       </div>
 
-      <div class="col-12" v-if="selectedWeapon.$id && !selectedWeapon.invoice">
+      <div class="flex-none p-2 w-full" v-if="selectedWeapon.$id && !selectedWeapon.invoice">
         <FileUpload mode="advanced" accept="application/pdf" :maxFileSize="MAX_SIZE" @select="onSelectedFiles">
           <template #header="{ chooseCallback, clearCallback, files }">
-            <div class="flex flex-wrap justify-between items-center flex-1 gap-4">
+            <div class="flex flex-wrap justify-between items-center flex-1 gap-6">
               <div class="flex gap-2">
                 <Button aria-label="Anexar Nota Fiscal" @click="chooseCallback" icon="pi pi-file-pdf" rounded variant="outlined" severity="secondary"
                   :disabled="files.length === 1" v-tooltip.top="'Anexar Nota Fiscal'"></Button>
@@ -101,14 +101,14 @@
             </div>
           </template>
           <template #content="{ files, messages }">
-            <div class="flex flex-column" v-if="files.length > 0">
+            <div class="flex flex-col" v-if="files.length > 0">
               <Message v-for="message of messages" :key="message" severity="error">
                 {{ message }}
               </Message>
 
               <div class="flex flex-wrap">
                 <div v-for="(file) of files" :key="file.name + file.type + file.size"
-                  class="flex justify-content-center align-items-center border border-surface items-center gap-2">
+                  class="flex justify-center items-center border border-surface gap-2">
                   <i class="pi pi-file-pdf"></i>
                   <span class="font-semibold text-ellipsis max-w-60 whitespace-nowrap overflow-hidden">{{
                     file.name }}</span>
@@ -122,8 +122,8 @@
         </FileUpload>
       </div>
 
-      <div class="col-12 pb-0">
-        <div class="flex justify-content-end gap-2">
+      <div class="flex-none p-2 w-full pb-0">
+        <div class="flex justify-end gap-2">
           <Button label="Cancelar" outlined @click="hideDialog" />
           <Button type="submit" label="Salvar" />
         </div>
@@ -132,11 +132,11 @@
   </Dialog>
 
   <Dialog v-model:visible="qrDialog" modal header="Etiqueta de Patrimônio"
-    :style="{ width: '90vw', maxWidth: '375px' }">
-    <div class="grid">
-      <div class="col-12">
-        <div class="flex flex-column align-items-center gap-3">
-          <div ref="label" class="border-2 border-round p-3 text-center surface-0 shadow-3 bg-white">
+    class="w-[90vw]! max-w-93.75!">
+    <div class="flex flex-wrap">
+      <div class="flex-none p-2 w-full">
+        <div class="flex flex-col items-center gap-4">
+          <div ref="label" class="border-2 rounded-border p-4 text-center bg-exd-bg shadow-3">
             <div class="text-xs font-bold mb-2 text-gray-600">
               {{ selectedWeapon.name }}
             </div>
@@ -147,7 +147,7 @@
             </div>
           </div>
 
-          <div class="flex flex-column w-full gap-2">
+          <div class="flex flex-col w-full gap-2">
             <Button label="Baixar Etiqueta" icon="pi pi-download" @click="downloadQrCode" severity="success"
               :loading="downloading" />
             <small class="text-center text-gray-500">Imprima e cole no equipamento.</small>
@@ -158,7 +158,7 @@
   </Dialog>
 
   <Dialog v-model:visible="maintenanceDialog" modal header="Histórico de Manutenções"
-    :style="{ width: '90vw', maxWidth: '667px' }">
+    class="w-[90vw]! max-w-166.75!">
     <DataTable :value="maintenance" stripedRows tableStyle="min-width: 50rem">
       <Column header="Data">
         <template #body="{ data }">
@@ -190,6 +190,7 @@
 </template>
 
 <script setup lang="ts">
+import { MD_COL_WIDTH } from '@/constants/grid';
 import { ref, nextTick, computed, watch } from "vue";
 import QrcodeVue from 'qrcode.vue';
 import { toPng } from 'html-to-image';

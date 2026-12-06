@@ -1,8 +1,8 @@
 <template>
     <ContextMenu ref="menuRef" :model="menuItems" :appendTo="menuContainer" />
-    <Dialog v-model:visible="showRename" modal :header="textTitles[textMode]" :appendTo="menuContainer" class="w-20rem">
-        <Form :resolver="resolver" :initialValues="{ name: textInitial }" class="flex flex-column gap-3" @submit="applyText">
-            <FormField name="name" v-slot="$field" class="flex flex-column gap-2">
+    <Dialog v-model:visible="showRename" modal :header="textTitles[textMode]" :appendTo="menuContainer" class="w-80">
+        <Form :resolver="resolver" :initialValues="{ name: textInitial }" class="flex flex-col gap-4" @submit="applyText">
+            <FormField name="name" v-slot="$field" class="flex flex-col gap-2">
                 <FloatLabel variant="in">
                     <InputText id="area_name" v-model="$field.value" autocomplete="off" maxlength="60" fluid />
                     <label for="area_name">{{ textMode === 'area' && !(draft && isFreeLabel(draft)) ? 'Nome da área' : 'Texto do rótulo' }}</label>
@@ -12,7 +12,7 @@
             <Button type="submit" label="Aplicar" />
         </Form>
     </Dialog>
-    <Dialog v-model:visible="showColor" header="Cor da área" :appendTo="menuContainer" class="w-22rem" position="bottom">
+    <Dialog v-model:visible="showColor" header="Cor da área" :appendTo="menuContainer" class="w-88" position="bottom">
         <ColorField v-if="draft" :modelValue="draft.color" label="Cor" :appendTo="menuContainer" @update:modelValue="setColor" />
     </Dialog>
 </template>

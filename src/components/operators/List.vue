@@ -8,7 +8,7 @@
           <Skeleton width="100%" height="16rem" borderRadius="16px" />
         </div>
         <template v-else>
-          <div class="flex justify-content-center align-items-center">
+          <div class="flex justify-center items-center">
             <Avatar :image="op.avatar" :icon="!op.avatar ? 'pi pi-user' : undefined" size="xlarge" shape="circle"
               @click="router.push(`/operator/${op.instagram || op.$id}`)" class="bg-gray-300 cursor-pointer" />
           </div>

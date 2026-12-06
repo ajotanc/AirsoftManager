@@ -10,11 +10,11 @@
         <template v-else>
           <div class="p-2 h-full w-full">
             <Card
-              class="h-full border-1 border-surface-200 flex flex-column overflow-hidden shadow-2 surface-card tournament-card">
+              class="h-full border border-exd-border flex flex-col overflow-hidden shadow-2 bg-exd-bg min-h-80">
               <template #title>
-                <div class="flex flex-column gap-2">
+                <div class="flex flex-col gap-2">
                   <!-- Badges Header -->
-                  <div class="flex align-items-center justify-content-between">
+                  <div class="flex items-center justify-between">
                     <Tag :value="statusLabel(tournament.status)" :severity="severityStatus(tournament.status)"
                       class="font-semibold text-xs" />
                     <Tag v-if="tournament.is_paid" icon="pi pi-dollar" :value="`R$ ${formatCurrency(tournament.price)}`"
@@ -23,19 +23,19 @@
                   </div>
 
                   <!-- Date & Title -->
-                  <div class="flex align-items-center gap-2 text-xs font-semibold text-600 mt-1">
+                  <div class="flex items-center gap-2 text-xs font-semibold text-exd-soft mt-1">
                     <i class="pi pi-calendar text-gold-600"></i>
                     <span>{{ dayjs(tournament.date).format('DD [de] MMMM, YYYY') }}</span>
                   </div>
 
-                  <div class="text-xl font-bold text-900 line-clamp-1">
+                  <div class="text-xl font-bold text-exd-heading line-clamp-1">
                     {{ tournament.name }}
                   </div>
                 </div>
               </template>
 
               <template #content>
-                <div class="flex flex-column gap-3 text-sm flex-1">
+                <div class="flex flex-col gap-4 text-sm flex-1">
                   <!-- Badges Specs -->
                   <div class="flex flex-wrap gap-2">
                     <Tag icon="pi pi-users" :value="`${tournament.mode}v${tournament.mode}`" severity="info"
@@ -46,16 +46,16 @@
                   </div>
 
                   <!-- Description -->
-                  <p v-if="tournament.description" class="text-xs text-600 m-0 description-text">
+                  <p v-if="tournament.description" class="text-xs text-exd-soft m-0 min-h-[2.2rem]">
                     {{ limitWords(tournament.description, 30) }}
                   </p>
 
                   <!-- Awards Section -->
                   <div v-if="tournament.awards && tournament.awards.length > 0"
-                    class="flex flex-column mt-auto pt-3 border-top-1 border-surface-100">
-                    <div class="flex flex-column gap-1">
+                    class="flex flex-col mt-auto pt-4 border-t border-exd-surface">
+                    <div class="flex flex-col gap-1">
                       <div v-for="(award, idx) in tournament.awards" :key="idx"
-                        class="flex align-items-center gap-2 text-xs font-medium px-2 py-1 border-round"
+                        class="flex items-center gap-2 text-xs font-medium px-2 py-1 rounded-border"
                         :class="medalClass(idx)">
                         <i class="ri-medal-fill text-base" aria-hidden="true"></i>
                         <span>{{ award }}</span>
@@ -177,7 +177,7 @@ const medalClass = (idx: number | string) => {
     'bg-gray-100 text-gray-700',                // prata
     'bg-orange-100 text-orange-800',            // bronze
   ];
-  return classes[index] ?? 'surface-50 text-700';
+  return classes[index] ?? 'bg-exd-bg-muted text-exd-text';
 };
 
 const goToTournament = (id: string) => {
@@ -219,13 +219,5 @@ const goToTournament = (id: string) => {
   display: flex;
   flex-direction: column;
   flex: 1;
-}
-
-.tournament-card {
-  min-height: 20rem;
-}
-
-.description-text {
-  min-height: 2.2rem;
 }
 </style>

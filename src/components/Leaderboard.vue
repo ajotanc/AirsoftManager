@@ -1,29 +1,29 @@
 <template>
-  <div class="info-grid grid highlights">
-    <div v-if="mvpPoints" class="info-card col-12 md:col-4 gold">
-      <div class="info-card-bg">PTS</div>
-      <div class="mvp-label"><i class="ri-star-fill mr-1" aria-hidden="true"></i>Maior Pontuação</div>
-      <div class="mvp-operator">{{ mvpPoints.operator.codename || mvpPoints.operator.name }}</div>
-      <div class="mvp-team">{{ getTeamName(mvpPoints.operator.$id) }}</div>
-      <div class="mvp-value">{{ mvpPoints.points_total ?? 0 }} <span>pts</span></div>
+  <div class="flex flex-wrap bg-(--p-blue-100) border border-(--p-blue-100) rounded-lg overflow-hidden mb-4">
+    <div v-if="mvpPoints" class="info-card flex-none p-2 w-full md:w-1/3 gold py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-yellow-500) z-[-1]">PTS</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-yellow-700) mb-0.5"><i class="ri-star-fill mr-1" aria-hidden="true"></i>Maior Pontuação</div>
+      <div class="text-[17px] font-bold text-(--p-blue-700) leading-none">{{ mvpPoints.operator.codename || mvpPoints.operator.name }}</div>
+      <div class="text-[11px] text-(--p-blue-300)">{{ getTeamName(mvpPoints.operator.$id) }}</div>
+      <div class="text-[28px] font-extrabold leading-none mt-2 [font-variant-numeric:tabular-nums] text-(--p-yellow-700)">{{ mvpPoints.points_total ?? 0 }} <span class="text-[12px] font-medium text-(--p-blue-300)">pts</span></div>
     </div>
-    <div v-if="mvpKills" class="info-card col-12 md:col-4 red">
-      <div class="info-card-bg">KLS</div>
-      <div class="mvp-label"><i class="ri-focus-3-line mr-1" aria-hidden="true"></i>Maior Kills</div>
-      <div class="mvp-operator">{{ mvpKills.operator.codename || mvpKills.operator.name }}</div>
-      <div class="mvp-team">{{ getTeamName(mvpKills.operator.$id) }}</div>
-      <div class="mvp-value">{{ mvpKills.kills ?? 0 }} <span>kills</span></div>
+    <div v-if="mvpKills" class="info-card flex-none p-2 w-full md:w-1/3 red py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-red-500) z-[-1]">KLS</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-red-500) mb-0.5"><i class="ri-focus-3-line mr-1" aria-hidden="true"></i>Maior Kills</div>
+      <div class="text-[17px] font-bold text-(--p-blue-700) leading-none">{{ mvpKills.operator.codename || mvpKills.operator.name }}</div>
+      <div class="text-[11px] text-(--p-blue-300)">{{ getTeamName(mvpKills.operator.$id) }}</div>
+      <div class="text-[28px] font-extrabold leading-none mt-2 [font-variant-numeric:tabular-nums] text-(--p-red-500)">{{ mvpKills.kills ?? 0 }} <span class="text-[12px] font-medium text-(--p-blue-300)">kills</span></div>
     </div>
-    <div v-if="mvpHeadshots" class="info-card col-12 md:col-4 blue">
-      <div class="info-card-bg">HS</div>
-      <div class="mvp-label"><i class="ri-skull-line mr-1" aria-hidden="true"></i>Headshots</div>
-      <div class="mvp-operator">{{ mvpHeadshots.operator.codename || mvpHeadshots.operator.name }}</div>
-      <div class="mvp-team">{{ getTeamName(mvpHeadshots.operator.$id) }}</div>
-      <div class="mvp-value">{{ mvpHeadshots.head_hits ?? 0 }} <span>hs</span></div>
+    <div v-if="mvpHeadshots" class="info-card flex-none p-2 w-full md:w-1/3 blue py-4 px-5 bg-exd-bg relative overflow-hidden flex flex-col gap-1 isolate">
+      <div class="absolute top-0 right-1 text-[48px] font-black opacity-4 leading-none pointer-events-none tracking-[-.02em] text-(--p-blue-500) z-[-1]">HS</div>
+      <div class="text-[10px] font-bold tracking-[.12em] uppercase text-(--p-blue-500) mb-0.5"><i class="ri-skull-line mr-1" aria-hidden="true"></i>Headshots</div>
+      <div class="text-[17px] font-bold text-(--p-blue-700) leading-none">{{ mvpHeadshots.operator.codename || mvpHeadshots.operator.name }}</div>
+      <div class="text-[11px] text-(--p-blue-300)">{{ getTeamName(mvpHeadshots.operator.$id) }}</div>
+      <div class="text-[28px] font-extrabold leading-none mt-2 [font-variant-numeric:tabular-nums] text-(--p-blue-500)">{{ mvpHeadshots.head_hits ?? 0 }} <span class="text-[12px] font-medium text-(--p-blue-300)">hs</span></div>
     </div>
   </div>
-  <div class="lb-table">
-    <div class="lb-header">
+  <div class="bg-exd-bg border border-(--p-blue-100) rounded-lg overflow-x-auto">
+    <div class="lb-header bg-(--p-blue-50) border-b border-b-(--p-blue-100) font-bold uppercase">
       <div class="lb-cell center">#</div>
       <div class="lb-cell">Operador</div>
       <div class="lb-cell center">K</div>
@@ -50,8 +50,8 @@
         <template v-else>{{ index + 1 }}</template>
       </div>
       <div class="lb-cell">
-        <div class="op-name">{{ row.operator.codename || row.operator.name }}</div>
-        <div class="op-team">{{ getTeamName(row.operator.$id) }}</div>
+        <div class="text-[13px] font-bold text-(--p-blue-700) leading-[1.2]">{{ row.operator.codename || row.operator.name }}</div>
+        <div class="text-[11px] text-(--p-blue-300)">{{ getTeamName(row.operator.$id) }}</div>
       </div>
       <div class="lb-cell center stat">{{ row.kills ?? 0 }}</div>
       <div class="lb-cell center stat deaths">{{ row.deaths ?? 0 }}</div>

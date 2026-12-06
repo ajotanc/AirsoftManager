@@ -1,22 +1,22 @@
 <template>
-  <div class="surface-card shadow-3 border-round overflow-hidden">
-    <DataTable :value="formattedValue" paginator :rows="rows" stripedRows v-model:filters="filters"
+  <div class="bg-exd-bg shadow-3 rounded-border overflow-hidden">
+    <DataTable :value="formattedValue" :sortField="dateField" :sortOrder="dateField ? -1 : undefined" paginator :rows="rows" stripedRows v-model:filters="filters"
       :globalFilterFields="globalFields" dataKey="$id"
       paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
       :rowsPerPageOptions="[20, 40, 60, 80, 100]"
       :currentPageReportTemplate="`Exibindo {first} a {last} de {totalRecords} ${resourceName}`"
       tableStyle="min-width: 60rem">
       <template #header v-if="header">
-        <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
-          <div class="flex align-items-center gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-4 p-2">
+          <div class="flex items-center gap-4">
             <span class="text-xl font-bold">{{ title }}</span>
             <slot name="header-actions"></slot>
           </div>
 
-          <div class="flex align-items-center gap-3">
+          <div class="flex items-center gap-4 w-full sm:w-auto">
             <slot name="header-filter"></slot>
 
-            <IconField iconPosition="left">
+            <IconField iconPosition="left" class="flex-1">
               <InputIcon><i class="pi pi-search" /></InputIcon>
               <InputText v-model="filters['global'].value" placeholder="Procurar..." aria-label="Procurar" fluid />
             </IconField>
@@ -34,10 +34,10 @@
 
       <slot name="extra-columns-end"></slot>
 
-      <Column v-if="$slots.actions" header="Ações" style="width: 10%">
+      <Column v-if="$slots.actions" header="Ações" class="w-[10%]">
         <template #body="{ data }">
           <Skeleton v-if="loading" width="100%" height="1rem" />
-          <div v-else class="flex gap-2 justify-content-start align-items-center">
+          <div v-else class="flex gap-2 justify-start items-center">
             <slot name="actions" :data="data"></slot>
           </div>
         </template>
@@ -85,12 +85,17 @@ interface Props {
   icon?: string;
   rows?: number;
   header?: boolean;
+  sortByDate?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   rows: 20,
   header: true,
+  sortByDate: true,
 });
+
+// tabela com data abre da mais recente para a mais antiga (a primeira coluna de data manda)
+const dateField = computed(() => (props.sortByDate ? props.fields.find((field) => field.component?.name === "DatePicker")?.name : undefined));
 
 const resourceName = computed(() => props.title?.toLowerCase() || 'registro(s)');
 

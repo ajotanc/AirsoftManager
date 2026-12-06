@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-column gap-4">
+  <div class="flex flex-col gap-6">
     <Arsenal v-model:items="arsenal" :owner="operator.$id" :qrcode="true" editable />
   </div>
 </template>

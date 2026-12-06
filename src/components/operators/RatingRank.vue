@@ -1,9 +1,9 @@
 <template>
-  <div class="rating-rank" role="img" :aria-label="description">
-    <span class="rating-rank__stars" aria-hidden="true">
+  <div class="inline-flex items-center gap-2 flex-wrap justify-center" role="img" :aria-label="description">
+    <span class="inline-flex gap-0.5 text-[1.125rem] leading-none" aria-hidden="true">
       <i v-for="n in 5" :key="n" :class="n <= stars ? 'ri-star-fill rating-rank__on' : 'ri-star-line rating-rank__off'"></i>
     </span>
-    <span class="rating-rank__label" aria-hidden="true">{{ label }}</span>
+    <span class="text-[0.875rem] font-bold text-color" aria-hidden="true">{{ label }}</span>
   </div>
 </template>
 
@@ -20,21 +20,6 @@ const description = computed(() => (stars.value === 0 ? `${label.value}: sem est
 </script>
 
 <style scoped>
-.rating-rank {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.rating-rank__stars {
-  display: inline-flex;
-  gap: 0.125rem;
-  font-size: 1.125rem;
-  line-height: 1;
-}
-
 /* 3,07:1 sobre branco: passa o mínimo de 3:1 para ícones */
 .rating-rank__on {
   color: var(--p-yellow-600);
@@ -42,11 +27,5 @@ const description = computed(() => (stars.value === 0 ? `${label.value}: sem est
 
 .rating-rank__off {
   color: var(--p-surface-400);
-}
-
-.rating-rank__label {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--p-text-color);
 }
 </style>

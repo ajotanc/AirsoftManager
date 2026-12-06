@@ -103,6 +103,8 @@ test.describe("baixar o mapa tático", () => {
   test("quem tem cargo baixa um PNG na resolução da tela", async ({ page }) => {
     await openMap(page, "admin");
     const download = page.waitForEvent("download");
+    await expect(page.getByRole("button", { name: "Baixar Mapa" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Ferramentas de Administração" }).click();
     await page.getByRole("button", { name: "Baixar Mapa" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^\d{13}-mapa-tatico\.png$/);
@@ -115,6 +117,7 @@ test.describe("baixar o mapa tático", () => {
   test("operador sem cargo não vê o botão", async ({ page }) => {
     await openMap(page);
     await expect(page.getByRole("button", { name: "Grade Tática" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ferramentas de Administração" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Baixar Mapa" })).toHaveCount(0);
   });
 });

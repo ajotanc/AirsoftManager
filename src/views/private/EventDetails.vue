@@ -1,12 +1,12 @@
 <template>
     <EventSkeleton v-if="loading" />
-    <div v-else class="p-3">
-        <div class="border-bottom-1 border-black-alpha-20 pb-4 mb-4">
-            <div class="grid">
-                <div class="col-12">
+    <div v-else class="p-4">
+        <div class="border-b border-black/20 pb-6 mb-6">
+            <div class="flex flex-wrap">
+                <div class="flex-none p-2 w-full">
                     <div
-                        class="flex flex-column justify-content-between align-items-start md:flex-row md:align-items-center gap-2">
-                        <h1 class="text-4xl font-bold uppercase m-0 break-words">
+                        class="flex flex-col justify-between items-start md:flex-row md:items-center gap-2">
+                        <h1 class="text-4xl font-bold uppercase m-0 wrap-break-word">
                             <i
                                 :class="['text-4xl', event.is_finished ? 'ri-checkbox-fill text-green-700' : 'ri-checkbox-indeterminate-fill text-red-600']"></i>
                             {{ event.title }}
@@ -14,30 +14,30 @@
                         <Tag v-if="event.is_finished" value="Finalizado" icon="pi pi-check-circle" severity="warn" />
                     </div>
                 </div>
-                <div class="col-12">
-                    <div class="flex align-items-center">
-                        <div class="types-tags">
+                <div class="flex-none p-2 w-full">
+                    <div class="flex items-center">
+                        <div class="flex flex-wrap gap-1 max-[481px]:grid max-[481px]:grid-cols-[repeat(2,1fr)]">
                             <Tag v-for="t in event.types" :key="t"
                                 :value="EVENT_TYPES[t as keyof typeof EVENT_TYPES] || 'Padrão'" severity="contrast" />
                             <Tag v-if="event.rule" :value="event.rule" />
                         </div>
-                        <div class="flex flex-column align-items-end justify-content-end ml-auto">
+                        <div class="flex flex-col items-end justify-end ml-auto">
                             <span class="text-3xl font-bold text-primary-500">{{ checkinsCount }}</span>
                             <span class="text-xs text-gray-500 uppercase font-bold ">Check-ins</span>
                         </div>
                     </div>
                 </div>
-                <div class="col-12">
-                    <div class="flex flex-column md:flex-row text-gray-500 gap-2">
-                        <span class="flex align-items-center gap-2"><i class="pi pi-calendar"></i> {{
+                <div class="flex-none p-2 w-full">
+                    <div class="flex flex-col md:flex-row text-gray-500 gap-2">
+                        <span class="flex items-center gap-2"><i class="pi pi-calendar"></i> {{
                             formatDate(event.date).toLocaleDateString('pt-BR') }} - {{
                                 event.startTime }} às {{ event.endTime }}</span>
-                        <span v-if="isConfirmed" class="flex align-items-center gap-2 text-green-700 font-bold">
+                        <span v-if="isConfirmed" class="flex items-center gap-2 text-green-700 font-bold">
                             <i class=" pi pi-check-circle text-green-700"></i>Presença Confirmada
                         </span>
                     </div>
-                    <div class="flex flex-column md:flex-row text-gray-500 gap-2 pt-2">
-                        <span class="flex align-items-center gap-2"><i class="ri-user-3-line"></i> <strong>Efetivo
+                    <div class="flex flex-col md:flex-row text-gray-500 gap-2 pt-2">
+                        <span class="flex items-center gap-2"><i class="ri-user-3-line"></i> <strong>Efetivo
                                 Mínimo:</strong> {{
                                     event.minimum_effective }} <i class="ri-group-3-line"></i> <strong>Efetivo
                                 Atual:</strong> {{ totalParticipants }}/{{
@@ -45,11 +45,11 @@
                         </span>
                     </div>
                 </div>
-                <div v-if="isFinished" class="col-12">
+                <div v-if="isFinished" class="flex-none p-2 w-full">
                     <Rating :modelValue="averageFeedback" :stars="5" readonly />
                 </div>
-                <div class="col-12">
-                    <div class="flex flex-column md:flex-row gap-2">
+                <div class="flex-none p-2 w-full">
+                    <div class="flex flex-col md:flex-row gap-2">
                         <template v-if="!isFinished">
                             <Button v-if="isConfirmed" label="Cancelar Presença" icon="pi pi-times" severity="error"
                                 @click="toggleParticipation" class="w-auto" />
@@ -67,7 +67,7 @@
                         <Button v-if="isFinished" label="Feedback" icon="pi pi-star" severity="warn"
                             @click="addFeedback" :disabled="hasRating" class="w-auto btn-icon-height" />
                         <div v-if="hasPendingSchoolCerts"
-                            class="flex gap-2 align-items-center p-2 md:py-0 md:px-3 border-1 border-yellow-400 bg-yellow-100 text-yellow-900 border-round text-sm cursor-pointer"
+                            class="flex gap-2 items-center p-2 md:py-0 md:px-4 border border-yellow-400 bg-yellow-100 text-yellow-900 rounded-border text-sm cursor-pointer"
                             @click="$router.push('/administrative/school')">
                             <span><strong>Atenção Escola {{ NAME }}:</strong> Você tem {{
                                 authStore.missingCertifications.length }} certificação(ões)
@@ -75,7 +75,7 @@
                                     min)</span>.</span>
                         </div>
                         <div v-if="isBlockedByPendingPayment"
-                            class="flex gap-2 align-items-center p-2 md:py-0 md:px-3 border-1 border-red-400 bg-red-100 text-red-900 border-round text-sm cursor-pointer"
+                            class="flex gap-2 items-center p-2 md:py-0 md:px-4 border border-red-400 bg-red-100 text-red-900 rounded-border text-sm cursor-pointer"
                             @click="$router.push('/administrative/finance/payments')">
                             <span><i class="pi pi-exclamation-triangle mr-1"></i><strong>Pendência Financeira:</strong>
                                 Você possui mensalidade
@@ -84,13 +84,13 @@
                                     presença</span>.</span>
                         </div>
                         <div v-if="event.list_open && !isFinished"
-                            class="flex gap-2 align-items-center p-2 md:py-0 md:px-3 border-1 border-amber-300 bg-amber-100 text-amber-900 border-round text-sm">
+                            class="flex gap-2 items-center p-2 md:py-0 md:px-4 border border-amber-300 bg-amber-100 text-amber-900 rounded-border text-sm">
                             <span><i class="pi pi-unlock mr-1"></i><strong>Lista Extra Liberada:</strong> A lista de
                                 participantes foi aberta
                                 extraordinariamente pela administração.</span>
                         </div>
                         <div v-else-if="deadlineInfo.isOver && !isFinished"
-                            class="flex gap-2 align-items-center p-2 md:py-0 md:px-3 border-1 border-red-300 bg-red-100 text-red-800 border-round text-sm">
+                            class="flex gap-2 items-center p-2 md:py-0 md:px-4 border border-red-300 bg-red-100 text-red-800 rounded-border text-sm">
                             <span><strong>Inscrições Encerradas:</strong> O limite para confirmação de efetivo foi até
                                 <span class="font-bold">{{ deadlineInfo.formatted }}</span>. A lista de operação já está
                                 consolidada.</span>
@@ -99,41 +99,41 @@
                 </div>
             </div>
         </div>
-        <div class="grid">
-            <div class="col-12 md:col-8">
-                <Card class="border-1 border-black-alpha-10 mb-4">
+        <div class="flex flex-wrap">
+            <div class="flex-none p-2 w-full md:w-2/3">
+                <Card class="border border-black/10 mb-6">
                     <template #content>
                         <Image v-if="event.thumbnail" :src="event.thumbnail" :alt="event.title"
-                            class="overflow-hidden border-round w-full" imageClass="w-full" preview />
-                        <h2 class="uppercase text-gray-500 border-bottom-1 border-gray-300 pb-2">
+                            class="overflow-hidden rounded-border w-full" imageClass="w-full" preview />
+                        <h2 class="uppercase text-gray-500 border-b border-gray-300 pb-2">
                             Briefing da Missão
                         </h2>
                         <div class="text-html" v-html="event.description"></div>
                     </template>
                 </Card>
-                <Card class="bg-blue-900 border-1 border-white-alpha-10">
+                <Card class="bg-blue-900 border border-white/10">
                     <template #content>
-                        <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-0 pb-2">
+                        <h4 class="text-sm uppercase text-gray-500 border-b border-white/10 mt-0 pb-2">
                             Localização
                         </h4>
-                        <div class="p-3 border-round bg-gray-50 flex justify-content-between align-items-center">
+                        <div class="p-4 rounded-border bg-gray-50 flex justify-between items-center">
                             <span>{{ event.location }}</span>
                             <Button icon="pi pi-map-marker" label="Abrir no Maps" @click="openMaps" severity="warning"
                                 text />
                         </div>
-                        <div v-if="mapUrl" class="mt-3 border-round overflow-hidden" style="height: 300px">
-                            <iframe width="100%" height="100%" frameborder="0" style="border:0;" :src="mapUrl"
+                        <div v-if="mapUrl" class="mt-4 rounded-border overflow-hidden h-75">
+                            <iframe width="100%" height="100%" frameborder="0" class="border-0" :src="mapUrl"
                                 allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"
                                 sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
                         </div>
                     </template>
                 </Card>
             </div>
-            <div class="col-12 md:col-4">
-                <Card class="bg-blue-900 border-1 border-white-alpha-10 mb-4">
+            <div class="flex-none p-2 w-full md:w-1/3">
+                <Card class="bg-blue-900 border border-white/10 mb-6">
                     <span class="text-green-700">Controle de Operação</span>
                     <template #content>
-                        <div v-if="can('events.checkin') || can('events.manage')" class="buttons flex flex-column gap-2 mb-3">
+                        <div v-if="can('events.checkin') || can('events.manage')" class="buttons flex flex-col gap-2 mb-4">
                             <Button v-if="canFinalize && can('events.manage')" label="Finalizar" icon="pi pi-check" severity="secondary"
                                 class="w-full" @click="finalizeEvent" :disabled="isFinished" />
                             <Button v-if="can('events.checkin')" label="Check-in" icon="pi pi-qrcode" class="w-full" severity="success"
@@ -146,7 +146,7 @@
                                 :severity="event.list_open ? 'warn' : 'help'" class="w-full" :disabled="isFinished"
                                 @click="toggleListOpen" />
                         </div>
-                        <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-0 pb-2">
+                        <h4 class="text-sm uppercase text-gray-500 border-b border-white/10 mt-0 pb-2">
                             Lista de Operadores
                         </h4>
                         <Tabs :value="0">
@@ -159,16 +159,16 @@
                                 <TabPanel :value="0">
                                     <div v-if="participants.length > 0">
                                         <div v-for="{ $id, operator, checked_in } in participants" :key="$id"
-                                            class="flex align-items-center gap-3 mb-2 p-2 border-round">
+                                            class="flex items-center gap-4 mb-2 p-2 rounded-border">
 
                                             <Avatar :image="operator.avatar"
                                                 :icon="!operator.avatar ? 'pi pi-user' : ''" shape="circle" />
 
-                                            <div class="flex flex-column gap-1">
-                                                <span class="font-bold line-height-1" :class="{
+                                            <div class="flex flex-col gap-1">
+                                                <span class="font-bold leading-none" :class="{
                                                     'text-green-700': checked_in,
                                                     'text-red-700': isFinished && !checked_in,
-                                                    'text-700': !isFinished && !checked_in
+                                                    'text-exd-text': !isFinished && !checked_in
                                                 }">
                                                     {{ getDisplayName(operator) }}
                                                 </span>
@@ -201,17 +201,17 @@
                                 <TabPanel :value="1">
                                     <div v-if="guestParticipants.length > 0">
                                         <div v-for="{ $id, guest, checked_in } in guestParticipants" :key="$id"
-                                            class="flex align-items-center gap-3 mb-2 p-2 border-round">
-                                            <div class="flex flex-column gap-1">
-                                                <span class="font-bold line-height-1" :class="{
+                                            class="flex items-center gap-4 mb-2 p-2 rounded-border">
+                                            <div class="flex flex-col gap-1">
+                                                <span class="font-bold leading-none" :class="{
                                                     'text-green-600': checked_in,
                                                     'text-red-700': isFinished && !checked_in
                                                 }">
                                                     {{ guest.codename }} ({{ guest.team || 'Independente' }})
                                                 </span>
 
-                                                <small class="text-500">
-                                                    Convidado por <strong class="text-700">{{
+                                                <small class="text-exd-muted">
+                                                    Convidado por <strong class="text-exd-text">{{
                                                         getOperatorName(guest.operator) }}</strong>
                                                 </small>
                                             </div>
@@ -240,7 +240,7 @@
                             </TabPanels>
                         </Tabs>
                         <div v-if="can('events.health')" class="actions">
-                            <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-3 pb-2">
+                            <h4 class="text-sm uppercase text-gray-500 border-b border-white/10 mt-4 pb-2">
                                 Acesso Rápido
                             </h4>
                             <div class="buttons">
@@ -250,13 +250,13 @@
                         </div>
                     </template>
                 </Card>
-                <Card class="bg-blue-900 border-1 border-white-alpha-10">
+                <Card class="bg-blue-900 border border-white/10">
                     <template #content>
-                        <div v-if="isConfirmed && vehicles.length > 0" class="buttons flex flex-column gap-2 mb-3">
+                        <div v-if="isConfirmed && vehicles.length > 0" class="buttons flex flex-col gap-2 mb-4">
                             <Button label="Adicionar Carona" icon="pi pi-plus" class="w-full" severity="info"
                                 @click="newCarpool" :disabled="availableVehicles.length === 0 || isFinished" />
                         </div>
-                        <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-0 pb-2">
+                        <h4 class="text-sm uppercase text-gray-500 border-b border-white/10 mt-0 pb-2">
                             Lista de Caronas
                         </h4>
                         <Tabs :value="0">
@@ -268,43 +268,43 @@
                             <TabPanels>
                                 <TabPanel :value="0">
                                     <div v-if="carpools.length > 0" v-for="carpool in carpools" :key="carpool.$id"
-                                        class="flex flex-column">
-                                        <div class="flex justify-content-between align-items-center">
-                                            <div class="flex flex-column gap-2">
-                                                <div class="flex align-items-center gap-2">
+                                        class="flex flex-col">
+                                        <div class="flex justify-between items-center">
+                                            <div class="flex flex-col gap-2">
+                                                <div class="flex items-center gap-2">
                                                     <i class="pi pi-user text-sm"></i>
                                                     <span class="text-sm font-bold">
                                                         {{ getOperatorName(carpool.vehicle.driver) }}
                                                     </span>
                                                 </div>
-                                                <div class="flex align-items-center gap-2 text-sm">
+                                                <div class="flex items-center gap-2 text-sm">
                                                     <i class="pi pi-car text-sm"></i>
                                                     <span class="text-sm">
                                                         {{ carpool.vehicle.model }}
                                                     </span>
-                                                    <i v-if="carpool.vehicle.color" class="border-1 border-circle"
-                                                        :style="{ backgroundColor: `#${carpool.vehicle.color}`, width: '0.9rem', height: '0.9rem' }"></i>
+                                                    <i v-if="carpool.vehicle.color" class="border rounded-[50%] size-[0.9rem]"
+                                                        :style="{ backgroundColor: `#${carpool.vehicle.color}` }"></i>
                                                 </div>
-                                                <div class="flex align-items-center gap-2 text-sm">
+                                                <div class="flex items-center gap-2 text-sm">
                                                     <i class="pi pi-users text-sm"></i>
                                                     <span class="text-sm">
                                                         {{ carpool.available_seats }} vagas disponíveis
                                                     </span>
                                                 </div>
-                                                <div class="flex align-items-center gap-2 text-sm">
+                                                <div class="flex items-center gap-2 text-sm">
                                                     <i class="pi pi-flag text-sm"></i>
                                                     <span class="text-sm">
                                                         {{ carpool.departure_point }}
                                                     </span>
                                                 </div>
-                                                <div class="flex align-items-center gap-2 text-sm">
+                                                <div class="flex items-center gap-2 text-sm">
                                                     <i class="pi pi-clock text-sm"></i>
                                                     <span class="text-sm">
                                                         {{ carpool.departure_time }}
                                                     </span>
                                                 </div>
                                             </div>
-                                            <div v-if="!isFinished" class="buttons flex align-items-center gap-1">
+                                            <div v-if="!isFinished" class="buttons flex items-center gap-1">
                                                 <Button aria-label="Solicitar Carona" v-if="canRequest(carpool)" icon="pi pi-plus" severity="warn"
                                                     rounded @click="requestCarpool(carpool)"
                                                     v-tooltip.top="'Solicitar Carona'"
@@ -324,15 +324,15 @@
                                 <TabPanel :value="1">
                                     <div v-if="carpoolAccepteds.length > 0"
                                         v-for="({ $id, requester, carpool: { vehicle } }, _index) in carpoolAccepteds"
-                                        :key="$id" class="flex align-items-center text-sm mb-1">
+                                        :key="$id" class="flex items-center text-sm mb-1">
                                         <div class="w-full">
                                             <strong>{{ getOperatorName(vehicle.driver) }}</strong> aceitou a
                                             solicitação de <strong>{{
                                                 requester.codename }}</strong> no veículo {{ vehicle.model
                                                 }}
                                         </div>
-                                        <div v-if="vehicle.color" class="border-1 border-circle ml-auto"
-                                            :style="{ backgroundColor: `#${vehicle.color}`, width: '0.9rem', height: '0.9rem' }">
+                                        <div v-if="vehicle.color" class="border rounded-[50%] ml-auto size-[0.9rem]"
+                                            :style="{ backgroundColor: `#${vehicle.color}` }">
                                         </div>
                                     </div>
                                     <Empty v-else label="Nenhuma carona solicitada foi aceita."
@@ -341,7 +341,7 @@
                                 <TabPanel :value="2">
                                     <div v-if="carpoolRequests.length > 0" v-for="request in carpoolRequests"
                                         :key="request.$id"
-                                        class="flex text-gray-700 justify-content-between align-items-center gap-3 mb-3">
+                                        class="flex text-gray-700 justify-between items-center gap-4 mb-4">
                                         <span class="text-sm font-bold">{{ request.requester.codename }}</span>
                                         <div v-if="!isFinished" class="flex gap-2">
                                             <Button aria-label="Aceitar" icon="pi pi-check" severity="success" rounded
@@ -359,27 +359,27 @@
                     </template>
                 </Card>
             </div>
-            <div v-if="isFinished" class="col-12 md:col-8 mt-2">
-                <Card class="bg-blue-900 border-1 border-white-alpha-10">
+            <div v-if="isFinished" class="flex-none p-2 w-full md:w-2/3 mt-2">
+                <Card class="bg-blue-900 border border-white/10">
                     <template #content>
-                        <h4 class="text-sm uppercase text-gray-500 border-bottom-1 border-white-alpha-10 mt-0 pb-2">
+                        <h4 class="text-sm uppercase text-gray-500 border-b border-white/10 mt-0 pb-2">
                             Feedbacks ({{ feedbacks.length }})
                         </h4>
                         <div v-if="feedbacks.length > 0" v-for="feedback in feedbacks" :key="feedback.$id"
-                            class="flex flex-column gap-2 bg-gray-100 p-3 text-gray-700"
-                            :class="{ 'mb-3': feedbacks.length > 1 }">
+                            class="flex flex-col gap-2 bg-gray-100 p-4 text-gray-700"
+                            :class="{ 'mb-4': feedbacks.length > 1 }">
                             <div class="flex gap-2">
                                 <Avatar :image="feedback.operator.avatar"
                                     :icon="!feedback.operator.avatar ? 'pi pi-user' : undefined" shape="circle" />
-                                <div class="flex flex-column">
+                                <div class="flex flex-col">
                                     <span class="text-sm font-bold uppercase">{{ getShortName(feedback.operator.name)
                                     }}</span>
                                     <span class="text-xs uppercase">{{ feedback.operator.codename }}</span>
                                 </div>
                             </div>
                             <span class="py-2 text-sm">{{ feedback.comment }}</span>
-                            <div class="flex align-items-center justify-content-between">
-                                <div class="flex align-items-center gap-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2 text-xs">
                                     <Rating :modelValue="feedback.stars" :stars="5" readonly class="feedback" />
                                     <span>·</span>
                                     <span>{{ dayjs(feedback.$updatedAt).format('DD/MM/YYYY') }}</span>
@@ -390,7 +390,7 @@
                                             severity="danger" @click="deleteFeedback(feedback)" />
                                     </div>
                                 </div>
-                                <div class="flex align-items-center gap-1">
+                                <div class="flex items-center gap-1">
                                     <span class="text-xs">{{ feedback.likes.length }}</span>
                                     <Button
                                         :aria-label="feedback.likes?.includes(operator.$id) ? 'Descurtir feedback' : 'Curtir feedback'"
@@ -400,7 +400,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div v-else class="flex flex-column gap-2 bg-gray-100 p-3 text-gray-700">
+                        <div v-else class="flex flex-col gap-2 bg-gray-100 p-4 text-gray-700">
                             <Empty label="Nenhum feedback para esta missão." icon="pi pi-star" />
                         </div>
                     </template>
@@ -411,13 +411,13 @@
         <AppScanner v-model:visible="openScannerDialog" @detect="onDetect" header="Check-in de Operador" />
 
         <Dialog v-model:visible="openVisitorDialog" header="Adicionar Convidados" modal
-            :style="{ width: '90vw', maxWidth: '375px' }">
-            <div class="col-12">
+            class="w-[90vw]! max-w-93.75!">
+            <div class="flex-none p-2 w-full">
                 <FloatLabel variant="in">
                     <MultiSelect inputId="visitors" ariaLabelledby="visitors_label" v-model="selectedVisitors" :options="availableVisitors" optionLabel="codename" filter
                         :maxSelectedLabels="3" class="w-full" display="chip">
                         <template #option="slotProps">
-                            <div class="flex flex-column">
+                            <div class="flex flex-col">
                                 <span class="font-bold">{{ getShortName(slotProps.option.name) }} ({{
                                     slotProps.option.codename
                                 }})</span>
@@ -435,12 +435,12 @@
         </Dialog>
 
         <Dialog v-model:visible="openCarpoolDialog" header="Veículo" modal
-            :style="{ width: '90vw', maxWidth: '667px' }">
-            <Form :resolver="resolverCarpool" :initialValues="selectedCarpool" @submit="saveCarpool" class="grid"
+            class="w-[90vw]! max-w-166.75!">
+            <Form :resolver="resolverCarpool" :initialValues="selectedCarpool" @submit="saveCarpool" class="flex flex-wrap"
                 :key="selectedCarpool.$id || 'new'">
-                <div v-for="{ name, label, component, col, props } in carpoolFields" :key="name" :class="`col-${col}`">
+                <div v-for="{ name, label, component, col, props } in carpoolFields" :key="name" :class="['flex-none p-2', COL_WIDTH[Number(col)]]">
                     <FormField v-if="['ToggleSwitch', 'ColorPicker'].includes(component?.name || '')" :name="name"
-                        v-slot="$field" class="flex flex-column gap-1">
+                        v-slot="$field" class="flex flex-col gap-1">
                         <div class="flex gap-2">
                             <component :is="component" :id="name" v-bind="props" :name="name" v-model="$field.value"
                                 fluid />
@@ -450,7 +450,7 @@
                             {{ $field.error?.message }}
                         </Message>
                     </FormField>
-                    <FormField v-else :name="name" v-slot="$field" class="flex flex-column gap-1">
+                    <FormField v-else :name="name" v-slot="$field" class="flex flex-col gap-1">
                         <FloatLabel variant="in">
                             <component :is="component" v-bind="{ ...fieldIdProps(component, name), ...props }" v-model="$field.value" class="w-full"
                                 :class="{ 'p-invalid': $field.invalid }" fluid />
@@ -463,7 +463,7 @@
                     </FormField>
                 </div>
 
-                <div class="col-12">
+                <div class="flex-none p-2 w-full">
                     <Button type="submit" label="Salvar" class="w-full" severity="success" />
                 </div>
             </Form>
@@ -476,6 +476,7 @@
 
 <script setup lang="ts">
 import { fieldIdProps } from "@/functions/utils";
+import { COL_WIDTH } from '@/constants/grid';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { Divider, InputMask, InputNumber, InputText, Rating, Select, Textarea, useConfirm } from "primevue";
@@ -1379,17 +1380,5 @@ const getDisplayName = (op: IOperator) => {
     font-size: 0.9rem;
 }
 
-.types-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-}
-
 /* Mobile e telas menores */
-@media (max-width: 480px) {
-    .types-tags {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
 </style>

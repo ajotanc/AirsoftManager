@@ -4,7 +4,7 @@
   <template v-else>
     <Tag v-if="['Select', 'MultiSelect'].includes(componentName)" :value="displayValue" :severity="severity" />
     <Rating v-else-if="componentName === 'Rating'" :modelValue="Number(cellValue)" readonly :cancel="false" />
-    <ColorPicker v-else-if="componentName === 'ColorPicker'" :modelValue="cellValue" style="pointer-events: none;"
+    <ColorPicker v-else-if="componentName === 'ColorPicker'" :modelValue="cellValue" class="pointer-events-none"
       :pt="{ preview: { 'aria-label': `Cor: ${column.label}`, tabindex: '-1' } }" />
     <div v-else-if="componentName === 'Editor'" v-html="displayValue" class="rich-text-content"></div>
     <template v-else-if="componentName === 'ToggleSwitch'">
@@ -12,7 +12,7 @@
       <i v-else :class="[PrimeIcons.TIMES, 'text-red-300']" />
     </template>
 
-    <div v-else-if="column.button" class="flex align-items-center gap-2">
+    <div v-else-if="column.button" class="flex items-center gap-2">
       <span>{{ displayValue }}</span>
 
       <Button :aria-label="`Abrir ${column.label}`" v-tooltip.top="column.label" :icon="column.button.icon"

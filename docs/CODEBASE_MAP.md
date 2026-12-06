@@ -12,7 +12,7 @@ total_tokens: 410253
 
 **AirsoftManager (Éxodo Airsoft)**: PWA de gestão de equipe de airsoft: operadores, ranking/XP/insígnias, torneios, eventos e caronas, arsenal/loadout, escola tática, financeiro e mapa tático P2P.
 
-**Stack**: Vue 3 (`<script setup lang="ts">`) + Vite + Pinia + Vue Router + PrimeVue 4 (+ PrimeFlex e Tailwind 4 sem preflight) + Zod + `@primevue/forms` + TanStack Query + Appwrite (SDK web 26, TablesDB, **Appwrite 2.x**) + Netlify (2 edge functions) + PWA. Gerenciador: `pnpm`.
+**Stack**: Vue 3 (`<script setup lang="ts">`) + Vite + Pinia + Vue Router + PrimeVue 4 + Tailwind CSS 4 (sem preflight; tema e tokens em `src/style.css`) + Zod + `@primevue/forms` + TanStack Query + Appwrite (SDK web 26, TablesDB, **Appwrite 2.x**) + Netlify (2 edge functions) + PWA. Gerenciador: `pnpm`.
 
 ```mermaid
 graph TB
@@ -105,7 +105,7 @@ Testes unitários (vitest, banco falso em memória, `shared/test-support.js`) ao
 - **`Map.vue`** (~2000 linhas): Leaflet + malha P2P (`peer.ts`) + chat + presença (`operator_presence`, batimento a cada 20 s) + GPS; ferramentas de admin com `can('map.manage')`.
 - **Áreas do mapa**: `MapAreaEditor.vue` (modo edição com `map.manage`: criar, mover o desenho selecionado, ajustar pontos, ímã nas linhas, Shift = linha reta, cor, rótulos móveis, rótulos soltos (linha com `points` vazio), menu de contexto, Del/Esc; salva no "Salvar" ou ao sair do modo), `services/mapArea.ts` (tabela `map_areas`, escrita direta), `functions/mapAreas.ts` (desenho, ímã, reta), `components/color/` (seletor de cor vindo do projeto Patrimo). **Baixar Mapa** (quem tem alguma capacidade de gestão): PNG na resolução da tela, gerado num segundo mapa fora da tela. O arrasto prende só o centro da tela à arena (sem `maxBounds`, que falha com o mapa rotacionado).
 - **Saúde da Equipe** (`FinanceHealthCard.vue`, Dashboard): saldo disponível de todos os anos e barra com o movimento do mês (`functions/cashflow.ts`).
-- **Notificações**: `NotificationBell.vue` (painel), `usePush.ts` (permissão pedida ao entrar; quem já permitiu é reinscrito, salvo se desligou no switch; no iPhone só com o app instalado), ícones do push em `public/images/notification/`, `public/push-sw.js` (importado pelo service worker do PWA), tabelas `notifications` e `push_subscriptions`. O mapa tático começa **travado** (botão de cadeado; tela cheia e modo edição soltam).
+- **Notificações**: `NotificationBell.vue` (painel), `usePush.ts` (permissão pedida ao entrar; quem já permitiu é reinscrito, salvo se desligou no switch; no iPhone só com o app instalado), ícones do push em `public/images/notification/`, `public/push-sw.js` (importado pelo service worker do PWA), tabelas `notifications` e `push_subscriptions`. O mapa tático começa **travado** (botão de cadeado, que vale também em tela cheia; só o modo edição solta).
 - Controles são só PrimeVue (nada de `<button>`/`<input>` crus nem `p-button-*`); campo de formulário em `FloatLabel variant="in"`; filtro de barra com `aria-label`.
 
 ### Scripts, testes e configuração
@@ -172,6 +172,14 @@ Outros fluxos: **cadastro** (conta → `operator.register` só recruta/visitante
 
 ## Armadilhas (gotchas)
 
+- **Camadas CSS:** `theme, base, primevue, components, utilities` (a mesma ordem no `cssLayer` do PrimeVue em `main.ts`). Utilitário vence o PrimeVue; `<style>` dos componentes, `leaflet.css` e `remixicon.css` não têm camada e vencem o utilitário.
+- Os ajustes do PrimeVue em `src/style.css` ficam em `@layer components`. As paletas `blue/gray/green/red/yellow/orange/purple` do Tailwind apontam para as do tema do PrimeVue.
+- **Tabelas no celular:** abaixo de `md` toda `DataTable` vira cartões (CSS em `src/style.css`); o rótulo de cada célula é o `header` da coluna, posto como `data-label` pelo `pt.column.bodyCell` de `main.ts`. O cabeçalho some, então não há ordenação por coluna no celular.
+- **Peso no celular:** não há `manualChunks` (um chunk único de `node_modules` obrigava a baixar tudo na abertura). PDF, planilha e compressão de imagem entram por `import()` em `functions/utils.ts`; o precache do PWA leva só o código, os ícones e o `map.webp`, e as outras imagens entram no cache quando aparecem (`vite.config.ts`).
+- **Alvos de toque:** interruptor, checkbox, bolinhas do carrossel, ícone de início do breadcrumb e todo botão só com ícone (fora de grupo de campos e paginador) têm área clicável de pelo menos 44px, maior que o desenho (bloco "Alvos de toque" em `src/style.css`; no botão é o `::before`, porque o `::after` do PrimeVue é de alinhamento; a bolinha de 8px usa o botão de 24px de `theme/exodo-preset.ts`). O rótulo flutuante tem 12px (`floatlabel` no preset; o padrão do Aura é 10px).
+- **Carregamento da troca de tela:** `navigating` em `router/index.ts` liga uma `ProgressBar` no topo do `App.vue` quando o guard passa de 250ms esperando o servidor. Os gráficos da Transparência leem as cores dos tokens do tema (`--p-*`), porque o Chart.js não entende `var()`.
+- **Título e região principal:** o `layout/Private.vue` envolve a tela em `<main>` e põe um `<h1 class="sr-only">` com o último item do breadcrumb (ou `meta.heading` da rota, como em `dashboard` e `profile`). A tela que desenha o próprio `<h1>` marca `meta: { ownHeading: true }` na rota, para não ficar com dois.
+- O Tailwind só gera classe escrita por extenso no código; nomes montados vão em um mapa (`constants/grid.ts`) ou em `@source inline`.
 - Appwrite aceita um PATCH que não muda o valor **sem checar permissão** (200): testes de permissão precisam mudar de fato o valor.
 - Validação de campos vem **antes** da permissão (400 antes de 401): para provar permissão use linha existente ou confira as permissões da tabela.
 - Chave de cargo com `_` não vira rótulo (só letras e números); só os rótulos de capacidade valem.

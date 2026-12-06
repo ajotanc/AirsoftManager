@@ -8,7 +8,7 @@
 
       <template #actions="{ data }">
         <Skeleton v-if="loading" width="100%" height="1rem" />
-        <div v-else class="flex gap-2 justify-content-center">
+        <div v-else class="flex gap-2 justify-center">
           <Button aria-label="Acessar Torneio" icon="pi pi-eye" text rounded severity="info" v-tooltip.top="'Acessar Torneio'"
             @click="viewTournament(data)" />
           <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="secondary" v-tooltip.top="'Editar'"

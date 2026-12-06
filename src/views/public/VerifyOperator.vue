@@ -1,12 +1,12 @@
 <template>
-  <div class="flex align-items-center justify-content-center flex-1 px-4">
+  <div class="flex items-center justify-center flex-1 px-6">
     <div v-if="loading">Buscando dados no sistema...</div>
 
-    <div v-else-if="operator" class="surface-card p-4 shadow-4 border-round max-w-30rem w-full gap-3">
-      <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi-user' : undefined" class="w-6rem h-6rem"
+    <div v-else-if="operator" class="bg-exd-bg p-6 shadow-4 rounded-border max-w-120 w-full gap-4">
+      <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi-user' : undefined" class="w-24 h-24"
         shape="circle" />
       <h1 class="text-xl font-bold uppercase m-0 mt-2">{{ operator.name }}</h1>
-      <div class="flex flex-column gap-1">
+      <div class="flex flex-col gap-1">
         <span><strong>Codinome:</strong> {{ operator.codename }}</span>
         <span><strong>CPF:</strong> {{ formatCpf(operator.identity!, { pad: true }) }}</span>
         <span><strong>Tipo Sanguíneo:</strong> {{ operator.blood_type }}</span>
@@ -16,9 +16,9 @@
 
       <Divider />
 
-      <div class="flex flex-column gap-2">
+      <div class="flex flex-col gap-2">
         <span class="font-bold uppercase text-sm text-red-500">Contato de Emergência</span>
-        <div class="flex flex-column gap-1">
+        <div class="flex flex-col gap-1">
           <span>{{ operator.emergency_contact }}</span>
           <div class="flex gap-2">
             <span><a class="no-underline" :href="`tel:${operator.emergency_contact_phone}`">{{
@@ -31,19 +31,19 @@
 
       <Divider />
 
-      <div class="flex flex-column align-items-start gap-3 w-full">
-        <div class="flex flex-column gap-1">
+      <div class="flex flex-col items-start gap-4 w-full">
+        <div class="flex flex-col gap-1">
           <span class="font-bold uppercase text-sm text-red-500">Ficha Médica</span>
           <span><strong>Doador de Sangue?</strong> {{ operator.is_donor ? 'Sim' : 'Não' }}</span>
         </div>
-        <div v-if="operator.health_plan" class="flex flex-column gap-1">
+        <div v-if="operator.health_plan" class="flex flex-col gap-1">
           <span class="font-bold uppercase text-sm text-red-500">Plano de Saúde</span>
           <span><strong>Nome:</strong> {{ operator.health_plan_name || 'Planserv' }}</span>
           <span><strong>Número:</strong> {{ operator.health_plan_number || '00000000000000' }}</span>
         </div>
       </div>
 
-      <div v-if="operator.allergies && operator.allergies.length > 0" class="flex flex-column gap-1 w-full">
+      <div v-if="operator.allergies && operator.allergies.length > 0" class="flex flex-col gap-1 w-full">
         <Divider />
         <span class="font-bold uppercase text-sm text-red-500">Alergia(s)</span>
         <div class="flex gap-2">
@@ -53,7 +53,7 @@
         </div>
       </div>
 
-      <div v-if="operator.continuous_medication" class="flex flex-column gap-2 w-full">
+      <div v-if="operator.continuous_medication" class="flex flex-col gap-2 w-full">
         <Divider />
         <span class="font-bold uppercase text-sm text-red-500">Medicação Contínua</span>
         <div class="flex gap-2">

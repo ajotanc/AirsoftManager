@@ -10,7 +10,7 @@
             <Skeleton v-if="loading" width="100%" height="1rem" />
             <template v-else>
               <Image :src="data.image_url" :alt="data.title" width="50" height="50" v-if="data.image_url"
-                class="overflow-hidden border-circle" preview />
+                class="overflow-hidden rounded-[50%]" preview />
             </template>
           </template>
         </Column>

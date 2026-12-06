@@ -9,7 +9,7 @@
         </div>
 
         <template v-else>
-          <Card class="h-full border-1 border-white-alpha-10 overflow-hidden shadow-3 m-2">
+          <Card class="h-full border border-white/10 overflow-hidden shadow-3 m-2">
             <template #header>
               <div class="relative">
                 <div class="absolute top-0 right-0 m-2 flex gap-2">
@@ -23,14 +23,14 @@
                   backgroundSize: 'cover',
                   backgroundPosition: 'center'
                 }" />
-                <div v-else class="flex align-items-center justify-content-center bg-gray-800" style="height: 10rem;">
+                <div v-else class="flex items-center justify-center bg-gray-800 h-40">
                   <i class="pi pi-image text-4xl text-gray-700"></i>
                 </div>
               </div>
             </template>
 
             <template #title>
-              <div class="flex flex-column gap-1">
+              <div class="flex flex-col gap-1">
                 <span class="text-lg font-bold text-gold-500 line-clamp-1">{{ data.title }}</span>
                 <p class="text-sm font-normal text-gray-500 line-clamp-2 m-0">
                   {{ data.description }}
@@ -39,18 +39,18 @@
             </template>
 
             <template #content>
-              <div class="flex flex-column gap-3 text-gray-500 mt-1">
-                <div class="flex flex-column">
-                  <div class="flex justify-content-between text-xs mb-1">
+              <div class="flex flex-col gap-4 text-gray-500 mt-1">
+                <div class="flex flex-col">
+                  <div class="flex justify-between text-xs mb-1">
                     <span class="text-left">Arrecadado: {{ formatCurrency(data.current_amount) }}</span>
                     <span class="text-right font-bold text-blue-500">Meta: {{ formatCurrency(data.target_amount)
                       }}</span>
                   </div>
-                  <ProgressBar aria-label="Progresso da meta" :value="calculatePercent(data)" :showValue="false" style="height: 0.5rem;"
+                  <ProgressBar aria-label="Progresso da meta" :value="calculatePercent(data)" :showValue="false" class="h-2!"
                     :pt="{ value: { style: { backgroundColor: 'var(--p-yellow-800)' } } }" />
                 </div>
 
-                <div class="flex align-items-center text-xs text-gray-500 italic">
+                <div class="flex items-center text-xs text-gray-500 italic">
                   <i class="ri-calendar-line mr-1"></i>
                   Expira em: {{ dayjs(data.deadline).format('DD/MM/YYYY') }}
                 </div>

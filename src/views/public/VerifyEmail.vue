@@ -1,29 +1,29 @@
 <template>
-  <div class="flex align-items-center justify-content-center flex-1 surface-ground p-3">
-    <div class="surface-card p-4 shadow-3 border-round w-full lg:w-4">
-      <div class="flex flex-column align-items-center gap-3 text-center">
-        <img src="/images/exd.webp" alt="Êxodo Airsoft" class="w-6rem h-6rem" />
-        <h2 class="text-900 font-bold m-0">Verificação de E-mail</h2>
+  <div class="flex items-center justify-center flex-1 bg-exd-bg-muted p-4">
+    <div class="bg-exd-bg p-6 shadow-3 rounded-border w-full lg:w-1/3">
+      <div class="flex flex-col items-center gap-4 text-center">
+        <img src="/images/exd.webp" alt="Êxodo Airsoft" class="w-24 h-24" />
+        <h2 class="text-exd-heading font-bold m-0">Verificação de E-mail</h2>
 
-        <div v-if="state === 'loading'" class="w-full flex flex-column align-items-center gap-3">
-          <ProgressSpinner class="w-3rem h-3rem" strokeWidth="4" />
-          <p class="m-0 text-700">Validando sua credencial...</p>
+        <div v-if="state === 'loading'" class="w-full flex flex-col items-center gap-4">
+          <ProgressSpinner class="w-12 h-12" strokeWidth="4" />
+          <p class="m-0 text-exd-text">Validando sua credencial...</p>
         </div>
 
-        <div v-if="state === 'success'" class="w-full flex flex-column align-items-center gap-3">
+        <div v-if="state === 'success'" class="w-full flex flex-col items-center gap-4">
           <i class="pi pi-check-circle text-green-500 text-6xl"></i>
-          <div class="flex flex-column">
-            <p class="m-0 text-900 font-bold text-lg">E-mail verificado com sucesso!</p>
-            <p class="m-0 mt-1 text-600">Agora você tem acesso ao sistema do time.</p>
+          <div class="flex flex-col">
+            <p class="m-0 text-exd-heading font-bold text-lg">E-mail verificado com sucesso!</p>
+            <p class="m-0 mt-1 text-exd-soft">Agora você tem acesso ao sistema do time.</p>
           </div>
           <Button label="Dashboard" class="w-full mt-2" @click="router.push('/dashboard')" />
         </div>
 
-        <div v-if="state === 'error'" class="w-full flex flex-column align-items-center gap-3">
+        <div v-if="state === 'error'" class="w-full flex flex-col items-center gap-4">
           <i class="pi pi-times-circle text-red-500 text-6xl"></i>
-          <div class="flex flex-column">
-            <p class="m-0 text-900 font-bold text-lg">Falha na verificação</p>
-            <p class="m-0 mt-1 text-600">Link de verificação inválido.</p>
+          <div class="flex flex-col">
+            <p class="m-0 text-exd-heading font-bold text-lg">Falha na verificação</p>
+            <p class="m-0 mt-1 text-exd-soft">Link de verificação inválido.</p>
           </div>
           <Button label="Tentar Novamente" class="w-full" @click="router.push('/login')" />
         </div>

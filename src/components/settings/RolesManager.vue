@@ -1,10 +1,10 @@
 <template>
-  <section class="roles" aria-labelledby="roles-title">
-    <div class="roles__head">
+  <section class="roles p-5 bg-exd-bg border border-exd-border rounded-[0.875rem] mt-6" aria-labelledby="roles-title">
+    <div class="roles__head flex gap-3 items-start mb-4">
       <i class="ri-shield-user-line" aria-hidden="true"></i>
-      <div class="roles__head-text">
-        <h2 id="roles-title" class="roles__title">Cargos e permissões</h2>
-        <p class="roles__hint">
+      <div class="flex-1 min-w-0">
+        <h2 id="roles-title" class="m-0 text-[1.125rem]">Cargos e permissões</h2>
+        <p class="mx-0 mt-1 mb-0 text-[0.875rem] text-exd-muted">
           Crie cargos e escolha o que cada um pode fazer. A mudança vale para todos que têm o cargo assim que você salvar.
         </p>
       </div>
@@ -15,23 +15,23 @@
       <Skeleton v-for="n in 3" :key="n" height="4.5rem" border-radius="10px" class="mb-2" />
     </div>
 
-    <ul v-else class="roles__list" aria-label="Cargos cadastrados">
-      <li v-for="role in roles" :key="role.$id" class="roles__item">
-        <div class="roles__item-main">
-          <div class="roles__item-name">
+    <ul v-else class="m-0 p-0 [list-style:none] grid gap-2" aria-label="Cargos cadastrados">
+      <li v-for="role in roles" :key="role.$id" class="py-3 px-3.5 flex gap-3 items-center border border-exd-border rounded-[0.625rem]">
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap gap-2 items-center">
             <strong>{{ role.name }}</strong>
             <Tag v-if="role.locked" value="Travado" severity="secondary" />
             <Tag v-else-if="role.system" value="Do sistema" severity="info" />
-            <span class="roles__count">{{ counts[role.$id] ?? 0 }} operador(es)</span>
+            <span class="text-[0.8125rem] text-exd-muted">{{ counts[role.$id] ?? 0 }} operador(es)</span>
           </div>
-          <p v-if="role.description" class="roles__item-desc">{{ role.description }}</p>
-          <p class="roles__item-caps">
+          <p v-if="role.description" class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted wrap-anywhere">{{ role.description }}</p>
+          <p class="mx-0 mt-1 mb-0 text-[0.8125rem] text-exd-muted wrap-anywhere">
             <template v-if="role.locked">Todas as permissões.</template>
             <template v-else-if="role.capabilities.length === 0">Nenhuma permissão extra.</template>
             <template v-else>{{ role.capabilities.length }} permissão(ões): {{ summary(role) }}</template>
           </p>
         </div>
-        <div class="roles__item-actions">
+        <div class="flex gap-1">
           <Button icon="pi pi-pencil" severity="secondary" text rounded :aria-label="`Editar o cargo ${role.name}`"
             :disabled="role.locked" @click="openEdit(role)" />
           <Button icon="pi pi-trash" severity="danger" text rounded :aria-label="`Apagar o cargo ${role.name}`"
@@ -44,21 +44,21 @@
       :resolver="resolver" :loading="saving" submitLabel="Salvar cargo" @submit="save" @field-change="onFieldChange">
       <!-- as capacidades têm visual próprio: grupos com descrição de cada uma -->
       <template #field-limited="{ field }">
-        <div class="flex align-items-center justify-content-between gap-3">
+        <div class="flex items-center justify-between gap-4">
           <label for="role_limited">Acesso de visitante (sem escola, loadout, financeiro e mensalidade)</label>
           <ToggleSwitch inputId="role_limited" v-model="field.value" />
         </div>
       </template>
       <template #field-capabilities="{ field: $field }">
-        <fieldset v-for="group in CAPABILITY_GROUPS" :key="group.group" class="roles__group">
+        <fieldset v-for="group in CAPABILITY_GROUPS" :key="group.group" class="roles__group m-0 px-3.5 border border-exd-border rounded-[0.625rem] pt-2 pb-3">
           <legend>{{ group.group }}</legend>
-          <div v-for="capability in group.items" :key="capability.key" class="roles__capability">
+          <div v-for="capability in group.items" :key="capability.key" class="py-1.5 px-0 flex gap-2.5 items-start">
             <Checkbox v-model="$field.value" :inputId="`cap_${capability.key}`" :value="capability.key"
               :disabled="!authStore.can(capability.key)" />
-            <label :for="`cap_${capability.key}`">
-              <span class="roles__capability-label">{{ capability.label }}</span>
-              <span class="roles__capability-desc">{{ capability.description }}</span>
-              <span v-if="!authStore.can(capability.key)" class="roles__capability-desc">Você não tem esta permissão, então não pode concedê-la.</span>
+            <label class="grid gap-0.5 cursor-pointer" :for="`cap_${capability.key}`">
+              <span class="font-medium">{{ capability.label }}</span>
+              <span class="text-[0.8125rem] text-exd-muted">{{ capability.description }}</span>
+              <span v-if="!authStore.can(capability.key)" class="text-[0.8125rem] text-exd-muted">Você não tem esta permissão, então não pode concedê-la.</span>
             </label>
           </div>
         </fieldset>
@@ -66,7 +66,7 @@
       </template>
 
       <template #extra-actions>
-        <div v-if="serverError" class="col-12">
+        <div v-if="serverError" class="flex-none p-2 w-full">
           <Message severity="error" size="small" role="alert">{{ serverError }}</Message>
         </div>
       </template>
@@ -221,87 +221,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.roles {
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.875rem;
-  padding: 1.25rem;
-  margin-top: 1.5rem;
-}
-
-.roles__head {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-  margin-bottom: 1rem;
-}
-
 .roles__head > i {
   font-size: 1.5rem;
   color: var(--p-primary-color);
-}
-
-.roles__head-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.roles__title {
-  margin: 0;
-  font-size: 1.125rem;
-}
-
-.roles__hint {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
-  color: var(--p-text-muted-color);
-}
-
-.roles__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.roles__item {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.625rem;
-}
-
-.roles__item-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.roles__item-name {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.roles__count {
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color);
-}
-
-.roles__item-desc,
-.roles__item-caps {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color);
-  overflow-wrap: anywhere;
-}
-
-.roles__item-actions {
-  display: flex;
-  gap: 0.25rem;
 }
 
 .roles__form {
@@ -319,38 +241,9 @@ onMounted(async () => {
   grid-column: 1 / -1;
 }
 
-.roles__group {
-  border: 1px solid var(--p-content-border-color);
-  border-radius: 0.625rem;
-  padding: 0.5rem 0.875rem 0.75rem;
-  margin: 0;
-}
-
 .roles__group legend {
   padding: 0 0.375rem;
   font-weight: 600;
-}
-
-.roles__capability {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-  padding: 0.375rem 0;
-}
-
-.roles__capability label {
-  display: grid;
-  gap: 0.125rem;
-  cursor: pointer;
-}
-
-.roles__capability-label {
-  font-weight: 500;
-}
-
-.roles__capability-desc {
-  font-size: 0.8125rem;
-  color: var(--p-text-muted-color);
 }
 
 .roles__footer {

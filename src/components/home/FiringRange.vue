@@ -1,50 +1,50 @@
 <template>
   <section class="range" aria-labelledby="range-title">
-    <div class="intro">
-      <h2 id="range-title">Estande de tiro</h2>
-      <p>{{ ROUND_SECONDS }} segundos de pista quente. Derrube os alvos, poupe os aliados e prove sua patente.</p>
+    <div>
+      <h2 class="m-0 text-[clamp(4rem,9vw,9rem)] leading-[0.9] max-[52.01rem]:text-[min(13vw,7svh)]" id="range-title">Estande de tiro</h2>
+      <p class="mx-0 max-w-lg mt-5 mb-8 text-[1.25rem] leading-[1.6] max-[52.01rem]:mx-0 max-[52.01rem]:mt-3 max-[52.01rem]:mb-6 max-[52.01rem]:text-[1rem] max-[52.01rem]:leading-[1.45]">{{ ROUND_SECONDS }} segundos de pista quente. Derrube os alvos, poupe os aliados e prove sua patente.</p>
       <Button label="Entrar no estande" severity="warn" size="large" @click="open" />
-      <p v-if="best" class="best">Seu recorde: <b>{{ best }} pontos</b></p>
+      <p v-if="best" class="mx-0 max-w-lg mt-4 mb-0 text-[1.25rem] leading-[1.6] text-(--p-yellow-500) max-[52.01rem]:mx-0 max-[52.01rem]:mt-2 max-[52.01rem]:mb-0 max-[52.01rem]:text-[1rem] max-[52.01rem]:leading-[1.45]">Seu recorde: <b>{{ best }} pontos</b></p>
     </div>
 
     <div class="briefing">
-      <h3>Regras de engajamento</h3>
-      <ul>
-        <li><span class="face mini" aria-hidden="true"></span><span>Alvo vermelho: pontua, e cada 5 seguidos sobem o combo até x4.</span></li>
-        <li><span class="face mini friendly" aria-hidden="true"><img src="/images/exd.webp" alt="" /></span><span>Aliado: perde {{ ALLY_PENALTY }} pontos e o combo.</span></li>
-        <li><span class="face mini empty" aria-hidden="true"><i class="ri-focus-3-line"></i></span><span>Tiro fora ou alvo que escapa zera o combo.</span></li>
+      <h3 class="mx-0 mt-0 mb-4 text-(--p-yellow-500) text-[1.75rem] max-[52.01rem]:mb-2 max-[52.01rem]:text-[1.25rem]">Regras de engajamento</h3>
+      <ul class="mx-0 p-0 mt-0 mb-8 [list-style:none] max-[52.01rem]:mb-5">
+        <li class="py-[1.1rem] px-0 grid grid-cols-[3.75rem_1fr] items-center gap-4 leading-normal max-[52.01rem]:leading-[1.35]"><span class="face mini justify-self-center" aria-hidden="true"></span><span>Alvo vermelho: pontua, e cada 5 seguidos sobem o combo até x4.</span></li>
+        <li class="py-[1.1rem] px-0 grid grid-cols-[3.75rem_1fr] items-center gap-4 leading-normal max-[52.01rem]:leading-[1.35]"><span class="face mini friendly justify-self-center" aria-hidden="true"><img class="w-[92%] h-[92%] object-contain pointer-events-none" src="/images/exd.webp" alt="" /></span><span>Aliado: perde {{ ALLY_PENALTY }} pontos e o combo.</span></li>
+        <li class="py-[1.1rem] px-0 grid grid-cols-[3.75rem_1fr] items-center gap-4 leading-normal max-[52.01rem]:leading-[1.35]"><span class="face mini empty justify-self-center" aria-hidden="true"><i class="ri-focus-3-line"></i></span><span>Tiro fora ou alvo que escapa zera o combo.</span></li>
       </ul>
-      <h3>Patentes</h3>
-      <dl>
-        <div v-for="rank in [...RANKS].reverse()" :key="rank.title">
-          <dt>{{ rank.title }}</dt>
-          <dd>{{ rank.min }}+ pontos</dd>
+      <h3 class="mx-0 mt-0 mb-4 text-(--p-yellow-500) text-[1.75rem] max-[52.01rem]:mb-2 max-[52.01rem]:text-[1.25rem]">Patentes</h3>
+      <dl class="m-0 max-[52.01rem]:flex max-[52.01rem]:justify-between max-[52.01rem]:gap-2">
+        <div class="py-2 px-0 flex justify-between gap-4 [border-top:1px_dashed_color-mix(in_srgb,var(--p-yellow-500)_45%,transparent)] max-[52.01rem]:flex-col max-[52.01rem]:gap-0" v-for="rank in [...RANKS].reverse()" :key="rank.title">
+          <dt class="text-[1.25rem] max-[52.01rem]:text-[1rem]">{{ rank.title }}</dt>
+          <dd class="m-0">{{ rank.min }}+ pontos</dd>
         </div>
       </dl>
     </div>
 
     <Dialog v-model:visible="visible" modal block-scroll :show-header="false" aria-label="Estande de tiro"
-      :style="{ width: '100vw', height: '100dvh', maxHeight: '100dvh', margin: 0, border: 0, borderRadius: 0 }"
+      class="w-screen! h-dvh! max-h-dvh! m-0! border-0! rounded-none!"
       :content-style="{ height: '100%', padding: 0, background: 'var(--p-surface-950)', color: 'var(--p-surface-0)' }"
       @hide="stop">
-      <div class="game">
-        <div class="hud">
-          <span>Pontos <b>{{ score }}</b></span>
-          <span :class="{ hot: multiplier > 1 }">Combo <b>x{{ multiplier }}</b></span>
-          <span>Tempo <b>{{ left }}s</b></span>
-          <div class="controls">
+      <div class="game [--target:min(4.25rem,9svh)]">
+        <div class="hud px-3 flex items-center gap-[clamp(0.75rem,4vw,3rem)] pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-[clamp(1rem,4vw,1.5rem)]">
+          <span class="flex flex-col leading-none">Pontos <b class="text-[1.6em] [font-variant-numeric:tabular-nums]">{{ score }}</b></span>
+          <span class="flex flex-col leading-none" :class="{ hot: multiplier > 1 }">Combo <b class="text-[1.6em] [font-variant-numeric:tabular-nums]">x{{ multiplier }}</b></span>
+          <span class="flex flex-col leading-none">Tempo <b class="text-[1.6em] [font-variant-numeric:tabular-nums]">{{ left }}s</b></span>
+          <div class="controls flex ml-auto">
             <Button :icon="muted ? 'ri-volume-mute-line' : 'ri-volume-up-line'" text rounded severity="secondary"
               :aria-label="muted ? 'Ligar o som' : 'Desligar o som'" :aria-pressed="muted" @click="muted = !muted" />
             <Button icon="ri-close-line" text rounded severity="secondary" aria-label="Sair do estande"
               @click="visible = false" />
           </div>
         </div>
-        <div class="timer" aria-hidden="true">
-          <span :style="{ transform: `scaleX(${left / ROUND_SECONDS})` }"></span>
+        <div class="h-2 bg-(--p-surface-800)" aria-hidden="true">
+          <span class="block h-full bg-(--p-yellow-500) origin-[left] [transition:transform_1s_linear]" :style="{ transform: `scaleX(${left / ROUND_SECONDS})` }"></span>
         </div>
 
         <div class="arena" :class="{ shake }" @pointerdown="miss" @animationend.self="shake = false">
-          <p v-if="phase === 'countdown'" class="count" role="status">
+          <p v-if="phase === 'countdown'" class="count m-0 grid place-items-center h-full text-(--p-yellow-500) text-[min(50vw,45dvh)]" role="status">
             <span :key="count">{{ count }}</span>
           </p>
 
@@ -52,14 +52,14 @@
             :class="{ ally: target.ally }" :aria-label="target.ally ? 'Aliado: não atire' : 'Alvo: atirar'"
             :style="{ left: target.x, top: target.y }" @pointerdown.stop="shoot" @click="keyShoot">
             <span :key="target.id" class="face">
-              <img v-if="target.ally" src="/images/exd.webp" alt="" draggable="false" />
+              <img class="w-[92%] h-[92%] object-contain pointer-events-none" v-if="target.ally" src="/images/exd.webp" alt="" draggable="false" />
             </span>
           </Button>
 
-          <div v-else-if="phase === 'over'" class="panel" role="status" @pointerdown.stop>
-            <p class="rank">{{ rankFor(score) }}</p>
-            <p class="total">{{ score }} pontos</p>
-            <p class="stats">{{ hits }} acertos · melhor sequência {{ bestStreak }}{{ record ? ' · novo recorde!' : '' }}</p>
+          <div v-else-if="phase === 'over'" class="p-4 flex flex-col items-center justify-center gap-4 h-full text-center cursor-default" role="status" @pointerdown.stop>
+            <p class="rank m-0 text-(--p-yellow-500) text-[clamp(3rem,12vw,7rem)] leading-[0.9]">{{ rankFor(score) }}</p>
+            <p class="total m-0 text-[2.5rem]">{{ score }} pontos</p>
+            <p class="m-0">{{ hits }} acertos · melhor sequência {{ bestStreak }}{{ record ? ' · novo recorde!' : '' }}</p>
             <Button label="Jogar de novo" severity="warn" size="large" @click="start" />
             <slot />
           </div>
@@ -268,33 +268,8 @@ onUnmounted(() => {
   background-repeat: no-repeat;
 }
 
-h3 {
-  margin: 0 0 1rem;
-  color: var(--p-yellow-500);
-  font-size: 1.75rem;
-}
-
-ul {
-  margin: 0 0 2rem;
-  padding: 0;
-  list-style: none;
-}
-
 li + li {
   border-top: 1px dashed color-mix(in srgb, var(--p-yellow-500) 45%, transparent);
-}
-
-li {
-  display: grid;
-  grid-template-columns: 3.75rem 1fr;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.1rem 0;
-  line-height: 1.5;
-}
-
-li .face {
-  justify-self: center;
 }
 
 li i {
@@ -303,33 +278,10 @@ li i {
 }
 
 /* alvo do jogo; encolhe em telas baixas */
-.game {
-  --target: min(4.25rem, 9svh);
-}
 
 
 .face.empty {
   background: none;
-}
-
-dl {
-  margin: 0;
-}
-
-dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-top: 1px dashed color-mix(in srgb, var(--p-yellow-500) 45%, transparent);
-}
-
-dt {
-  font-size: 1.25rem;
-}
-
-dd {
-  margin: 0;
 }
 
 h2,
@@ -347,24 +299,6 @@ dt,
   text-transform: uppercase;
 }
 
-h2 {
-  margin: 0;
-  font-size: clamp(4rem, 9vw, 9rem);
-  line-height: 0.9;
-}
-
-.intro p {
-  max-width: 32rem;
-  margin: 1.25rem 0 2rem;
-  font-size: 1.25rem;
-  line-height: 1.6;
-}
-
-.intro .best {
-  margin: 1rem 0 0;
-  color: var(--p-yellow-500);
-}
-
 .game {
   display: flex;
   flex-direction: column;
@@ -373,51 +307,14 @@ h2 {
   -webkit-user-select: none;
 }
 
-.hud {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.75rem, 4vw, 3rem);
-  padding: max(0.5rem, env(safe-area-inset-top)) 0.75rem 0.5rem;
-  font-size: clamp(1rem, 4vw, 1.5rem);
-}
-
-.hud > span {
-  display: flex;
-  flex-direction: column;
-  line-height: 1;
-}
-
-.hud b {
-  font-size: 1.6em;
-  font-variant-numeric: tabular-nums;
-}
-
 .hot {
   color: var(--p-yellow-500);
-}
-
-.controls {
-  display: flex;
-  margin-left: auto;
 }
 
 .controls .p-button {
   width: 2.75rem;
   height: 2.75rem;
   color: var(--p-surface-0);
-}
-
-.timer {
-  height: 0.5rem;
-  background: var(--p-surface-800);
-}
-
-.timer span {
-  display: block;
-  height: 100%;
-  background: var(--p-yellow-500);
-  transform-origin: left;
-  transition: transform 1s linear;
 }
 
 .arena {
@@ -470,13 +367,6 @@ h2 {
   box-shadow: 0 0 2rem var(--p-yellow-500);
 }
 
-.face img {
-  width: 92%;
-  height: 92%;
-  object-fit: contain;
-  pointer-events: none;
-}
-
 .target::before,
 .face.mini::before {
   content: "";
@@ -509,43 +399,6 @@ h2 {
     repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 18%) 3px 4px),
     radial-gradient(transparent 55%, rgb(0 0 0 / 65%));
   pointer-events: none;
-}
-
-.count {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  margin: 0;
-  color: var(--p-yellow-500);
-  font-size: min(50vw, 45dvh);
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  height: 100%;
-  padding: 1rem;
-  text-align: center;
-  cursor: default;
-}
-
-.rank,
-.total,
-.stats {
-  margin: 0;
-}
-
-.rank {
-  color: var(--p-yellow-500);
-  font-size: clamp(3rem, 12vw, 7rem);
-  line-height: 0.9;
-}
-
-.total {
-  font-size: 2.5rem;
 }
 
 .mark {
@@ -585,51 +438,9 @@ h2 {
     padding: 1.75rem 1.25rem;
   }
 
-  h2 {
-    font-size: min(13vw, 7svh);
-  }
-
-  .intro p {
-    margin: 0.75rem 0 1.5rem;
-    font-size: 1rem;
-    line-height: 1.45;
-  }
-
-  .intro .best {
-    margin: 0.5rem 0 0;
-  }
-
   .briefing {
     padding: 1rem;
     font-size: 0.875rem;
-  }
-
-  h3 {
-    margin-bottom: 0.5rem;
-    font-size: 1.25rem;
-  }
-
-  ul {
-    margin-bottom: 1.25rem;
-  }
-
-  li {
-    line-height: 1.35;
-  }
-
-  dl {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  dl div {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  dt {
-    font-size: 1rem;
   }
 }
 

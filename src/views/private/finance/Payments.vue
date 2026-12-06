@@ -1,8 +1,8 @@
 <template>
   <div class="card">
-    <div class="surface-card shadow-3 border-round overflow-hidden">
+    <div class="bg-exd-bg shadow-3 rounded-border overflow-hidden">
 
-      <Message v-if="hasExcessivePendingPayments" severity="error" class="m-3" closable>
+      <Message v-if="hasExcessivePendingPayments" severity="error" class="m-4" closable>
         <strong>
           Você possui pagamentos pendentes. Ajuste sua situação financeira para acessar todas as ferramentas do sistema.
         </strong>
@@ -30,7 +30,7 @@
               <Skeleton v-if="loadingData" width="100%" height="1rem" />
               <template v-else>
                 <Image :src="data.receipt_url" alt="Comprovante de pagamento" width="50" height="50" v-if="data.receipt_url"
-                  class="overflow-hidden border-circle border-1 border-surface-100" preview image-style="object-fit: cover;" />
+                  class="overflow-hidden rounded-[50%] border border-exd-surface" preview image-style="object-fit: cover;" />
               </template>
             </template>
           </Column>
@@ -128,7 +128,7 @@ const months = [
       label: toSentenceCase(month.format('MMMM')),
       value: month.format('MM/YYYY')
     }
-  })
+  }).reverse(),
 ];
 
 onMounted(() => {

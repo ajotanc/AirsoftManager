@@ -4,8 +4,8 @@
             width: size === 'large' ? '50px' : size === 'small' ? '38px' : '48px',
             height: size === 'large' ? '50px' : size === 'small' ? '38px' : '48px',
         }">
-        <div v-if="badgeInfo.label" class="badge-mask">
-            <div class="badge-circle flex align-items-center justify-content-center" :style="{
+        <div v-if="badgeInfo.label" class="p-0.75 w-full h-full rounded-[50%] bg-(--surface-card,#ffffff) flex items-center justify-center">
+            <div class="flex items-center justify-center w-full h-full rounded-[50%] border overflow-hidden" :style="{
                 backgroundColor: earned ? badgeInfo.color + '40' : '#f1f5f9',
                 borderColor: earned ? badgeInfo.color : '#e2e8f0',
             }">
@@ -13,8 +13,8 @@
                     :style="{ color: earned ? badgeInfo.color : '#94a3b8' }"></i>
             </div>
         </div>
-        <div v-if="!badgeInfo.label && counter" class="badge-mask cursor-pointer" @click="$router.push('/game/badges')">
-            <div class="badge-circle flex align-items-center justify-content-center" :style="{
+        <div v-if="!badgeInfo.label && counter" class="cursor-pointer p-0.75 w-full h-full rounded-[50%] bg-(--surface-card,#ffffff) flex items-center justify-center" role="button" tabindex="0" aria-label="Ver todas as insígnias" @click="$router.push('/game/badges')" @keydown.enter.prevent="$router.push('/game/badges')" @keydown.space.prevent="$router.push('/game/badges')">
+            <div class="flex items-center justify-center w-full h-full rounded-[50%] border overflow-hidden" :style="{
                 backgroundColor: 'var(--p-gray-300)',
                 borderColor: 'var(--p-gray-400)',
             }">
@@ -58,25 +58,6 @@ const badgeInfo = computed(() => BadgeService.getBadgeDefinition(props.slug));
 .is-grouped:hover {
     transform: translateY(-4px);
     z-index: 10 !important;
-}
-
-.badge-mask {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background-color: var(--surface-card, #ffffff);
-    padding: 3px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.badge-circle {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    border: 1px solid;
-    overflow: hidden;
 }
 
 .badge-container:focus {

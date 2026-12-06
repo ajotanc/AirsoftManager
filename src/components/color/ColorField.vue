@@ -45,21 +45,21 @@ async function pickFromScreen() {
 </script>
 
 <template>
-  <div class="flex align-items-center gap-3">
+  <div class="flex items-center gap-4">
     <Button severity="secondary" outlined :aria-label="label" aria-haspopup="dialog" @click="popover?.toggle($event)">
-      <span class="color-swatch border-round" :style="{ backgroundColor: model }" />
+      <span class="rounded-border block w-6 h-6" :style="{ backgroundColor: model }" />
     </Button>
     <span class="flex-1">{{ label }}</span>
-    <span class="text-sm text-500">{{ model }}</span>
+    <span class="text-sm text-exd-muted">{{ model }}</span>
 
-    <Popover ref="popover" :appendTo="appendTo" class="w-18rem">
-      <div class="flex flex-column w-full gap-3">
+    <Popover ref="popover" :appendTo="appendTo" class="w-72">
+      <div class="flex flex-col w-full gap-4">
         <ColorPad :hex="current.hex" @update:hex="setHex" />
-        <div class="flex align-items-center gap-3">
+        <div class="flex items-center gap-4">
           <Slider :model-value="percent" :min="0" :max="100" class="flex-1" aria-label="Opacidade" @update:model-value="setOpacity" />
-          <span class="text-sm w-3rem text-right">{{ percent }}%</span>
+          <span class="text-sm w-12 text-right">{{ percent }}%</span>
         </div>
-        <div class="flex align-items-center gap-2">
+        <div class="flex items-center gap-2">
           <InputText v-model="draft" class="flex-1 min-w-0" autocomplete="off" aria-label="Código da cor" @keydown.enter.prevent="commitHex" @blur="commitHex" />
           <Button v-if="EyeDropper" v-tooltip.top="'Conta-gotas'" icon="ri-sip-line" severity="secondary" aria-label="Conta-gotas" @click="pickFromScreen" />
         </div>
@@ -67,11 +67,3 @@ async function pickFromScreen() {
     </Popover>
   </div>
 </template>
-
-<style scoped>
-.color-swatch {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
-}
-</style>

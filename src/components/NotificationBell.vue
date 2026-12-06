@@ -1,36 +1,37 @@
 <template>
-    <Button icon="ri-notification-3-line" rounded severity="secondary" class="notification-bell"
+    <Button icon="ri-notification-3-line" rounded severity="secondary" size="small" class="notification-bell [--p-button-sm-icon-only-width:2.25rem]"
         :class="{ 'has-unread': unread.length }" v-tooltip.left="'Notificações'"
         :aria-label="unread.length ? `Notificações: ${unread.length} não lidas` : 'Notificações'" @click="open" />
 
-    <Popover ref="popover" class="notification-popover" aria-label="Notificações">
-        <div class="notification-panel flex flex-column">
-            <header class="notification-header border-bottom-1 surface-border flex align-items-center justify-content-between gap-3">
-                <h2 class="m-0 text-lg font-semibold text-900">Notificações</h2>
-                <div v-if="items.length" class="notification-actions flex gap-1 -my-2">
-                    <Button icon="ri-check-double-line" text rounded severity="secondary"
+    <Popover ref="popover" class="notification-popover" aria-label="Notificações" @show="closeOnScroll(true)"
+        @hide="closeOnScroll(false)">
+        <div class="flex flex-col w-[min(22rem,82vw)] gap-(--p-popover-content-padding)">
+            <header class="border-b border-exd-border flex items-center justify-between gap-4 pb-(--p-popover-content-padding)">
+                <h2 class="m-0 text-lg font-semibold text-exd-heading">Notificações</h2>
+                <div v-if="items.length" class="notification-actions flex gap-1 -my-2 [--p-button-sm-icon-only-width:2.25rem]">
+                    <Button icon="ri-check-double-line" text rounded severity="secondary" size="small"
                         aria-label="Marcar todas como lidas" v-tooltip.bottom="'Marcar todas como lidas'"
-                        :disabled="!unread.length" :loading="busy" @click="markAll" />
-                    <Button icon="ri-delete-bin-line" text rounded severity="danger"
+                        :disabled="!unread.length || !!busy" :loading="busy === 'read'" @click="markAll" />
+                    <Button icon="ri-delete-bin-line" text rounded severity="danger" size="small"
                         aria-label="Apagar lidas" v-tooltip.bottom="'Apagar lidas'"
-                        :disabled="unread.length === items.length" :loading="busy" @click="confirmRemoveRead" />
+                        :disabled="unread.length === items.length || !!busy" :loading="busy === 'remove'" @click="confirmRemoveRead" />
                 </div>
             </header>
 
-            <div v-if="!items.length" class="flex flex-column align-items-center text-center gap-1">
-                <img src="/images/notification/stars-icon-black.svg" alt="" width="72" height="32" class="notification-empty opacity-30" />
-                <span class="font-semibold text-900">Nada novo por aqui</span>
-                <span class="text-sm text-600">Suas notificações aparecem aqui.</span>
+            <div v-if="!items.length" class="flex flex-col items-center text-center gap-1">
+                <img loading="lazy" decoding="async" src="/images/notification/stars-icon-black.svg" alt="" width="48" height="48" class="opacity-30" />
+                <span class="font-semibold text-exd-heading">Nada novo por aqui</span>
+                <span class="text-sm text-exd-soft">Suas notificações aparecem aqui.</span>
             </div>
-            <ul v-else class="notification-list m-0 p-0 flex flex-column">
-                <li v-for="(item, index) in items" :key="item.$id" class="surface-border" :class="{ 'border-top-1': index }">
-                    <Button text severity="secondary" class="notification-item" fluid @click="visit(item)">
+            <ul v-else class="m-0 p-0 flex flex-col [list-style:none] max-h-[50vh] overflow-y-auto">
+                <li v-for="(item, index) in items" :key="item.$id" class="border-exd-border" :class="{ 'border-t': index }">
+                    <Button text severity="secondary" class="px-0 justify-start" fluid @click="visit(item)">
                         <!-- não lida: tom escuro; lida: claro -->
-                        <span class="flex flex-column flex-1 text-left gap-1" :class="item.read ? 'text-500' : 'text-900'">
+                        <span class="flex flex-col flex-1 text-left gap-1" :class="item.read ? 'text-exd-muted' : 'text-exd-heading'">
                             <span v-if="!item.read" class="p-hidden-accessible">Não lida.</span>
-                            <span class="flex justify-content-between gap-2">
+                            <span class="flex justify-between gap-2">
                                 <span class="font-bold">{{ item.title }}</span>
-                                <span class="text-xs white-space-nowrap">{{ dayjs(item.$createdAt).format('DD/MM HH:mm') }}</span>
+                                <span class="text-xs whitespace-nowrap">{{ dayjs(item.$createdAt).format('DD/MM HH:mm') }}</span>
                             </span>
                             <span class="text-sm">{{ item.body }}</span>
                         </span>
@@ -38,21 +39,21 @@
                 </li>
             </ul>
 
-            <footer class="notification-footer border-top-1 surface-border flex flex-column gap-2">
-                <div class="flex align-items-center justify-content-between gap-3">
-                    <label for="push_enabled" class="text-sm text-700">Avisos neste aparelho</label>
-                    <ToggleSwitch inputId="push_enabled" :modelValue="enabled" :disabled="!supported || blocked || switching"
+            <footer class="border-t border-exd-border flex flex-col gap-2 pt-(--p-popover-content-padding)">
+                <div class="flex items-center justify-between gap-4">
+                    <label for="push_enabled" class="text-sm text-exd-text">Avisos neste aparelho</label>
+                    <ToggleSwitch inputId="push_enabled" :modelValue="enabled" :disabled="!supported || switching"
                         @update:modelValue="onToggle" />
                 </div>
-                <small v-if="!supported" class="text-600">Este navegador não recebe avisos. No iPhone, instale o app na tela de início.</small>
-                <small v-else-if="blocked" class="text-600">Os avisos estão bloqueados. Libere nas permissões do site, no navegador.</small>
+                <small v-if="!supported" class="text-exd-soft">Este navegador não recebe avisos. No iPhone, instale o app na tela de início.</small>
+                <small v-else-if="blocked" class="text-exd-soft">Os avisos estão bloqueados. Libere nas permissões do site, no navegador.</small>
             </footer>
         </div>
     </Popover>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import Button from 'primevue/button';
@@ -70,7 +71,8 @@ const { supported, enabled, blocked, sync, toggle } = usePush();
 
 const popover = ref<InstanceType<typeof Popover> | null>(null);
 const items = ref<INotification[]>([]);
-const busy = ref(false);
+// qual ação está rodando: só o botão dela gira, o outro fica desabilitado
+const busy = ref<'read' | 'remove' | null>(null);
 const switching = ref(false);
 const unread = computed(() => items.value.filter((item) => !item.read));
 
@@ -87,6 +89,11 @@ const load = async () => {
     }
 };
 
+// o painel acompanha a rolagem e passaria por cima do cabeçalho fixo: fecha quando a página rola
+const hide = () => popover.value?.hide();
+const closeOnScroll = (on: boolean) => (on ? window.addEventListener : window.removeEventListener)('scroll', hide, { passive: true });
+onBeforeUnmount(() => closeOnScroll(false));
+
 const open = (event: Event) => {
     popover.value?.toggle(event);
     load();
@@ -95,9 +102,10 @@ const open = (event: Event) => {
 const onToggle = async (on: boolean) => {
     switching.value = true;
     try {
-        // bloqueado já tem o texto abaixo do switch; o pedido ignorado não mostraria nada
-        if (!(await toggle(on)) && !blocked.value) {
-            toast.add({ severity: 'warn', summary: 'Notificações', detail: 'Permita as notificações no aparelho e tente de novo.', life: 5000 });
+        // bloqueado também pede de novo: se o navegador ainda permitir, o balão aparece; senão só o usuário libera
+        if (!(await toggle(on))) {
+            const detail = blocked.value ? 'Bloqueado pelo navegador. Toque no ícone ao lado do endereço e permita as notificações.' : 'Permita as notificações no aparelho e tente de novo.';
+            toast.add({ severity: 'warn', summary: 'Notificações', detail, life: 5000 });
         }
     } catch (error) {
         fail('Não foi possível alterar os avisos neste aparelho.', error);
@@ -112,13 +120,13 @@ const markRead = async (item: INotification) => {
 };
 
 const markAll = async () => {
-    busy.value = true;
+    busy.value = 'read';
     try {
         await Promise.all(unread.value.map(markRead));
     } catch (error) {
         fail('Não foi possível marcar como lidas.', error);
     } finally {
-        busy.value = false;
+        busy.value = null;
     }
 };
 
@@ -128,7 +136,7 @@ const confirmRemoveRead = () => confirm.require({
     acceptProps: { label: 'Sim', severity: 'danger' },
     rejectProps: { label: 'Não', severity: 'secondary', outlined: true },
     accept: async () => {
-        busy.value = true;
+        busy.value = 'remove';
         try {
             await Promise.all(items.value.filter((item) => item.read).map(async (item) => {
                 await NotificationService.remove(item.$id);
@@ -137,7 +145,7 @@ const confirmRemoveRead = () => confirm.require({
         } catch (error) {
             fail('Não foi possível apagar as notificações.', error);
         } finally {
-            busy.value = false;
+            busy.value = null;
         }
     },
 });
@@ -156,47 +164,23 @@ onMounted(() => {
 
 <style>
 /* global: o Popover é montado fora do componente */
-/* o painel abre alinhado à direita do sino (2.5rem): a seta fica no meio dele */
+/* o painel abre alinhado à direita do sino (2.25rem): a seta fica no meio dele */
 .notification-popover.p-popover::before,
 .notification-popover.p-popover::after {
     left: auto;
     margin-left: 0;
-    right: 1.25rem;
+    right: 1.125rem;
     translate: 50%;
 }
 
-.notification-panel {
-    width: min(22rem, 82vw);
-    gap: var(--p-popover-content-padding);
-}
+/* mesmo tamanho dos botões do mapa: 36px com ícone de 16px */
 
-.notification-actions .p-button-icon {
-    font-size: 1.25rem;
-}
-
-.notification-header {
-    padding-bottom: var(--p-popover-content-padding);
-}
-
-.notification-footer {
-    padding-top: var(--p-popover-content-padding);
+.notification-bell.p-button .p-button-icon,
+.notification-actions .p-button .p-button-icon {
+    font-size: 1rem;
 }
 
 /* o desenho é quadrado e as estrelas só ocupam a faixa do meio */
-.notification-empty {
-    object-fit: cover;
-}
-
-.notification-list {
-    list-style: none;
-    max-height: 50vh;
-    overflow-y: auto;
-}
-
-.notification-list .notification-item {
-    justify-content: flex-start;
-    padding-inline: 0;
-}
 
 /* há aviso novo: o sino alterna entre a cor normal e o vermelho até tudo ser lido */
 .notification-bell.has-unread {

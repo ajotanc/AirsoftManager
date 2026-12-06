@@ -80,9 +80,16 @@ export default defineConfig(({ mode }) => {
           skipWaiting: true,
           clientsClaim: true,
           maximumFileSizeToCacheInBytes: 4000000,
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,webp}"],
-          globIgnores: ["**/remixicon-*.svg"],
+          // no celular só se baixa de antemão o que abre o app e o mapa; imagens entram no cache quando aparecem,
+          // e as bibliotecas de planilha e de PDF só quando alguém exporta ou envia um PDF (as duas exigem rede)
+          globPatterns: ["**/*.{js,css,html,ico}", "images/pwa/*.png", "images/exd.webp", "images/map.webp"],
+          globIgnores: ["**/exceljs*.js", "**/pdf-*.js"],
           runtimeCaching: [
+            {
+              urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === "image",
+              handler: "StaleWhileRevalidate",
+              options: { cacheName: "app-images", expiration: { maxEntries: 150 } },
+            },
             {
               urlPattern:
                 /^https:\/\/cloud\.appwrite\.io\/v1\/storage\/buckets\/.*\/files\/.*\/view/,
@@ -125,33 +132,6 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       chunkSizeWarningLimit: 4000,
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes("exceljs") || id.includes("xlsx")) {
-              return "excel-vendor";
-            }
-            if (id.includes("pdfjs-dist")) {
-              return "pdf-vendor";
-            }
-            if (id.includes("chart.js") || id.includes("vue-chartjs")) {
-              return "chart-vendor";
-            }
-            if (id.includes("quill")) {
-              return "editor-vendor";
-            }
-            if (id.includes("primevue")) {
-              return "primevue-vendor";
-            }
-            if (id.includes("appwrite")) {
-              return "appwrite-vendor";
-            }
-            if (id.includes("node_modules")) {
-              return "vendor";
-            }
-          },
-        },
-      },
     },
     optimizeDeps: {
       include: ['pdfjs-dist']

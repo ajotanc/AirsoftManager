@@ -1,58 +1,58 @@
 <template>
-  <div class="flex flex-column align-items-center p-3">
-    <div v-if="loading" class="flex justify-content-center align-items-center">
+  <div class="flex flex-col items-center p-4">
+    <div v-if="loading" class="flex justify-center items-center">
       <ProgressSpinner />
     </div>
 
     <template v-else>
-      <div class="w-full mb-4 text-left">
-        <h1 class="text-4xl font-black uppercase m-0 text-primary tracking-tight">
+      <div class="w-full mb-6 text-left">
+        <h1 class="text-4xl font-black uppercase m-0 text-exd-accent tracking-tight">
           Avaliação: {{ category }}
         </h1>
 
-        <div class="flex flex-column gap-2">
-          <p class="text-700 m-0 line-height-3">
+        <div class="flex flex-col gap-2">
+          <p class="text-exd-text m-0 leading-normal">
             Esta etapa valida a sua prontidão técnica e garante o alinhamento com os padrões da nossa unidade.
             Para assegurar a integridade da certificação, dispõe de <strong>duas oportunidades</strong> para atingir a
             pontuação necessária.
             Siga ao seu ritmo e boa sorte.
           </p>
           <SchoolBadges class="mt-2" />
-          <q class="font-italic p-1 mt-1 border-left-3 border-surface-400 text-400 text-sm">O conhecimento da regra é a maior
+          <q class="italic p-1 mt-1 border-l-[3px] border-surface-400 text-surface-400 text-sm">O conhecimento da regra é a maior
             arma que o ser humano pode obter.</q>
         </div>
       </div>
 
-      <div v-if="isFinished" class="w-full mb-3 p-3 border-round-xl bg-primary text-white shadow-3 text-center">
+      <div v-if="isFinished" class="w-full mb-4 p-4 rounded-xl bg-exd-accent text-white shadow-3 text-center">
         <h2 class="m-0 text-2xl">Avaliação Concluída!</h2>
         <div class="text-4xl font-bold my-2">Nota: {{ finalGrade.toFixed(1) }}</div>
         <p class="m-0">Você acertou {{ correctCount }} de {{ questions.length }} questões</p>
 
-        <div class="mt-3 flex flex-column md:flex-row justify-content-center gap-2">
+        <div class="mt-4 flex flex-col md:flex-row justify-center gap-2">
           <Button label="Sair" icon="pi pi-home" severity="secondary" @click="$router.push('/administrative/school')" />
         </div>
       </div>
 
-      <div class="w-full card shadow-3 p-0 overflow-hidden border-round-xl">
+      <div class="w-full card shadow-3 p-0 overflow-hidden rounded-xl">
         <Stepper v-model:value="activeStep">
           <StepPanels>
             <StepPanel v-for="(question, index) in questions" :key="question.$id" :value="index">
-              <div class="p-3 bg-card">
+              <div class="p-4 bg-card">
                 <div
-                  class="flex flex-column md:flex-row md:justify-content-between align-items-start md:align-items-center gap-2">
+                  class="flex flex-col md:flex-row md:justify-between items-start md:items-center gap-2">
                   <Tag :value="`Questão ${index + 1} de ${questions.length}`"
                     :severity="difficulty[question.difficulty]" class="uppercase" />
                   <Tag :value="question.type" :severity="difficulty[question.difficulty]" class="uppercase" />
                 </div>
 
-                <div class="text-xl font-bold line-height-3 text-900 white-space-pre-line my-3">
+                <div class="text-xl font-bold leading-normal text-exd-heading white-space-pre-line my-4">
                   {{ question.text }}
                 </div>
 
                 <div v-for="(option, optionIndex) in question.options" :key="optionIndex"
-                  class="flex align-items-center p-3 mb-2 border-1 border-round-lg transition-colors" :class="[
-                    !isFinished && answers[index] === option ? 'border-primary bg-primary-100 cursor-pointer' : '',
-                    !isFinished ? 'hover:surface-100 hover:text-primary cursor-pointer border-surface-300' : 'cursor-default',
+                  class="flex items-center p-4 mb-2 border rounded-lg transition-[background-color,border-color,color]" :class="[
+                    !isFinished && answers[index] === option ? 'border-exd-accent bg-primary-100 cursor-pointer' : '',
+                    !isFinished ? 'hover:bg-exd-surface hover:text-exd-accent cursor-pointer border-surface-300' : 'cursor-default',
                     isFinished && option === keys[index] ? 'correct bg-green-100 border-green-500 text-green-900' : '',
                     isFinished && option !== keys[index] && answers[index] === option ? 'incorrect bg-red-100 border-red-500 text-red-900' : '',
                     isFinished && option !== keys[index] && answers[index] !== option ? 'opacity-50 border-surface-300' : ''
@@ -64,7 +64,7 @@
                   <label :for="`Q${index}O${optionIndex}`" class="ml-2 flex-1 text-lg">{{ option }}</label>
                 </div>
 
-                <div class="flex justify-content-between pt-3">
+                <div class="flex justify-between pt-4">
                   <Button label="Voltar" v-if="index > 0" severity="secondary" icon="pi pi-arrow-left"
                     @click="activeStep--" />
                   <div v-else></div>

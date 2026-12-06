@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-column gap-4">
+  <div class="flex flex-col gap-6">
     <Loadout v-model:items="operator.loadout" :show-status="true"
       :min-complete-uniforms="MIN_COMPLETE_UNIFORMS" />
     <Arsenal v-model:items="operator.arsenal" />

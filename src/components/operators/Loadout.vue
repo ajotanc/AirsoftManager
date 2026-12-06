@@ -1,8 +1,8 @@
 <template>
   <div class="card">
-    <div class="surface-card shadow-3 border-round overflow-hidden">
+    <div class="bg-exd-bg shadow-3 rounded-border overflow-hidden">
 
-      <Message v-if="!authStore.hasLoadout" severity="error" class="m-3" closable>
+      <Message v-if="!authStore.hasLoadout" severity="error" class="m-4" closable>
         <strong>Configure seu loadout para acessar todas as ferramentas do sistema.</strong>
       </Message>
 
@@ -13,19 +13,19 @@
         tableStyle="min-width: 60rem">
 
         <template #header>
-          <div class="flex flex-wrap align-items-center justify-content-between gap-3 p-2">
+          <div class="flex flex-wrap items-center justify-between gap-4 p-2">
 
-            <div class="flex align-items-center gap-3">
+            <div class="flex items-center gap-4">
               <span class="text-xl font-bold">Loadout(s)</span>
               <Button v-if="editable" label="Novo" icon="pi pi-plus" @click="newUniform"
                 :disabled="checkedAmountUniforms" :loading="isLoadingDialog" />
             </div>
 
-            <IconField iconPosition="left">
+            <IconField iconPosition="left" class="w-full sm:w-auto">
               <InputIcon>
                 <i class="pi pi-search" />
               </InputIcon>
-              <InputText v-model="filters['global'].value" placeholder="Procurar..." />
+              <InputText v-model="filters['global'].value" placeholder="Procurar..." aria-label="Procurar" fluid />
             </IconField>
 
           </div>
@@ -33,7 +33,7 @@
 
         <Column header="Tipo de Uniforme">
           <template #body="{ data: uniform }">
-            <div class="flex align-items-center gap-2">
+            <div class="flex items-center gap-2">
               <Tag :value="UNIFORMS[uniform.type_uniform]" severity="info" />
               <Tag v-if="checkUniformComplete(uniform)" severity="warn" icon="pi pi-crown">
               </Tag>
@@ -43,15 +43,15 @@
 
         <Column v-for="item in LOADOUT_ITEMS" :key="item.key" :header="item.label" class="text-center">
           <template #body="{ data: uniform }">
-            <i v-if="uniform[item.key]" class="pi pi-check text-green-500"
-              style="font-size: 1rem; font-weight: bold"></i>
-            <i v-else class="pi pi-times text-red-300" style="font-size: 1rem"></i>
+            <i v-if="uniform[item.key]" class="pi pi-check text-green-500 text-[1rem]! font-bold!"
+></i>
+            <i v-else class="pi pi-times text-red-300 text-[1rem]!"></i>
           </template>
         </Column>
 
-        <Column header="Ações" v-if="editable" style="width: 10%; min-width: 8rem" bodyStyle="text-align: center">
+        <Column header="Ações" v-if="editable" class="w-[10%] min-w-32" bodyStyle="text-align: center">
           <template #body="{ data: uniform }">
-            <div class="flex gap-2 justify-content-center">
+            <div class="flex gap-2 justify-center">
               <Button aria-label="Editar" icon="pi pi-pencil" text rounded severity="info" v-tooltip.top="'Editar'"
                 :disabled="isLoadingDialog" @click="editUniform(uniform)" />
               <Button aria-label="Excluir" icon="pi pi-trash" text rounded severity="danger" v-tooltip.top="'Excluir'"
@@ -61,7 +61,7 @@
         </Column>
 
         <template #footer>
-          <div v-if="!isStandard" class="flex align-items-center justify-content-center gap-2">
+          <div v-if="!isStandard" class="flex items-center justify-center gap-2">
             <i class="pi pi-info-circle"></i>
             <span class="font-medium">
               Loadout incompleto. Possui
@@ -69,7 +69,7 @@
               <strong>{{ minCompleteUniforms }}</strong> uniformes necessários.
             </span>
           </div>
-          <div v-else class="flex align-items-center justify-content-end">
+          <div v-else class="flex items-center justify-end">
             <Tag severity="warn" :value="`Padrão ${TEAM_NAME}`" icon="pi pi-star-fill">
             </Tag>
           </div>
@@ -82,8 +82,8 @@
     </div>
 
     <Dialog v-model:visible="uniformDialog" header="Detalhes do Loadout" modal
-      :style="{ width: '90vw', maxWidth: '375px', overflow: 'hidden', maxHeight: '100%' }">
-      <div class="flex flex-column gap-3">
+      class="w-[90vw]! max-w-93.75! overflow-hidden max-h-full!">
+      <div class="flex flex-col gap-4">
         <FloatLabel variant="in">
           <Select :options="UNIFORMS_OPTIONS_FILTER" optionLabel="label" optionValue="value" name="type_uniform"
             inputId="type_uniform" ariaLabelledby="type_uniform_label"
@@ -91,40 +91,40 @@
           <label id="type_uniform_label" for="type_uniform">Uniformes</label>
         </FloatLabel>
         <div
-          class="inventory flex flex-column gap-3 relative overflow-hidden border-gray-600 border-1 border-round-lg relative p-3">
-          <div class=" flex justify-content-between align-items-center">
+          class="inventory flex flex-col gap-4 relative overflow-hidden border-gray-600 border rounded-lg p-4">
+          <div class="flex justify-between items-center">
             <span class="font-bold text-sm uppercase tracking-widest">Equipamentos</span>
             <Tag :value="`${activeCount}/${totalMandatoryItems}`" severity="warn" />
           </div>
           <Image :src="getTypeUniform()" alt="Operador"
-            :imageClass="['absolute w-full left-50 opacity-40 transition-fade transition-duration-500', { 'z-1 opacity-100': shownUniform }]"
+            :imageClass="['absolute w-full left-1/2 opacity-40 transition-[opacity,filter,scale] duration-500', { 'z-1 opacity-100': shownUniform }]"
             imageStyle="transform: translate(-50%, -8%);" />
           <div
-            :class="['flex justify-content-center align-items-center relative transition-fade transition-duration-500', { 'opacity-40': shownUniform }]">
-            <div class="gap-3" style="display: grid; grid-template-columns: repeat(3, 1fr);">
+            :class="['flex justify-center items-center relative transition-[opacity,filter,scale] duration-500', { 'opacity-40': shownUniform }]">
+            <div class="gap-4 grid grid-cols-3">
               <div v-for="(item, index) in GRID_LAYOUT" :key="index">
                 <div v-if="['rating', 'patch'].includes(item)"
-                  class="flex justify-content-center align-items-center border-solid text-gray-700 border-gray-600 border-1 border-round-lg bg-black-alpha-20 overflow-hidden square">
+                  class="flex justify-center items-center text-gray-700 border-gray-600 border rounded-lg bg-black/20 overflow-hidden square">
                   <Image preview v-if="isStandard" :src="getImage(item)" :alt="item"
-                    imageClass="p-2 square" style="scale: 1.1;" width="80"
+                    imageClass="p-2 square" class="scale-110" width="80"
                     height="80" />
                   <i v-else class="pi pi-minus-circle"></i>
                 </div>
 
                 <div v-else-if="isException(item, selectedUniform.type_uniform)"
-                  class="flex justify-content-center align-items-center border-solid text-gray-700 border-gray-600 border-1 border-round-lg bg-black-alpha-20 overflow-hidden square">
+                  class="flex justify-center items-center text-gray-700 border-gray-600 border rounded-lg bg-black/20 overflow-hidden square">
                   <i class="pi pi-minus-circle"></i>
                 </div>
 
                 <div v-else
-                  class="flex border-solid border-1 border-round-lg bg-black-alpha-20 transition-colors transition-duration-500 cursor-pointer square"
+                  class="flex border rounded-lg bg-black/20 transition-[background-color,border-color,color] duration-500 cursor-pointer square"
                   :class="[
                     isEquipped(item)
                       ? 'border-yellow-800'
                       : 'border-gray-600 hover:border-yellow-400'
                   ]" @click="toggleItem(item)">
                   <Image :src="getImage(item)" :alt="item" class="flex overflow-hidden"
-                    :imageClass="['p-2 transition-fade transition-duration-500 transition-ease-in-out square']"
+                    :imageClass="['p-2 transition-[opacity,filter,scale] duration-500 ease-in-out square']"
                     :imageStyle="{
                       filter: isEquipped(item) ? 'none' : 'grayscale(100%)',
                       scale: isEquipped(item) ? '1.1' : '1',
@@ -133,7 +133,7 @@
               </div>
             </div>
           </div>
-          <div class="flex justify-content-between align-items-center gap-2 z-1">
+          <div class="flex justify-between items-center gap-2 z-1">
             <Button :icon="shownUniform ? 'pi pi-eye-slash' : 'pi pi-eye'" :aria-label="shownUniform ? 'Ocultar uniforme' : 'Mostrar uniforme'" text @click="shownUniform = !shownUniform" />
             <div class="flex gap-2">
               <Button label="Cancelar" outlined @click="uniformDialog = false" />

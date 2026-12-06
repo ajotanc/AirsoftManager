@@ -1,7 +1,7 @@
 <template>
-    <div class="grid flex flex-1 justify-content-center">
+    <div class="flex flex-wrap flex-1 justify-center">
         <OperatorSkeleton v-if="loading" />
-        <div v-else-if="operator.codename" class="col-12 md:col-4">
+        <div v-else-if="operator.codename" class="flex-none p-2 w-full md:w-1/3">
             <Level :operator="operator" detail />
             <div class="card">
                 <Tabs value="0">
@@ -46,8 +46,13 @@ onMounted(async () => {
 
     if (!username) return;
 
-    operator.value = await OperatorService.getByUsername(username);
-    loading.value = false;
+    try {
+        operator.value = (await OperatorService.getByUsername(username)) ?? ({} as IOperator);
+    } catch (error) {
+        console.error("Erro ao carregar operador:", error);
+    } finally {
+        loading.value = false; // sem isto o skeleton fica na tela para sempre quando a busca falha
+    }
 });
 
 </script>

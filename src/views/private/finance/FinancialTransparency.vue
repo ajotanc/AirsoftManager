@@ -1,10 +1,10 @@
 <template>
-  <div class="p-3 min-h-screen">
-    <div class="flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
-      <h1 class="text-2xl font-bold m-0 text-900">Transparência Financeira</h1>
+  <div class="p-4 min-h-screen">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
+      <h1 class="text-2xl font-bold m-0 text-exd-heading">Transparência Financeira</h1>
       <div class="flex">
         <InputGroup>
-          <FloatLabel variant="in" class="w-10rem">
+          <FloatLabel variant="in" class="w-40">
             <Select v-model="selectedYear" input-id="year" :options="years" @change="loadServices" fluid />
             <label for="year">Ano</label>
           </FloatLabel>
@@ -17,67 +17,67 @@
 
     <FinancialTransparencySkeleton v-if="loading" />
 
-    <div v-else class="grid">
-      <div class="col-12 md:col-3">
+    <div v-else class="flex flex-wrap">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <div
-          class="card shadow-3 p-3 border-round h-full flex flex-column justify-content-between bg-yellow-100 border-left-3 border-yellow-900 text-gray-900">
-          <div class="flex align-items-center justify-content-between mb-3">
+          class="card shadow-3 p-4 rounded-border h-full flex flex-col justify-between bg-yellow-100 border-l-[3px] border-yellow-900 text-gray-900">
+          <div class="flex items-center justify-between mb-4">
             <div>
               <span class="block font-bold mb-2">Saúde Operacional</span>
               <div class="font-bold text-xl">
                 {{ paidOperatorsCount }}/{{ totalActiveOperators }} <span class="text-sm font-normal">pagantes</span>
               </div>
             </div>
-            <div class="bg-yellow-200 border-round w-3rem h-3rem flex align-items-center justify-content-center">
+            <div class="bg-yellow-200 rounded-border w-12 h-12 flex items-center justify-center">
               <i class="ri-team-line text-xl text-yellow-900"></i>
             </div>
           </div>
 
-          <ProgressBar aria-label="Progresso da arrecadação" :value="percentage" :showValue="false" style="height: 0.5rem;"
+          <ProgressBar aria-label="Progresso da arrecadação" :value="percentage" :showValue="false" class="h-2!"
             :pt="{ value: { style: { backgroundColor: 'var(--p-yellow-900)' } } }" />
 
-          <div class="mt-2 text-xs flex justify-content-between align-items-center">
+          <div class="mt-2 text-xs flex justify-between items-center">
             <div class="flex gap-1 font-bold flex-wrap text-xs">
               <template v-for="(m, index) in visibleMonths" :key="m.reference">
-                <span v-if="index > 0" class="text-400">/</span>
-                <span @click="setActiveMonth(m.monthsAgo)" class="cursor-pointer transition-colors"
-                  :class="activeMonth === m.reference ? 'text-yellow-900' : 'text-400'">
-                  {{ m.label }}
-                </span>
+                <span v-if="index > 0" class="self-center text-surface-400" aria-hidden="true">/</span>
+                <Button text :label="m.label" :aria-pressed="activeMonth === m.reference" @click="setActiveMonth(m.monthsAgo)"
+                  class="min-h-6! px-1! py-0! text-xs!"
+                  :class="activeMonth === m.reference ? 'text-yellow-900! underline' : 'text-surface-600!'" />
               </template>
             </div>
-            <span class="white-space-nowrap font-bold">{{ percentage }}%</span>
+            <span class="whitespace-nowrap font-bold">{{ percentage }}%</span>
           </div>
         </div>
       </div>
 
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <div
-          class="card shadow-3 p-3 border-round h-full flex flex-column justify-content-between bg-blue-100 border-left-3 border-blue-900 text-blue-900 relative">
-          <div class="flex align-items-center justify-content-between">
+          class="card shadow-3 p-4 rounded-border h-full flex flex-col justify-between bg-blue-100 border-l-[3px] border-blue-900 text-blue-900 relative">
+          <div class="flex items-center justify-between">
             <div>
               <span class="block font-bold mb-2 opacity-90">Saldo em Caixa</span>
               <div class="font-bold text-xl">{{ visibility.balance ? formatCurrency(totalBalance) : 'R$ •••••' }}</div>
             </div>
-            <div class="bg-blue-200 border-round w-3rem h-3rem flex align-items-center justify-content-center">
+            <div class="bg-blue-200 rounded-border w-12 h-12 flex items-center justify-center">
               <i class="ri-wallet-line text-xl"></i>
             </div>
           </div>
           <div class="mt-2 text-sm font-medium">Acumulado em {{ selectedYear }}</div>
-          <i :class="['absolute right-0 bottom-0 m-3 cursor-pointer', visibility.balance ? 'ri-eye-off-line' : 'ri-eye-line']"
-            @click="toggleVisibility('balance')"></i>
+          <Button text rounded severity="secondary" class="absolute! right-1 bottom-1 text-inherit!"
+            :icon="visibility.balance ? 'ri-eye-off-line' : 'ri-eye-line'" v-tooltip.left="visibility.balance ? 'Ocultar' : 'Mostrar'"
+            :aria-label="visibility.balance ? 'Ocultar saldo' : 'Mostrar saldo'" @click="toggleVisibility('balance')" />
         </div>
       </div>
 
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <div
-          class="card shadow-3 p-3 border-round h-full flex flex-column justify-content-between bg-green-100 border-left-3 border-green-900 text-green-900 relative">
-          <div class="flex align-items-center justify-content-between">
+          class="card shadow-3 p-4 rounded-border h-full flex flex-col justify-between bg-green-100 border-l-[3px] border-green-900 text-green-900 relative">
+          <div class="flex items-center justify-between">
             <div>
               <span class="block font-bold mb-2">Total Entradas</span>
               <div class="font-bold text-xl">+ {{ visibility.income ? formatCurrency(totalIncomes) : 'R$ •••••' }}</div>
             </div>
-            <div class="bg-green-200 border-round w-3rem h-3rem flex align-items-center justify-content-center">
+            <div class="bg-green-200 rounded-border w-12 h-12 flex items-center justify-center">
               <i class="ri-arrow-up-line text-xl"></i>
             </div>
           </div>
@@ -87,21 +87,22 @@
             </span>
             <span class="ml-1 font-normal">vs mês anterior</span>
           </div>
-          <i :class="['absolute right-0 bottom-0 m-3 cursor-pointer', visibility.income ? 'ri-eye-off-line' : 'ri-eye-line']"
-            @click="toggleVisibility('income')"></i>
+          <Button text rounded severity="secondary" class="absolute! right-1 bottom-1 text-inherit!"
+            :icon="visibility.income ? 'ri-eye-off-line' : 'ri-eye-line'" v-tooltip.left="visibility.income ? 'Ocultar' : 'Mostrar'"
+            :aria-label="visibility.income ? 'Ocultar entradas' : 'Mostrar entradas'" @click="toggleVisibility('income')" />
         </div>
       </div>
 
-      <div class="col-12 md:col-3">
+      <div class="flex-none p-2 w-full md:w-1/4">
         <div
-          class="card shadow-3 p-3 border-round h-full flex flex-column justify-content-between bg-red-100 border-left-3 border-red-900 relative">
-          <div class="flex align-items-center justify-content-between">
+          class="card shadow-3 p-4 rounded-border h-full flex flex-col justify-between bg-red-100 border-l-[3px] border-red-900 relative">
+          <div class="flex items-center justify-between">
             <div>
               <span class="block text-red-900 font-bold mb-2">Total Saídas</span>
               <div class="text-red-900 font-bold text-xl">- {{ visibility.expense ? formatCurrency(totalExpenses) :
                 'R$•••••' }}</div>
             </div>
-            <div class="bg-red-200 border-round w-3rem h-3rem flex align-items-center justify-content-center">
+            <div class="bg-red-200 rounded-border w-12 h-12 flex items-center justify-center">
               <i class="ri-arrow-down-line text-red-900 text-xl"></i>
             </div>
           </div>
@@ -112,51 +113,52 @@
             </span>
             <span class="ml-1 font-normal">vs mês anterior</span>
           </div>
-          <i :class="['absolute right-0 bottom-0 m-3 cursor-pointer', visibility.expense ? 'ri-eye-off-line' : 'ri-eye-line']"
-            @click="toggleVisibility('expense')"></i>
+          <Button text rounded severity="secondary" class="absolute! right-1 bottom-1 text-inherit!"
+            :icon="visibility.expense ? 'ri-eye-off-line' : 'ri-eye-line'" v-tooltip.left="visibility.expense ? 'Ocultar' : 'Mostrar'"
+            :aria-label="visibility.expense ? 'Ocultar saídas' : 'Mostrar saídas'" @click="toggleVisibility('expense')" />
         </div>
       </div>
 
-      <div class="col-12 lg:col-8">
-        <div class="card shadow-3 p-4 border-round bg-white">
-          <span class="text-xl font-bold block mb-4">Evolução Mensal (R$)</span>
-          <div class="chart-container">
+      <div class="flex-none p-2 w-full lg:w-2/3">
+        <div class="card shadow-3 p-6 rounded-border bg-white">
+          <span class="text-xl font-bold block mb-6">Evolução Mensal (R$)</span>
+          <div class="relative h-[40vh] min-h-75">
             <Chart type="bar" :canvasProps="{ role: 'img', 'aria-label': 'Gráfico de barras das receitas e despesas' }" :data="barData" :options="barOptions" class="h-full" />
           </div>
         </div>
       </div>
 
-      <div class="col-12 lg:col-4">
-        <div class="card shadow-3 p-4 border-round bg-white">
-          <span class="text-xl font-bold block mb-4">Gastos por Categoria</span>
-          <div class="chart-container">
+      <div class="flex-none p-2 w-full lg:w-1/3">
+        <div class="card shadow-3 p-6 rounded-border bg-white">
+          <span class="text-xl font-bold block mb-6">Gastos por Categoria</span>
+          <div class="relative h-[40vh] min-h-75">
             <Chart type="doughnut" :canvasProps="{ role: 'img', 'aria-label': 'Gráfico de rosca da distribuição financeira' }" :data="pieData" :options="pieOptions" class="h-full" />
           </div>
         </div>
       </div>
 
-      <div class="col-12">
-        <div class="card shadow-3 p-4 border-round bg-white">
-          <div class="flex justify-content-between align-items-center mb-4">
+      <div class="flex-none p-2 w-full">
+        <div class="card shadow-3 p-6 rounded-border bg-white">
+          <div class="flex justify-between items-center mb-6">
             <span class="text-xl font-bold">Últimas Movimentações</span>
             <Button label="Histórico" icon="pi pi-list" text @click="cashflowDialog = true" />
           </div>
 
           <ul v-if="cashflows.length > 0" class="list-none p-0 m-0">
             <li v-for="flow in cashflows.slice(0, 10)" :key="flow.$id"
-              class="flex align-items-center py-3 border-bottom-1 surface-border gap-2">
-              <div :class="['w-2rem h-2rem flex align-items-center justify-content-center border-round flex-shrink-0',
+              class="flex items-center py-4 border-b border-exd-border gap-2">
+              <div :class="['w-8 h-8 flex items-center justify-center rounded-border shrink-0',
                 flow.type === 'income' ? 'bg-green-100' : 'bg-red-100']">
                 <i class="text-sm md:text-base" :class="[flow.type === 'income' ? 'pi pi-plus text-green-600' : 'pi pi-minus text-red-600']"></i>
               </div>
-              <div class="flex-grow-1 min-w-0 pr-1">
-                <div class="font-bold text-900 text-sm line-height-2">{{ flow.description }}</div>
-                <div class="text-500 text-xs line-height-2">
+              <div class="grow min-w-0 pr-1">
+                <div class="font-bold text-exd-heading text-sm leading-tight">{{ flow.description }}</div>
+                <div class="text-exd-muted text-xs leading-tight">
                   <template v-if="flow.payment?.operator?.codename">{{ flow.payment.operator.codename }} · </template>
                   {{ dayjs(flow.date).format('DD/MM/YYYY') }} · {{ CATEGORY_MAP[flow.category] || flow.category }}
                 </div>
               </div>
-              <div :class="['font-bold text-sm md:text-lg flex-shrink-0 white-space-nowrap text-right pl-2', flow.type === 'income' ? 'text-green-600' : 'text-red-600']">
+              <div :class="['font-bold text-sm md:text-lg shrink-0 whitespace-nowrap text-right pl-2', flow.type === 'income' ? 'text-green-600' : 'text-red-600']">
                 {{ flow.type === 'income' ? '+' : '-' }} {{ visibility[flow.type] ?
                   formatCurrency(Math.abs(flow.amount)) : 'R$ •••••' }}
               </div>
@@ -168,7 +170,7 @@
     </div>
 
     <Dialog v-model:visible="cashflowDialog" header="Histórico de Movimentações" modal
-      :style="{ width: '90vw', maxWidth: '768px' }">
+      class="w-[90vw]! max-w-3xl!">
       <AppTable :value="cashflows" :fields="fields" :loading="loading" :header="false" />
     </Dialog>
   </div>
@@ -229,6 +231,8 @@ const visibleMonths = computed(() => {
 });
 
 // --- MÉTODOS ---
+// o Chart.js não lê var(): resolve o token do tema na hora de montar o gráfico
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const toggleVisibility = (key: keyof typeof visibility.value) => visibility.value[key] = !visibility.value[key];
 
 const setActiveMonth = (monthsAgo: number) => {
@@ -313,8 +317,8 @@ const monthlyTotals = computed(() => {
 const barData = computed(() => ({
   labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
   datasets: [
-    { label: 'Entradas', backgroundColor: '#99C19B', data: monthlyTotals.value.inc },
-    { label: 'Saídas', backgroundColor: '#E595A4', data: monthlyTotals.value.exp }
+    { label: 'Entradas', backgroundColor: token('--p-green-200'), data: monthlyTotals.value.inc },
+    { label: 'Saídas', backgroundColor: token('--p-red-200'), data: monthlyTotals.value.exp }
   ]
 }));
 
@@ -328,7 +332,7 @@ const pieData = computed(() => {
 
   return {
     labels: Object.keys(catTotals),
-    datasets: [{ data: Object.values(catTotals), backgroundColor: ['#8095B5', '#99C19B', '#E7C67F', '#A384E6', '#E595A4'] }]
+    datasets: [{ data: Object.values(catTotals), backgroundColor: [token('--p-surface-400'), token('--p-green-200'), token('--p-yellow-300'), token('--p-purple-300'), token('--p-red-200')] }]
   };
 });
 
@@ -345,11 +349,3 @@ const fields = ref([
 const barOptions = { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: (v: number | string) => formatCurrency(Number(v)) } } } };
 const pieOptions = { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } };
 </script>
-
-<style scoped>
-.chart-container {
-  position: relative;
-  height: 40vh;
-  min-height: 300px;
-}
-</style>

@@ -14,7 +14,7 @@
             <Skeleton v-if="loading" width="100%" height="1rem" />
             <template v-else>
               <Image :src="data.receipt_url" alt="Comprovante de pagamento" width="50" height="50" v-if="data.receipt_url"
-                class="overflow-hidden border-circle border-1 border-surface-100" preview style="object-fit: cover;" />
+                class="overflow-hidden rounded-[50%] border border-exd-surface object-cover" preview />
             </template>
           </template>
         </Column>
@@ -27,22 +27,22 @@
       </template>
 
       <template #extra-footer>
-        <div class="flex flex-column lg:flex-row justify-content-between align-items-center gap-3 py-2 px-2">
-          <div class="flex align-items-center gap-2 text-sm text-color-secondary">
-            <i class="pi pi-calendar text-primary"></i>
+        <div class="flex flex-col lg:flex-row justify-between items-center gap-4 py-2 px-2">
+          <div class="flex items-center gap-2 text-sm text-exd-muted">
+            <i class="pi pi-calendar text-exd-accent"></i>
             <span class="font-medium">Mês selecionado:</span>
             <Tag :value="selectedMonthLabel" severity="info" class="font-bold uppercase" />
-            <span class="text-xs text-muted-color">({{ cashflowsFiltered.length }} {{ cashflowsFiltered.length === 1 ? 'transação' : 'transações' }})</span>
+            <span class="text-xs text-exd-muted">({{ cashflowsFiltered.length }} {{ cashflowsFiltered.length === 1 ? 'transação' : 'transações' }})</span>
           </div>
 
-          <div class="flex flex-wrap align-items-center justify-content-center lg:justify-content-end gap-3 md:gap-4 w-full lg:w-auto">
+          <div class="flex flex-wrap items-center justify-center lg:justify-end gap-4 md:gap-6 w-full lg:w-auto">
             <!-- Entradas -->
-            <div class="flex align-items-center gap-2 p-2 border-round surface-ground border-1 border-white-alpha-10">
-              <div class="flex align-items-center justify-content-center w-2rem h-2rem border-round bg-green-500 text-white">
+            <div class="flex items-center gap-2 p-2 rounded-border bg-exd-bg-muted border border-white/10">
+              <div class="flex items-center justify-center w-8 h-8 rounded-border bg-green-500 text-white">
                 <i class="pi pi-arrow-down-left font-bold text-sm"></i>
               </div>
-              <div class="flex flex-column">
-                <span class="text-xs text-color-secondary uppercase font-semibold">Entradas</span>
+              <div class="flex flex-col">
+                <span class="text-xs text-exd-muted uppercase font-semibold">Entradas</span>
                 <Skeleton v-if="loading" width="4.5rem" height="1.2rem" />
                 <span v-else class="text-green-700 font-bold text-base">
                   + {{ formatCurrency(totalIncomes) }}
@@ -51,12 +51,12 @@
             </div>
 
             <!-- Saídas -->
-            <div class="flex align-items-center gap-2 p-2 border-round surface-ground border-1 border-white-alpha-10">
-              <div class="flex align-items-center justify-content-center w-2rem h-2rem border-round bg-red-500 text-white">
+            <div class="flex items-center gap-2 p-2 rounded-border bg-exd-bg-muted border border-white/10">
+              <div class="flex items-center justify-center w-8 h-8 rounded-border bg-red-500 text-white">
                 <i class="pi pi-arrow-up-right font-bold text-sm"></i>
               </div>
-              <div class="flex flex-column">
-                <span class="text-xs text-color-secondary uppercase font-semibold">Saídas</span>
+              <div class="flex flex-col">
+                <span class="text-xs text-exd-muted uppercase font-semibold">Saídas</span>
                 <Skeleton v-if="loading" width="4.5rem" height="1.2rem" />
                 <span v-else class="text-red-700 font-bold text-base">
                   - {{ formatCurrency(totalExpenses) }}
@@ -65,23 +65,23 @@
             </div>
 
             <!-- Saldo Atual (Real sem filtro) -->
-            <div class="flex align-items-center gap-2 p-2 border-round surface-ground border-1 border-white-alpha-10" v-tooltip.top="'Saldo real acumulado (sem filtro)'">
+            <div class="flex items-center gap-2 p-2 rounded-border bg-exd-bg-muted border border-white/10" v-tooltip.top="'Saldo real acumulado (sem filtro)'">
               <div
-                class="flex align-items-center justify-content-center w-2rem h-2rem border-round"
-                :class="currentBalance >= 0 ? 'bg-primary text-primary-contrast' : 'bg-red-500 text-white'"
+                class="flex items-center justify-center w-8 h-8 rounded-border"
+                :class="currentBalance >= 0 ? 'bg-exd-accent text-exd-accent-contrast text-exd-accent-contrast' : 'bg-red-500 text-white'"
               >
                 <i
                   class="pi font-bold text-sm"
                   :class="currentBalance >= 0 ? 'pi-wallet' : 'pi-exclamation-circle'"
                 ></i>
               </div>
-              <div class="flex flex-column">
-                <span class="text-xs text-color-secondary uppercase font-semibold">Saldo Atual</span>
+              <div class="flex flex-col">
+                <span class="text-xs text-exd-muted uppercase font-semibold">Saldo Atual</span>
                 <Skeleton v-if="loading" width="5rem" height="1.2rem" />
                 <span
                   v-else
                   class="font-bold text-base"
-                  :class="currentBalance >= 0 ? 'text-primary' : 'text-red-700'"
+                  :class="currentBalance >= 0 ? 'text-exd-accent' : 'text-red-700'"
                 >
                   {{ formatCurrency(currentBalance) }}
                 </span>
@@ -152,7 +152,7 @@ const months = [
       label: toSentenceCase(month.format('MMMM')),
       value: month.format('MM/YYYY')
     }
-  })
+  }).reverse(),
 ];
 
 const selectedMonthLabel = computed(() => {

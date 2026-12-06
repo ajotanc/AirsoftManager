@@ -1,15 +1,19 @@
 <template>
-  <div class="flex flex-column w-full min-h-screen">
+  <div class="flex flex-col w-full min-h-screen">
     <Header />
     <Breadcrumb v-if="items.length > 0" :home="home" :model="items"
       :pt="{ itemLink: ({ context }: any) => ({ 'aria-label': context?.item?.icon && !context.item.label ? 'Início' : undefined }) }" />
-    <router-view />
-    <div class="text-center p-3 text-600 text-sm">
+    <main class="contents">
+      <!-- a tela sem título próprio ganha o do menu, só para leitor de tela; as que têm <h1> marcam meta.ownHeading na rota -->
+      <h1 v-if="heading && !route.meta.ownHeading" class="sr-only">{{ heading }}</h1>
+      <router-view />
+    </main>
+    <div class="text-center p-4 text-exd-soft text-sm">
       AJOTA {{ year }} &copy; {{ description }}
       <span class="mx-2" aria-hidden="true">·</span>
-      <RouterLink to="/privacy" class="footer-link">Privacidade</RouterLink>
+      <RouterLink to="/privacy" class="inline-block py-1 text-inherit underline underline-offset-[0.2em]">Privacidade</RouterLink>
       <span class="mx-2" aria-hidden="true">·</span>
-      <RouterLink to="/terms" class="footer-link">Termos</RouterLink>
+      <RouterLink to="/terms" class="inline-block py-1 text-inherit underline underline-offset-[0.2em]">Termos</RouterLink>
     </div>
   </div>
 </template>
@@ -20,7 +24,7 @@ const description = import.meta.env.VITE_TITLE;
 </script>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Breadcrumb } from "primevue";
 
@@ -30,6 +34,10 @@ import { navItems, type AppMenuItem } from "@/constants/navigation";
 const route = useRoute();
 const home = ref<AppMenuItem>({ icon: 'ri-home-2-line', url: '/dashboard' });
 const items = ref<AppMenuItem[]>([]);
+const heading = computed(() => {
+  const label = items.value[items.value.length - 1]?.label;
+  return typeof label === "string" ? label : (route.meta.heading as string | undefined);
+});
 
 // Função recursiva que busca o caminho completo até a URL alvo
 const findBreadcrumbTrail = (
@@ -76,10 +84,3 @@ watch(
   { immediate: true }
 );
 </script>
-<style scoped>
-.footer-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-</style>

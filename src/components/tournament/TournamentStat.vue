@@ -1,15 +1,15 @@
 <template>
-  <div class="operator-item">
+  <div class="flex items-center justify-between text-[12px] font-semibold">
     <span>{{ op.codename || op.name }}</span>
-    <div class="match-actions">
-      <Button :label="stat?.kills?.toString() ?? '0'" class="button-icon" severity="secondary" outlined
+    <div class="flex items-center gap-1">
+      <Button :label="stat?.kills?.toString() ?? '0'" class="button-icon w-6! h-6!" severity="secondary" outlined
         readonly />
-      <Button :label="stat?.deaths?.toString() ?? '0'" class="button-icon" severity="danger" outlined
+      <Button :label="stat?.deaths?.toString() ?? '0'" class="button-icon w-6! h-6!" severity="danger" outlined
         readonly />
       <template v-if="canEdit">
-        <Button aria-label="Registrar abate" class="button-icon" icon="ri-crosshair-2-line" :disabled="disabled"
+        <Button aria-label="Registrar abate" class="button-icon w-6! h-6!" icon="ri-crosshair-2-line" :disabled="disabled"
           @click="emit('kill', op)" />
-        <Button aria-label="Registrar morte" class="button-icon" icon="ri-skull-line" :disabled="disabled" severity="danger"
+        <Button aria-label="Registrar morte" class="button-icon w-6! h-6!" icon="ri-skull-line" :disabled="disabled" severity="danger"
           @click="emit('death', op)" />
       </template>
     </div>

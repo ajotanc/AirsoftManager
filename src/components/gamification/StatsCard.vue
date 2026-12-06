@@ -1,6 +1,6 @@
 <template>
-  <div class="w-full flex flex-column align-items-center">
-    <div v-if="buttons" class="flex gap-2 mb-3">
+  <div class="w-full flex flex-col items-center">
+    <div v-if="buttons" class="flex gap-2 mb-4">
       <FileUpload mode="basic" @select="onFileSelect" customUpload auto chooseLabel="Trocar Imagem"
         chooseIcon="pi pi-image" accept="image/*" />
       <Button aria-label="Fechar" severity="danger" icon="pi pi-times" :disabled="!img" @click="img = null" />
@@ -8,14 +8,14 @@
         raised :disabled="!operator.avatar && !img" />
     </div>
 
-    <div ref="cardRef" class="card-wrapper text-gray-100">
-      <div class="flex flex-column align-items-start p-3">
-        <div class="flex w-full justify-content-between align-items-center">
-          <div class="flex flex-column">
+    <div ref="cardRef" class="text-gray-100 w-full aspect-9/16 max-w-90 overflow-hidden relative flex flex-col justify-between isolate bg-black">
+      <div class="flex flex-col items-start p-4">
+        <div class="flex w-full justify-between items-center">
+          <div class="flex flex-col">
             <span class="text-xs font-bold text-yellow-500 uppercase mb-2">{{ TEAM_NAME }}</span>
             <span class="text-xs font-light uppercase">{{ getShortName(operator.name) }}</span>
             <span class="text-3xl font-bold uppercase">{{ operator.codename }}</span>
-            <div class="flex align-items-center gap-1 uppercase text-xs">
+            <div class="flex items-center gap-1 uppercase text-xs">
               <span>Nível {{ operator.level }}</span>
               <span>·</span>
               <span>{{ getSpecialtyLabel(operator.category) }}</span>
@@ -29,28 +29,28 @@
               }}</span>
             </div>
           </div>
-          <div class="flex flex-column align-items-center gap-1">
-            <img src="/images/exd.webp" :alt="TEAM_NAME" class="w-5rem" />
+          <div class="flex flex-col items-center gap-1">
+            <img src="/images/exd.webp" :alt="TEAM_NAME" class="w-20" />
             <Rating v-if="operator.role !== 'visitor'" v-model="operator.rating" readonly />
           </div>
         </div>
-        <span class="text-xs font-italic mt-2" v-if="operator.quote">"{{ operator.quote.trim() }}"</span>
+        <span class="text-xs italic mt-2" v-if="operator.quote">"{{ operator.quote.trim() }}"</span>
       </div>
-      <div class="card-content">
-        <div class="p-4">
+      <div class="p-4 flex-1 w-full flex flex-col items-center [justify-content:end] z-1">
+        <div class="p-6">
           <RadarStats :stats="calculatedStats" width="240px" height="240px" />
         </div>
-        <div class="w-full flex justify-content-between align-items-center text-xs">
-          <div class="flex flex-column">
+        <div class="w-full flex justify-between items-center text-xs">
+          <div class="flex flex-col">
             <span class="font-bold">Registro Tático</span>
             <span>{{ operator.$id }}</span>
           </div>
           <span>{{ new Date().toLocaleDateString('pt-BR') }}</span>
         </div>
       </div>
-      <div class="avatar-wrapper">
+      <div class="avatar-wrapper absolute overflow-hidden w-full h-full z-[-1]">
         <img :src="(img as string) || operator.avatar || '/images/operator-default.webp'" :alt="operator.codename"
-          class="avatar" />
+          class="absolute inset-0 w-full h-full block object-cover object-center" />
       </div>
     </div>
   </div>
@@ -184,40 +184,6 @@ const onFileSelect = (event: FileUploadSelectEvent) => {
   object-fit: contain;
 }
 
-.card-wrapper {
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  max-width: 360px;
-  overflow: hidden;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-
-  /* ADICIONE ISSO AQUI: */
-  isolation: isolate;
-  background-color: #000;
-}
-
-.card-content {
-  flex: 1;
-  width: 100%;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: end;
-  z-index: 1
-}
-
-.avatar-wrapper {
-  position: absolute;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-}
-
 .avatar-wrapper::before {
   content: '';
   position: absolute;
@@ -230,16 +196,6 @@ const onFileSelect = (event: FileUploadSelectEvent) => {
       transparent 20%,
       rgba(0, 0, 0, 0.8) 100%); */
 
-}
-
-.avatar {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center;
 }
 
 :deep(.p-rating-icon) {

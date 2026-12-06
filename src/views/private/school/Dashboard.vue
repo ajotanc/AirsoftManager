@@ -1,81 +1,81 @@
 <template>
-  <div class="flex flex-column gap-3 p-3">
-    <div v-if="isLoading" class="flex flex-column gap-3">
-      <Skeleton width="100%" height="4rem" class="border-round-xl" />
-      <div class="grid">
-        <div class="col-12 md:col-6 lg:col-4" v-for="i in manuals.length" :key="i">
-          <Skeleton width="100%" height="15rem" class="border-round-xl" />
+  <div class="flex flex-col gap-4 p-4">
+    <div v-if="isLoading" class="flex flex-col gap-4">
+      <Skeleton width="100%" height="4rem" class="rounded-xl" />
+      <div class="flex flex-wrap">
+        <div class="flex-none p-2 w-full md:w-1/2 lg:w-1/3" v-for="i in manuals.length" :key="i">
+          <Skeleton width="100%" height="15rem" class="rounded-xl" />
         </div>
       </div>
     </div>
 
-    <div v-else class="flex flex-column gap-4">
-      <div class="flex flex-column md:flex-row md:align-items-center justify-content-between gap-3">
-        <div class="flex flex-column">
-          <h1 class="text-2xl font-bold m-0 text-900">Escola {{ NAME }} - {{ semesterInfo.label }}</h1>
-          <p class="text-500 m-0 mt-1">{{ semesterDescription }}</p>
+    <div v-else class="flex flex-col gap-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-col">
+          <h1 class="text-2xl font-bold m-0 text-exd-heading">Escola {{ NAME }} - {{ semesterInfo.label }}</h1>
+          <p class="text-exd-muted m-0 mt-1">{{ semesterDescription }}</p>
         </div>
-        <div class="flex align-items-center gap-3">
+        <div class="flex items-center gap-4">
           <div class="text-left md:text-right">
-            <span class="text-xs text-500 uppercase font-bold">Progresso Geral</span>
-            <div class="text-xl font-bold text-primary uppercase">{{ approvedModules }}/{{ modules.length }} Módulos
+            <span class="text-xs text-exd-muted uppercase font-bold">Progresso Geral</span>
+            <div class="text-xl font-bold text-exd-accent uppercase">{{ approvedModules }}/{{ modules.length }} Módulos
             </div>
           </div>
         </div>
       </div>
 
-      <div class="grid">
-        <div v-for="module in modules" :key="module.category" class="col-12 md:col-6 lg:col-4">
+      <div class="flex flex-wrap">
+        <div v-for="module in modules" :key="module.category" class="flex-none p-2 w-full md:w-1/2 lg:w-1/3">
           <!-- a descrição cresce (flex 1): todos os cards ficam do mesmo tamanho e os botões alinhados na base -->
-          <Card class="h-full shadow-3 border-round-xl flex flex-column"
+          <Card class="h-full shadow-3 rounded-xl flex flex-col"
             :pt="{ body: { class: 'flex-1' }, caption: { class: 'flex-1' }, subtitle: { class: 'flex-1' } }">
 
             <template #title>
-              <div class="flex justify-content-between align-items-center">
-                <div class="flex align-items-center gap-1">
+              <div class="flex justify-between items-center">
+                <div class="flex items-center gap-1">
                   <i :class="['text-2xl', module.icon]"></i>
-                  <span class="text-2xl font-bold text-800">{{ module.label }}</span>
+                  <span class="text-2xl font-bold text-surface-800">{{ module.label }}</span>
                 </div>
                 <Tag :value="module.statusLabel" :severity="module.statusSeverity" rounded />
               </div>
             </template>
 
             <template #subtitle>
-              <div class="min-h-3rem text-sm text-500 line-height-3">
+              <div class="min-h-3rem text-sm text-exd-muted leading-normal">
                 {{ module.description }}
               </div>
             </template>
 
             <template #content>
-              <div class="flex flex-column gap-2 mt-2">
-                <div class="flex align-items-start justify-content-between text-sm text-600">
-                  <div class="flex flex-column gap-2">
-                    <span class="font-bold text-800">Material de Estudo:</span>
-                    <div class="flex flex-column">
-                      <span class="text-600 cursor-pointer py-1" @click="openLink('courses')">
+              <div class="flex flex-col gap-2 mt-2">
+                <div class="flex items-start justify-between text-sm text-exd-soft">
+                  <div class="flex flex-col gap-2">
+                    <span class="font-bold text-surface-800">Material de Estudo:</span>
+                    <div class="flex flex-col">
+                      <span class="text-exd-soft cursor-pointer py-1" role="button" tabindex="0" @click="openLink('courses')" @keydown.enter.prevent="openLink('courses')" @keydown.space.prevent="openLink('courses')">
                         <i class="ri-movie-line text-lg"></i> <span>Cursos</span>
                       </span>
-                      <span @click="openManual(module.url!)" class="text-600 cursor-pointer py-1">
+                      <span role="button" tabindex="0" @click="openManual(module.url!)" @keydown.enter.prevent="openManual(module.url!)" @keydown.space.prevent="openManual(module.url!)" class="text-exd-soft cursor-pointer py-1">
                         <i class="ri-file-pdf-2-line text-lg"></i> <span>Manual</span>
                       </span>
                     </div>
                   </div>
 
-                  <div v-if="module.attemptNumber > 0" class="flex align-items-center gap-2 text-primary font-bold">
+                  <div v-if="module.attemptNumber > 0" class="flex items-center gap-2 text-exd-accent font-bold">
                     <span>Tentativas: {{ module.attemptNumber }}</span>
                   </div>
                 </div>
 
                 <div class="mt-2">
-                  <div class="flex justify-content-between align-items-end text-700 mb-1">
+                  <div class="flex justify-between items-end text-exd-text mb-1">
                     <span class="text-xs font-bold">Nota da Avaliação</span>
                     <span class="text-xs font-bold uppercase"
-                      :class="module.progress >= 70 ? 'text-green-500' : !module.progress ? 'text-600' : 'text-red-500'">
+                      :class="module.progress >= 70 ? 'text-green-500' : !module.progress ? 'text-exd-soft' : 'text-red-500'">
                       {{ module.progress }}% ({{ module.correct }}/{{ module.questionsCount }}) Acertos
                     </span>
                   </div>
 
-                  <ProgressBar aria-label="Progresso do módulo" :value="module.progress" :showValue="false" style="height: 0.5rem" :pt="{
+                  <ProgressBar aria-label="Progresso do módulo" :value="module.progress" :showValue="false" class="h-2!" :pt="{
                     value: {
                       style: {
                         backgroundColor: module.progress >= 70 ? 'var(--p-green-500)' : 'var(--p-red-500)'
@@ -87,14 +87,14 @@
             </template>
 
             <template #footer>
-              <div class="flex gap-2 w-full pt-3">
+              <div class="flex gap-2 w-full pt-4">
 
                 <Button v-if="module.canTakeTest"
                   :label="readiness.force ? 'Recuperação Bloqueada' : module.buttonLabel"
-                  :icon="readiness.force ? 'ri-lock-line' : 'ri-edit-2-line'" class="flex-grow-1"
+                  :icon="readiness.force ? 'ri-lock-line' : 'ri-edit-2-line'" class="grow"
                   :severity="readiness.color === 'secondary' ? undefined : readiness.color" :disabled="readiness.force" @click="openTest(module.category)" />
 
-                <Button v-else label="Prova" icon="ri-medal-line" severity="success" class="flex-grow-1"
+                <Button v-else label="Prova" icon="ri-medal-line" severity="success" class="grow"
                   @click="openTest(module.category, module.id)" />
 
                 <Button aria-label="Ler Manual" icon="ri-book-read-line" severity="secondary" outlined class="btn-field" v-tooltip.top="'Ler Manual'"
@@ -107,38 +107,38 @@
       </div>
 
       <!-- Histórico de Avaliações por Semestre -->
-      <div v-if="history.length > 0" class="flex flex-column gap-3 mt-4">
-        <div class="flex align-items-center justify-content-between">
-          <div class="flex align-items-center gap-2">
-            <i class="ri-history-line text-2xl text-primary"></i>
-            <h2 class="text-xl font-bold m-0 text-700">Histórico de Avaliações por Semestre</h2>
+      <div v-if="history.length > 0" class="flex flex-col gap-4 mt-6">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="ri-history-line text-2xl text-exd-accent"></i>
+            <h2 class="text-xl font-bold m-0 text-exd-text">Histórico de Avaliações por Semestre</h2>
           </div>
         </div>
 
-        <Card class="shadow-3 border-round-xl">
+        <Card class="shadow-3 rounded-xl">
           <template #content>
-            <div class="flex flex-column gap-4">
-              <div v-for="(group, semesterLabel) in groupedHistory" :key="semesterLabel" class="flex flex-column gap-3">
-                <div class="flex align-items-center gap-2 pb-2 border-bottom-1 border-surface-200">
-                  <i class="ri-calendar-event-line text-lg text-primary"></i>
-                  <span class="font-bold text-lg text-700">Semestre {{ semesterLabel }}</span>
+            <div class="flex flex-col gap-6">
+              <div v-for="(group, semesterLabel) in groupedHistory" :key="semesterLabel" class="flex flex-col gap-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-exd-border">
+                  <i class="ri-calendar-event-line text-lg text-exd-accent"></i>
+                  <span class="font-bold text-lg text-exd-text">Semestre {{ semesterLabel }}</span>
                   <Tag :value="`${group.length} Prova(s)`" severity="secondary" rounded class="text-xs" />
                 </div>
 
-                <div class="grid">
-                  <div v-for="item in group" :key="item.$id" class="col-12 md:col-6 lg:col-4">
-                    <div @click="openTest(item.category, item.$id)"
-                      class="flex justify-content-between align-items-center p-3 border-round border-1 border-surface-200 surface-card hover:border-primary cursor-pointer transition-colors transition-duration-300 shadow-1">
-                      <div class="flex flex-column gap-1">
-                        <div class="flex align-items-center gap-2">
-                          <span class="font-bold text-800">{{ getModuleLabel(item.category) }}</span>
-                          <span class="text-xs text-500">Tentativa #{{ item.attempt_number || 1 }}</span>
+                <div class="flex flex-wrap">
+                  <div v-for="item in group" :key="item.$id" class="flex-none p-2 w-full md:w-1/2 lg:w-1/3">
+                    <div role="button" tabindex="0" @click="openTest(item.category, item.$id)" @keydown.enter.prevent="openTest(item.category, item.$id)" @keydown.space.prevent="openTest(item.category, item.$id)"
+                      class="flex justify-between items-center p-4 rounded-border border border-exd-border bg-exd-bg hover:border-exd-accent cursor-pointer transition-[background-color,border-color,color] duration-300 shadow-1">
+                      <div class="flex flex-col gap-1">
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold text-surface-800">{{ getModuleLabel(item.category) }}</span>
+                          <span class="text-xs text-exd-muted">Tentativa #{{ item.attempt_number || 1 }}</span>
                         </div>
-                        <span class="text-xs text-500"><i class="ri-time-line"></i> {{ dayjs(item.completed_at).format("DD/MM/YYYY HH:mm") }}</span>
+                        <span class="text-xs text-exd-muted"><i class="ri-time-line"></i> {{ dayjs(item.completed_at).format("DD/MM/YYYY HH:mm") }}</span>
                       </div>
-                      <div class="flex align-items-center gap-2">
+                      <div class="flex items-center gap-2">
                         <Tag :value="`${item.percentage ?? 0}%`" :severity="(item.percentage ?? 0) >= 70 ? 'success' : 'danger'" rounded />
-                        <i class="ri-arrow-right-s-line text-xl text-500"></i>
+                        <i class="ri-arrow-right-s-line text-xl text-exd-muted"></i>
                       </div>
                     </div>
                   </div>

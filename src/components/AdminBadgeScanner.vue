@@ -2,12 +2,12 @@
   <Card>
     <template #title>Sincronização Tática de Conquistas</template>
     <template #content>
-      <p class="m-0 mb-3 text-secondary">
+      <p class="m-0 mb-4 text-secondary">
         Este scanner analisa o comportamento, loadouts, financeiro e status de todos os
         operadores do <strong>{{ TEAM_NAME }}</strong> para atribuir novas medalhas acumulativas.
       </p>
 
-      <div class="flex flex-column gap-3">
+      <div class="flex flex-col gap-4">
         <div v-if="loading" class="w-full">
           <ProgressBar aria-label="Progresso do envio" :value="progress" class="mb-2" />
           <span class="text-sm">Processando operadores...</span>

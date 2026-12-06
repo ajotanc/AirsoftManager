@@ -20,7 +20,7 @@ export const GoalService = {
       const response = await listAllRows<IGoal>({
         databaseId: DATABASE_ID,
         tableId: TABLE_GOALS,
-        queries: [Query.limit(1000), Query.orderAsc("deadline")],
+        queries: [Query.limit(1000), Query.orderDesc("deadline")],
       });
 
       return response.rows;

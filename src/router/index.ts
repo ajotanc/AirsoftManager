@@ -1,3 +1,4 @@
+import { ref } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import type { Capability } from "@/constants/permissions";
 import { useOperator } from "@/composables/useOperator";
@@ -54,10 +55,12 @@ const router = createRouter({
         {
           path: "dashboard",
           component: () => import("../views/private/Dashboard.vue"),
+          meta: { heading: "Painel" },
         },
         {
           path: "profile",
           component: () => import("../views/private/Profile.vue"),
+          meta: { heading: "Perfil" },
         },
         {
           path: "arsenal",
@@ -102,6 +105,7 @@ const router = createRouter({
             {
               path: "school",
               component: () => import("../views/private/school/Dashboard.vue"),
+              meta: { ownHeading: true },
             },
             {
               path: "school/quiz/:category/:id?",
@@ -122,6 +126,7 @@ const router = createRouter({
                 {
                   path: "cashflow",
                   component: () => import("../views/private/finance/FinancialTransparency.vue"),
+                  meta: { ownHeading: true },
                 },
               ]
             }
@@ -156,7 +161,7 @@ const router = createRouter({
             {
               path: "settings",
               component: () => import("../views/admin/Settings.vue"),
-              meta: { can: ["settings.manage"] },
+              meta: { can: ["settings.manage"], ownHeading: true },
             },
             {
               path: "operators",
@@ -238,6 +243,14 @@ const router = createRouter({
     }
   },
 });
+
+// barra de carregamento: o guard abaixo espera o servidor, e sem ela a tela parece travada (só aparece se passar de 250ms)
+export const navigating = ref(false);
+let navigatingTimer: ReturnType<typeof setTimeout>;
+const stopNavigating = () => { clearTimeout(navigatingTimer); navigating.value = false; };
+router.beforeEach(() => { clearTimeout(navigatingTimer); navigatingTimer = setTimeout(() => (navigating.value = true), 250); });
+router.afterEach(stopNavigating);
+router.onError(stopNavigating);
 
 router.beforeEach(async (to, _, next) => {
   const { authStore } = useOperator();

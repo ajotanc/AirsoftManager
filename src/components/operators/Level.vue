@@ -1,13 +1,13 @@
 <template>
-    <div class="flex flex-1 flex-column align-items-center text-center gap-2 py-2 overflow-hidden">
+    <div class="flex flex-1 flex-col items-center text-center gap-2 py-2 overflow-hidden">
         <Avatar :image="operator.avatar" :icon="!operator.avatar ? 'pi pi-user' : undefined" shape="circle"
-            class="operator-avatar shadow-3" size="xlarge" />
+            class="shadow-3 p-1 w-24 h-24 bg-(--p-gray-300)" size="xlarge" />
 
-        <div class="flex flex-column">
-            <div class="flex align-items-center justify-content-center gap-2">
-                <h2 class="text-2xl font-bold m-0 line-height-2 uppercase">{{ operator.codename }}</h2>
+        <div class="flex flex-col">
+            <div class="flex items-center justify-center gap-2">
+                <h2 class="text-2xl font-bold m-0 leading-tight uppercase">{{ operator.codename }}</h2>
             </div>
-            <div class="flex justify-content-center align-items-center gap-1 text-xs text-gray-500 font-medium mt-1">
+            <div class="flex justify-center items-center gap-1 text-xs text-gray-500 font-medium mt-1">
                     <span>{{ getSpecialtyLabel(operator.category) }}</span>
                     <span>·</span>
                 <span>Nível {{ operator.level }}</span>
@@ -24,18 +24,18 @@
 
         <RatingRank :rating="operator.rating" />
 
-        <div class="experience flex flex-column align-items-center gap-1 w-full px-4 text-gray-500">
+        <div class="experience flex flex-col items-center gap-1 w-full px-6 text-gray-500">
             <span class="text-xs">{{ operator.xp % 200 }} / {{ EXPERIENCE_PER_LEVEL }} XP</span>
-            <ProgressBar aria-label="Progresso de nível" :showValue="false" :value="progressValue" style="height: 6px; width: 100%; max-width: 150px;"
+            <ProgressBar aria-label="Progresso de nível" :showValue="false" :value="progressValue" class="h-1.5! w-full max-w-37.5"
                 :pt="{
                     root: { style: { backgroundColor: 'var(--p-gray-200)', borderRadius: '10px' } },
                     value: { style: { backgroundColor: 'var(--p-red-600)', borderRadius: '10px' } }
                 }" />
         </div>
 
-        <div class="flex flex-column px-2">
+        <div class="flex flex-col px-2">
             <span class="font-bold text-sm text-gray-800">{{ currentRank?.label }}</span>
-            <p class="text-xs text-gray-500 m-0 line-height-2 font-italic">
+            <p class="text-xs text-gray-500 m-0 leading-tight italic">
                 "{{ currentRank?.description }}"
             </p>
         </div>
@@ -53,20 +53,20 @@
 
         <template v-if="detail">
             <div v-if="operator.profession || operator.availability"
-                class="flex justify-content-center gap-4 text-xs w-full px-3">
-                <div v-if="operator.profession" class="w-6 flex flex-column"
+                class="flex justify-center gap-6 text-xs w-full px-4">
+                <div v-if="operator.profession" class="w-1/2 flex flex-col"
                     :class="{ 'text-right': operator.availability }">
-                    <span class="text-gray-500 uppercase font-bold" style="font-size: 0.6rem">Profissão</span>
+                    <span class="text-gray-500 uppercase font-bold text-xxs">Profissão</span>
                     <span class="text-gray-700 font-bold">{{ operator.profession }}</span>
                 </div>
                 <Divider v-if="operator.profession && operator.availability" layout="vertical" class="m-0" />
-                <div v-if="operator.availability" class="w-6 flex flex-column" :class="{ 'text-left': operator.profession }">
-                    <span class="text-gray-500 uppercase font-bold" style="font-size: 0.6rem">Disponibilidade</span>
+                <div v-if="operator.availability" class="w-1/2 flex flex-col" :class="{ 'text-left': operator.profession }">
+                    <span class="text-gray-500 uppercase font-bold text-xxs">Disponibilidade</span>
                     <span class="text-gray-700 font-bold">{{ getAvailabilityLabel(operator.availability) }}</span>
                 </div>
             </div>
 
-            <div v-if="operator.phone || operator.instagram" class="flex gap-3 mt-1">
+            <div v-if="operator.phone || operator.instagram" class="flex gap-4 mt-1">
                 <a v-if="operator.phone"
                     :href="`https://wa.me/+55${operator.phone}?text=Ol%C3%A1%20${operator.codename}%2C%20vim%20atrav%C3%A9s%20do%20aplicativo%20da%20%2A${TEAM_NAME}%2A%2C%20gostaria%20de%20saber%20mais%20sobre%20seus%20servi%C3%A7os%21`"
                     target="_blank" class="no-underline text-green-500 hover:scale-110 transition-transform">
@@ -79,7 +79,7 @@
             </div>
         </template>
 
-        <div v-if="qrcode" class="flex flex-column align-items-center">
+        <div v-if="qrcode" class="flex flex-col items-center">
             <span class="text-xs text-gray-500 uppercase font-bold my-1">Registro Tático</span>
             <Qrcode :id="operator.$id" :size="80" />
         </div>
@@ -130,13 +130,6 @@ const featuredBadges = computed(() => {
 </script>
 
 <style scoped>
-.operator-avatar {
-    width: 6rem;
-    height: 6rem;
-    padding: 0.25rem;
-    background-color: var(--p-gray-300);
-}
-
 .level-tag {
     position: absolute;
     left: 50%;

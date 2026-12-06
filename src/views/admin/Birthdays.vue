@@ -1,6 +1,6 @@
 <template>
     <div class="card">
-        <AppTable title="Aniversariantes do Mês" :value="operators" :fields="fields" :loading="loading">
+        <AppTable :sortByDate="false" title="Aniversariantes do Mês" :value="operators" :fields="fields" :loading="loading">
             <template #actions="{ data }">
                 <div v-if="isBirthdayToday(data.birth_date)" class="flex">
                     <Button aria-label="Feliz Aniversário" icon="pi pi-link" as="a" :href="`/happy-birthday/${data.$id}`" target="_blank"

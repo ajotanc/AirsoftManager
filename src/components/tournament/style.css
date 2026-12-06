@@ -1,21 +1,4 @@
 /* ── 1. TIPOGRAFIA E LABELS GERAIS ── */
-.tournament-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.section-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .15em;
-  text-transform: uppercase;
-  color: var(--p-blue-300);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
 .section-title::before {
   content: '';
@@ -36,23 +19,6 @@
 }
 
 /* ── 2. INFO GRID & CARDS (Estatísticas e MVP) ── */
-.info-grid {
-  background: var(--p-blue-100);
-  border: 1px solid var(--p-blue-100);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-
-.info-card {
-  background: var(--p-surface-0);
-  padding: 1rem 1.25rem;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  isolation: isolate;
-}
 
 .info-card::before {
   content: '';
@@ -68,69 +34,7 @@
 .info-card.accent-blue::before, .info-card.blue::before { background: linear-gradient(90deg, var(--p-blue-500), transparent); }
 .info-card.accent-yellow::before, .info-card.gold::before { background: linear-gradient(90deg, var(--p-yellow-500), transparent); }
 
-.info-card-bg {
-  position: absolute;
-  top: 0; right: 4px;
-  font-size: 48px;
-  font-weight: 900;
-  opacity: .04;
-  line-height: 1;
-  pointer-events: none;
-  letter-spacing: -.02em;
-  color: var(--p-blue-900);
-  z-index: -1;
-}
-
-.gold .info-card-bg { color: var(--p-yellow-500); }
-.red .info-card-bg { color: var(--p-red-500); }
-.blue .info-card-bg { color: var(--p-blue-500); }
-
-.info-label, .mvp-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--p-blue-300);
-  margin-bottom: 2px;
-}
-
-.gold .mvp-label { color: var(--p-yellow-700); }
-.red .mvp-label { color: var(--p-red-500); }
-.blue .mvp-label { color: var(--p-blue-500); }
-
-.info-value {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--p-blue-700);
-  line-height: 1.1;
-}
-
-.mvp-value {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  margin-top: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.gold .mvp-value { color: var(--p-yellow-700); }
-.red .mvp-value { color: var(--p-red-500); }
-.blue .mvp-value { color: var(--p-blue-500); }
-
-.info-value span,
-.mvp-value span {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--p-blue-300);
-}
-
 /* ── 3. LEADERBOARD (TABELA DE CLASSIFICAÇÃO) ── */
-.lb-table {
-  background: var(--p-surface-0);
-  border: 1px solid var(--p-blue-100);
-  border-radius: 8px;
-  overflow-x: auto; /* Scroll horizontal se a tela for muito pequena */
-}
 
 .lb-header, .lb-row {
   display: grid;
@@ -140,13 +44,6 @@ grid-template-columns: 3rem 1fr 3rem 3rem 4rem 3rem 3rem 3rem 3rem 3rem 3rem 3re
   align-items: center;
   min-width: 56rem;
   position: relative;
-}
-
-.lb-header {
-  background: var(--p-blue-50);
-  border-bottom: 1px solid var(--p-blue-100);
-  font-weight: 700;
-  text-transform: uppercase;
 }
 
 .lb-cell {
@@ -179,11 +76,6 @@ grid-template-columns: 3rem 1fr 3rem 3rem 4rem 3rem 3rem 3rem 3rem 3rem 3rem 3re
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--p-orange-700);
 }
 
-.op-name { font-size: 13px; font-weight: 700; color: var(--p-blue-700); line-height: 1.2; }
-.op-team { font-size: 11px; color: var(--p-blue-300); }
-.mvp-operator { font-size: 17px; font-weight: 700; color: var(--p-blue-700); line-height: 1; }
-.mvp-team { font-size: 11px; color: var(--p-blue-300);}
-
 .rank { font-size: 13px; font-weight: 700; color: var(--p-blue-300); font-variant-numeric: tabular-nums; }
 .rank.r1 { color: var(--p-yellow-700); }
 .rank.r2 { color: var(--p-silver-700); }
@@ -193,10 +85,6 @@ grid-template-columns: 3rem 1fr 3rem 3rem 4rem 3rem 3rem 3rem 3rem 3rem 3rem 3re
 .stat.deaths { color: var(--p-red-800); }
 .stat.pts { color: var(--p-yellow-800); font-size: 13px; font-weight: 800; }
 
-.highlights {
-  margin-bottom: 1rem;
-}
-
 /* ── 4. BRACKET (CHAVEAMENTO) ── */
 .bracket-wrapper {
 width: 100%;
@@ -205,48 +93,7 @@ width: 100%;
   -webkit-overflow-scrolling: touch;
 }
 
-.bracket {
-  display: flex;
-  align-items: flex-start;
-  gap: 0;
-  padding-top: 1rem;
-  width: 100%;
-}
-
 /* Garante que os rounds não "esmaguem" no mobile */
-.round-col, 
-.connector-col {
-  flex-shrink: 0; 
-}
-
-.match-card {
-  width: 13.75rem;
-  background: var(--p-blue-50);
-  border: 1px solid var(--p-blue-100);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.match-champion {
-  width: 13.75rem;
-  background: var(--p-yellow-500);
-  color: var(--p-yellow-900);
-  border: 1px solid var(--p-yellow-900);
-  border-radius: 8px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  /* justify-content: space-between; */
-  padding: 8px 12px;
-  min-height: 40px;
-  transition: background .2s;
-}
-
-.champion-name {
-  font-size: 13px;
-  font-weight: 700;
-}
 
 .match-side {
   display: flex;
@@ -267,87 +114,26 @@ width: 100%;
 
 .side-name { font-size: 13px; font-weight: 600; color: #1e293b; }
 .side-name.tbd { color: var(--p-blue-300); font-style: italic; }
-
-.match-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.connector-col {
-  padding-inline: 1rem;
-}
  
 .champion-connector {
   width: 16px;
   height: 2px;
   background: var(--p-blue-200);
-} 
-
-.operators-drawer {
-  color: var(--p-blue-500);
-  border-block: 1px solid var(--p-blue-100);
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.operator-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* ── 5. SHOT CLINIC (SILHUETA) ── */
-.tactical-silhouette-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.hit-zone {
-  cursor: pointer;
-  transition: filter 0.2s ease, transform 0.2s ease;
-}
-
-.hit-zone:hover {
-  filter: brightness(1.4) drop-shadow(0 0 10px var(--p-red-500));
-  stroke: var(--p-red-500);
-  stroke-width: 0.25rem;
- }
 
  .hit-part:active {
   transform: scale(0.98);
   transform-origin: center;
 }
 
-.hit-zone.zone-head { fill: var(--p-blue-300); }
-.hit-zone.zone-torso { fill: var(--p-blue-500); }
-.hit-zone.zone-arms,
-.hit-zone.zone-legs { fill: var(--p-blue-200); }
-
 /* ── 6. UTILITÁRIOS ── */
 .center { text-align: center; }
-.cursor-pointer { cursor: pointer; }
-.rotate-90 { transform: rotate(90deg); }
 .winner-arrow { color: var(--p-yellow-500) !important; }
-
-.button-icon {
-  width: 1.5rem !important;
-  height: 1.5rem !important;
-}
 
 .button-icon .p-button-label {
   font-size: 0.7rem;
-}
-
-.info-description {
-  font-size: 14px;
-  color: var(--p-blue-400);
 }
 
 .award-item {
@@ -369,14 +155,4 @@ width: 100%;
 
 .award-item.rank-3 {
   color: var(--p-orange-700);
-}
-
-.tournament-header{
-  border: 0 !important;
-  background: none !important;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-color: var(--p-blue-300);
-padding-inline: 0;
 }

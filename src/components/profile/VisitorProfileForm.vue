@@ -1,10 +1,10 @@
 <template>
   <Form ref="formRef" :resolver="resolver" :initialValues="initialValues" @submit="handleSubmit"
-    class="flex flex-column gap-3" v-asterisk="visitorSchema">
+    class="flex flex-col gap-4" v-asterisk="visitorSchema">
 
     <Panel header="Identificação" toggleable>
-      <div class="grid formgrid">
-        <FormField name="name" v-slot="$field" class="field col-12 md:col-6 flex flex-column gap-1">
+      <div class="flex flex-wrap">
+        <FormField name="name" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/2 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputText :id="$field.props.name" v-model="$field.value" class="w-full" fluid />
             <label :for="$field.props.name">Nome Completo</label>
@@ -14,7 +14,7 @@
           </Message>
         </FormField>
 
-        <FormField name="codename" v-slot="$field" class="field col-12 md:col-6 flex flex-column gap-1">
+        <FormField name="codename" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/2 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputText :id="$field.props.name" v-model="$field.value" class="w-full" fluid />
             <label :for="$field.props.name">Codinome / Nome de Guerra</label>
@@ -24,14 +24,14 @@
           </Message>
         </FormField>
 
-        <div class="field col-12 md:col-4 flex flex-column gap-1">
+        <div class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputText :modelValue="authStore.user?.email" class="w-full" disabled fluid />
             <label>E-mail</label>
           </FloatLabel>
         </div>
 
-        <FormField name="birth_date" v-slot="$field" class="field col-12 md:col-4 flex flex-column gap-1">
+        <FormField name="birth_date" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <DatePicker :inputId="$field.props.name" v-model="$field.value" class="w-full" showIcon showButtonBar iconDisplay="input"
               :showOnFocus="true" :manualInput="false" fluid />
@@ -42,7 +42,7 @@
           </Message>
         </FormField>
 
-        <FormField name="blood_type" v-slot="$field" class="field col-12 md:col-4 flex flex-column gap-1">
+        <FormField name="blood_type" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <Select :ariaLabelledby="$field.props.name + '_label'" :inputId="$field.props.name" v-model="$field.value" :options="BLOOD_TYPES" class="w-full" fluid />
             <label :id="$field.props.name + '_label'" :for="$field.props.name">Tipo Sanguíneo</label>
@@ -52,7 +52,7 @@
           </Message>
         </FormField>
 
-        <FormField name="phone" v-slot="$field" class="field col-12 md:col-4 flex flex-column gap-1">
+        <FormField name="phone" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputMask :id="$field.props.name" v-model="$field.value" mask="(99) 99999-9999" class="w-full" inputmode="numeric" fluid />
             <label :for="$field.props.name">Celular / WhatsApp</label>
@@ -62,7 +62,7 @@
           </Message>
         </FormField>
 
-        <FormField name="category" v-slot="$field" class="field col-12 md:col-4 flex flex-column gap-1">
+        <FormField name="category" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <Select :ariaLabelledby="$field.props.name + '_label'" :inputId="$field.props.name" v-model="$field.value" :options="CATEGORIES_OPTIONS" optionLabel="label" optionValue="value"
               class="w-full" fluid />
@@ -73,7 +73,7 @@
           </Message>
         </FormField>
 
-        <FormField name="team" v-slot="$field" class="field col-12 md:col-4 flex flex-column gap-1">
+        <FormField name="team" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/3 flex flex-col gap-1">
           <FloatLabel variant="in">
             <Select :ariaLabelledby="$field.props.name + '_label'" :inputId="$field.props.name" v-model="$field.value" :options="TEAMS" class="w-full" fluid filter />
             <label :id="$field.props.name + '_label'" :for="$field.props.name">Equipe</label>
@@ -83,8 +83,8 @@
     </Panel>
 
     <Panel header="Contato de Emergência" toggleable>
-      <div class="grid formgrid">
-        <FormField name="emergency_contact" v-slot="$field" class="field col-12 md:col-6 flex flex-column gap-1">
+      <div class="flex flex-wrap">
+        <FormField name="emergency_contact" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/2 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputText :id="$field.props.name" v-model="$field.value" class="w-full" fluid />
             <label :for="$field.props.name">Nome do Contato</label>
@@ -94,7 +94,7 @@
           </Message>
         </FormField>
 
-        <FormField name="emergency_contact_phone" v-slot="$field" class="field col-12 md:col-6 flex flex-column gap-1">
+        <FormField name="emergency_contact_phone" v-slot="$field" class="mb-4 flex-none px-2 w-full md:w-1/2 flex flex-col gap-1">
           <FloatLabel variant="in">
             <InputMask :id="$field.props.name" v-model="$field.value" mask="(99) 99999-9999" class="w-full" fluid />
             <label :for="$field.props.name">Telefone do Contato</label>
@@ -106,15 +106,15 @@
       </div>
     </Panel>
 
-    <div class="grid formgrid">
-      <div class="col-12 mt-4">
-        <FormField name="media_consent" v-slot="$field" class="flex align-items-center mb-3">
+    <div class="flex flex-wrap">
+      <div class="flex-none px-2 w-full mt-6">
+        <FormField name="media_consent" v-slot="$field" class="flex items-center mb-4">
           <Checkbox v-model="$field.value" binary inputId="visitor_media_consent" />
           <label for="visitor_media_consent" class="ml-2">Aceito o uso da minha imagem para fins de divulgação.</label>
         </FormField>
 
-        <FormField name="terms_accepted" v-slot="$field" class="flex flex-column gap-1">
-          <div class="flex align-items-center">
+        <FormField name="terms_accepted" v-slot="$field" class="flex flex-col gap-1">
+          <div class="flex items-center">
             <Checkbox v-model="$field.value" binary inputId="visitor_terms_accepted" @click.prevent="openTermsDialog" />
             <label for="visitor_terms_accepted" class="ml-2" @click.prevent="openTermsDialog">
               Li e aceito os termos de serviço e regulamento interno.
@@ -127,7 +127,7 @@
       </div>
     </div>
 
-    <div class="col-12">
+    <div class="flex-none p-2 w-full">
       <Button type="submit" label="Salvar" :loading="loading" />
     </div>
 

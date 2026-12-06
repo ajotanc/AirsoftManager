@@ -1,7 +1,7 @@
 <template>
-  <div v-if="loading" class="overlay">
-    <div :class="['loading', { 'w-3rem h-3rem': !label }]">
-      <i class="text-2xl ri-loader-2-line icon-spinner"></i>
+  <div v-if="loading" class="fixed top-0 left-0 w-full h-full bg-(--px-mask-background,var(--p-mask-background)) flex items-center justify-center z-1">
+    <div :class="['loading', { 'w-12 h-12': !label }]">
+      <i class="text-2xl ri-loader-2-line animate-spin"></i>
       <span v-if="label">{{ label }}</span>
     </div>
   </div>
@@ -15,19 +15,6 @@ const props = defineProps<{
 </script>
 
 <style scoped>
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: var(--px-mask-background, var(--p-mask-background));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
-}
-
 .loading {
   display: flex;
   align-items: center;
