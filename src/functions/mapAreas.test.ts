@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import L from "leaflet";
-import { clampCenter, isInside, snapPoint, straightPoint } from "./mapAreas";
+import { EARTH_RADIUS, clampCenter, formatArea, formatLength, isInside, polygonArea, rectsOverlap, slideOffsets, snapPoint, straightPoint } from "./mapAreas";
 
 describe("clampCenter", () => {
   const bounds = L.latLngBounds([0, 0], [10, 10]);
@@ -15,6 +15,37 @@ describe("isInside", () => {
     const square: [number, number][] = [[0, 0], [0, 10], [10, 10], [10, 0]];
     expect(isInside([5, 5], square)).toBe(true);
     expect(isInside([15, 5], square)).toBe(false);
+  });
+});
+
+describe("metragem", () => {
+  // quadrado de 0,001° no equador: lado = R · 0,001 · π/180 ≈ 111,19 m
+  const side = (EARTH_RADIUS * 0.001 * Math.PI) / 180;
+  const square: [number, number][] = [[0, 0], [0, 0.001], [0.001, 0.001], [0.001, 0]];
+
+  it("mede a área em metros reais", () => {
+    expect(polygonArea(square) / side ** 2).toBeCloseTo(1, 4);
+    expect(polygonArea([...square].reverse())).toBeCloseTo(polygonArea(square), 6);
+  });
+
+  it("formata em pt-BR", () => {
+    expect(formatLength(12.54)).toBe("12,5 m");
+    expect(formatArea(1250.4)).toBe("1.250 m²");
+  });
+});
+
+describe("sobreposição dos rótulos", () => {
+  it("acusa caixas que se cobrem ou quase encostam", () => {
+    const box = { left: 0, right: 10, top: 0, bottom: 10 };
+    expect(rectsOverlap(box, { left: 5, right: 15, top: 5, bottom: 15 })).toBe(true);
+    expect(rectsOverlap(box, { left: 11, right: 20, top: 0, bottom: 10 })).toBe(true);
+    expect(rectsOverlap(box, { left: 13, right: 20, top: 0, bottom: 10 })).toBe(false);
+  });
+
+  it("desliza pela linha a partir do meio, sem chegar às pontas", () => {
+    // + 0 troca o -0 por 0
+    expect(slideOffsets(L.point(0, 0), L.point(100, 0)).map(([x, y]) => [x + 0, y + 0])).toEqual([[0, 0], [12, 0], [-12, 0], [24, 0], [-24, 0], [36, 0], [-36, 0]]);
+    expect(slideOffsets(L.point(0, 0), L.point(10, 0))).toEqual([[0, 0]]);
   });
 });
 

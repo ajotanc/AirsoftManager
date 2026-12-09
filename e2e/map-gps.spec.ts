@@ -116,7 +116,7 @@ test.describe("baixar o mapa tático", () => {
 
   test("operador sem cargo não vê o botão", async ({ page }) => {
     await openMap(page);
-    await expect(page.getByRole("button", { name: "Grade Tática" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Camadas do mapa" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Ferramentas de Administração" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Baixar Mapa" })).toHaveCount(0);
   });

@@ -19,11 +19,12 @@ export const labelPosition = (area: IMapArea, label: IAreaLabel): L.LatLng =>
 /** Desenha uma área (polígono + rótulos) no grupo. */
 export const drawArea = (group: L.LayerGroup, area: IMapArea, options: L.PolylineOptions = {}, withLabels = true) => {
   const { hex, alpha } = splitColor(area.color);
-  const polygon = L.polygon(area.points, { color: hex, fillColor: hex, fillOpacity: alpha, weight: 0.6, interactive: false, ...options }).addTo(group);
+  // as classes map-area-* deixam o mapa ocultar desenhos e nomes separadamente
+  const polygon = L.polygon(area.points, { color: hex, fillColor: hex, fillOpacity: alpha, weight: 0.6, interactive: false, className: "map-area-shape", ...options }).addTo(group);
   // sem pontos é um rótulo solto; com 1 ou 2 o desenho ainda está começando
   if (!withLabels || (area.points.length > 0 && area.points.length < 3)) return polygon;
   for (const label of area.labels) {
-    L.tooltip({ permanent: true, direction: "center", className: "tactical-zone-tooltip-bare" })
+    L.tooltip({ permanent: true, direction: "center", className: "tactical-zone-tooltip-bare map-area-label" })
       .setContent(labelElement(label.text, area.color))
       .setLatLng(labelPosition(area, label))
       .addTo(group);
@@ -72,6 +73,44 @@ export const straightPoint = (map: Pick<L.Map, "project" | "unproject" | "getZoo
   const length = offset.x * Math.cos(angle) + offset.y * Math.sin(angle);
   const { lat, lng } = map.unproject(from.add(L.point(length * Math.cos(angle), length * Math.sin(angle))), zoom);
   return [lat, lng];
+};
+
+/** Raio da Terra do Leaflet (`L.CRS.Earth.R`, fora dos tipos), o mesmo do `distanceTo`. */
+export const EARTH_RADIUS = 6371000;
+
+/** Área em m² sobre a esfera do Leaflet (excesso esférico, a mesma fórmula do Leaflet.draw). */
+export const polygonArea = (points: Coords[]): number => {
+  const rad = Math.PI / 180;
+  const sum = points.reduce((acc, [lat1, lng1], i) => {
+    const [lat2, lng2] = points[(i + 1) % points.length]!;
+    return acc + (lng2 - lng1) * rad * (2 + Math.sin(lat1 * rad) + Math.sin(lat2 * rad));
+  }, 0);
+  return Math.abs((sum * EARTH_RADIUS ** 2) / 2);
+};
+
+const lengthFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const areaFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+export const formatLength = (meters: number) => `${lengthFormat.format(meters)} m`;
+export const formatArea = (squareMeters: number) => `${areaFormat.format(squareMeters)} m²`;
+
+type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+/** Duas caixas da tela se cobrem (ou ficam a menos de `gap` px, para não colar)? */
+export const rectsOverlap = (a: Box, b: Box, gap = 2) =>
+  a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
+
+/**
+ * Deslocamentos (px) para um rótulo no meio de um lado deslizar pela própria linha: o meio primeiro, depois alternando
+ * para cada ponta a passos de `step`, sem chegar a `margin` px dos vértices.
+ */
+export const slideOffsets = (from: L.Point, to: L.Point, step = 12, margin = 10): [number, number][] => {
+  const length = from.distanceTo(to);
+  const offsets: [number, number][] = [[0, 0]];
+  if (!length) return offsets;
+  const [ux, uy] = [(to.x - from.x) / length, (to.y - from.y) / length];
+  for (let distance = step; distance <= length / 2 - margin; distance += step) {
+    offsets.push([ux * distance, uy * distance], [-ux * distance, -uy * distance]);
+  }
+  return offsets;
 };
 
 /** Mantém o centro da tela dentro da arena, para o arrasto funcionar em qualquer zoom e rotação. */

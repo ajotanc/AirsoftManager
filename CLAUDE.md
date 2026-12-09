@@ -17,6 +17,7 @@ Arquitetura detalhada, modelo de dados, gotchas e guia de navegação: [docs/COD
 - Nunca coloque segredos em `scripts/`, em variáveis `VITE_*` ou em arquivos versionados.
 - Ao desestruturar a store, use `storeToRefs` ou `useOperator()` para não perder reatividade.
 - Atualize o mapa (`/cartographer`) depois de mudanças estruturais.
+- **Delegação:** nunca execute o trabalho por conta própria; sempre delegue a tarefa a um subagente. Não use sempre o Fable: use o Opus 5.5 nas tarefas mais simples.
 
 ## Padrões de tela e de dados (seguir em toda tela nova)
 

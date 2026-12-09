@@ -1,5 +1,5 @@
 <template>
-    <div ref="mapWrapperRef" class="map-wrapper shadow-2 rounded-border my-0 mx-auto relative z-1 w-full h-100 aspect-3/2 overflow-hidden" :class="{ 'hide-op-labels': !showOpLabels, 'map-locked': isFrozen }">
+    <div ref="mapWrapperRef" class="map-wrapper shadow-2 rounded-border my-0 mx-auto relative z-1 w-full h-100 aspect-3/2 overflow-hidden" :class="{ 'hide-op-labels': !showOpLabels, 'map-locked': isFrozen, 'hide-drawings': !showDrawings && !isDrawMode, 'hide-labels': !showLabels && !isDrawMode }">
         <div id="tactical-map" class="map-container rounded-border"></div>
         <div class="map-controls left flex flex-col gap-2">
             <Button icon="ri-zoom-in-line" severity="secondary" rounded :disabled="isMaxZoom || isFrozen" size="small"
@@ -18,14 +18,20 @@
                 aria-label="Travar Mapa" :aria-pressed="isLocked" @click="isLocked = !isLocked" />
         </div>
         <div class="map-controls right flex flex-col gap-2">
-            <template v-if="!isGlobal">
-                <Button :icon="showPolylines ? 'ri-shapes-fill' : 'ri-shapes-line'" severity="secondary" rounded
-                    size="small" v-tooltip.top="showPolylines ? 'Ocultar Zonas' : 'Mostrar Zonas'" aria-label="Zonas"
-                    @click="togglePolylines" />
-                <Button :icon="showGrid ? 'ri-grid-fill' : 'ri-grid-line'" severity="secondary" rounded size="small"
-                    v-tooltip.top="showGrid ? 'Ocultar Grade Tática' : 'Mostrar Grade Tática'" aria-label="Grade Tática"
-                    @click="toggleGrid" />
-            </template>
+            <!-- camadas visuais; a linha de alerta e "ZONA PROIBIDA" ficam sempre -->
+            <Button v-if="layerOptions.length" :icon="showLayersMenu ? 'ri-stack-fill' : 'ri-stack-line'" severity="secondary" rounded size="small"
+                v-tooltip.top="'Camadas do mapa'" aria-label="Camadas do mapa" aria-haspopup="dialog"
+                :aria-expanded="showLayersMenu" @click="layersPopover?.toggle($event)" />
+            <!-- dentro do mapa, para aparecer também na tela cheia -->
+            <Popover ref="layersPopover" appendTo="self" aria-label="Camadas do mapa"
+                @show="showLayersMenu = true" @hide="showLayersMenu = false">
+                <div class="flex flex-col gap-3">
+                    <div v-for="option in layerOptions" :key="option.id" class="flex items-center justify-between gap-4">
+                        <label :for="option.id" class="text-sm text-exd-text">{{ option.label }}</label>
+                        <ToggleSwitch :inputId="option.id" v-model="option.model.value" />
+                    </div>
+                </div>
+            </Popover>
             <Button v-if="authStore.canManage || can('map.manage')" :icon="showAdminTools ? 'ri-settings-3-fill' : 'ri-settings-3-line'"
                 :severity="isDrawMode || isSimulating ? 'warn' : 'secondary'" rounded size="small"
                 v-tooltip.top="showAdminTools ? 'Ocultar Ferramentas' : 'Ferramentas de Administração'"
@@ -60,10 +66,6 @@
                         {{ unreadChatCount > 5 ? '5+' : unreadChatCount }}
                     </span>
                 </div>
-                <Button :icon="showOpLabels ? 'ri-user-location-fill' : 'ri-user-location-line'" severity="secondary"
-                    rounded size="small"
-                    v-tooltip.top="showOpLabels ? 'Ocultar Nomes dos Operadores' : 'Mostrar Nomes dos Operadores'"
-                    aria-label="Nomes dos Operadores" @click="toggleOpLabels" />
                 <Button :icon="isMedic ? 'ri-first-aid-kit-fill' : 'ri-first-aid-kit-line'"
                     :severity="isMedic ? 'danger' : 'secondary'" rounded size="small"
                     v-tooltip.top="isMedic ? 'Remover Sinal de Médico' : 'Solicitar Médico'" aria-label="Status Médico"
@@ -185,6 +187,8 @@ import { useToast } from 'primevue/usetoast';
 import Drawer from 'primevue/drawer';
 import InputText from 'primevue/inputtext';
 import InputGroup from 'primevue/inputgroup';
+import Popover from 'primevue/popover';
+import ToggleSwitch from 'primevue/toggleswitch';
 import { useOperator } from '@/composables/useOperator';
 import { useGps, getCurrentUserLocation } from '@/composables/useGps';
 import { useSettingsStore } from '@/stores/settings';
@@ -194,7 +198,7 @@ import { TacticalPeerService, activeConnectionCount, type IPeerChatPayload } fro
 import L from 'leaflet';
 import MapAreaEditor from '@/components/MapAreaEditor.vue';
 import { MapAreaService, type IMapArea } from '@/services/mapArea';
-import { clampCenter, drawArea } from '@/functions/mapAreas';
+import { clampCenter, drawArea, labelPosition, formatArea, formatLength, polygonArea, rectsOverlap, slideOffsets } from '@/functions/mapAreas';
 import { toPng } from 'html-to-image';
 import 'leaflet-rotate';
 import { TEAM_NAME } from '@/constants/airsoft';
@@ -209,7 +213,6 @@ const notify = (detail: string) => toast.add({ severity: 'warn', summary: 'Mapa 
 const mapInstance = shallowRef<L.Map | null>(null);
 const gridLayerGroup = shallowRef<L.LayerGroup | null>(null);
 const polylinesLayerGroup = shallowRef<L.LayerGroup | null>(null);
-const labelsLayerGroup = shallowRef<L.LayerGroup | null>(null);
 const operatorsLayerGroup = shallowRef<L.LayerGroup | null>(null);
 const operatorMarkers = new Map<string, L.Marker>();
 const initialBounds = shallowRef<L.LatLngBounds | null>(null);
@@ -242,10 +245,25 @@ const isMinZoom = computed(() => {
     if (!mapInstance.value) return false;
     return currentZoom.value <= minZoom.value;
 });
-const showPolylines = ref(true);
 const isDrawMode = ref(false);
 const areas = ref<IMapArea[]>([]);
 const areaGuides = shallowRef<[number, number][][]>([]);
+// camadas visuais (menu "Camadas do mapa"); no modo edição desenhos e nomes aparecem sempre
+const showDrawings = ref(true);
+const showLabels = ref(true);
+const showMeasures = ref(false);
+const showLayersMenu = ref(false);
+const layersPopover = ref<InstanceType<typeof Popover> | null>(null);
+const layerOptions = computed(() => [
+    ...(isGlobal.value ? [] : [
+        { id: 'layer_grid', label: 'Grade (A, B, C… × 1, 2, 3…)', model: showGrid },
+        { id: 'layer_drawings', label: 'Desenhos das áreas', model: showDrawings },
+        { id: 'layer_labels', label: 'Nomes das áreas', model: showLabels },
+        { id: 'layer_measures', label: 'Metragem', model: showMeasures }
+    ]),
+    ...(isTransmitting.value ? [{ id: 'layer_operators', label: 'Nomes dos operadores', model: showOpLabels }] : [])
+]);
+const measuresGroup = L.layerGroup();
 const areaLayer = shallowRef<L.LayerGroup | null>(null);
 
 const isTransmitting = ref(false);
@@ -326,9 +344,6 @@ const applyMapMode = (isGlobalMode: boolean) => {
         if (polylinesLayerGroup.value && map.hasLayer(polylinesLayerGroup.value)) {
             map.removeLayer(polylinesLayerGroup.value);
         }
-        if (labelsLayerGroup.value && map.hasLayer(labelsLayerGroup.value)) {
-            map.removeLayer(labelsLayerGroup.value);
-        }
 
         if (globalTileLayer.value && !map.hasLayer(globalTileLayer.value)) {
             globalTileLayer.value.addTo(map);
@@ -369,11 +384,8 @@ const applyMapMode = (isGlobalMode: boolean) => {
         if (showGrid.value && gridLayerGroup.value && !map.hasLayer(gridLayerGroup.value)) {
             gridLayerGroup.value.addTo(map);
         }
-        if (showPolylines.value && polylinesLayerGroup.value && !map.hasLayer(polylinesLayerGroup.value)) {
+        if (polylinesLayerGroup.value && !map.hasLayer(polylinesLayerGroup.value)) {
             polylinesLayerGroup.value.addTo(map);
-        }
-        if (showPolylines.value && labelsLayerGroup.value && !map.hasLayer(labelsLayerGroup.value)) {
-            labelsLayerGroup.value.addTo(map);
         }
 
         map.setBearing(Math.abs(-128));
@@ -1041,38 +1053,13 @@ const toggleSimulation = () => {
     simulationInterval = setInterval(sendFakePos, 3000);
 };
 
-const togglePolylines = () => {
-    if (!mapInstance.value || !polylinesLayerGroup.value) return;
-    showPolylines.value = !showPolylines.value;
-    if (showPolylines.value) {
-        polylinesLayerGroup.value.addTo(mapInstance.value);
-        if (labelsLayerGroup.value) {
-            labelsLayerGroup.value.addTo(mapInstance.value);
-        }
-    } else {
-        mapInstance.value.removeLayer(polylinesLayerGroup.value);
-        if (labelsLayerGroup.value) {
-            mapInstance.value.removeLayer(labelsLayerGroup.value);
-        }
-    }
-};
-
-const toggleOpLabels = () => {
-    showOpLabels.value = !showOpLabels.value;
-    if (mapInstance.value) {
-        mapInstance.value.invalidateSize();
-    }
-};
-
-const toggleGrid = () => {
-    if (!mapInstance.value || !gridLayerGroup.value) return;
-    showGrid.value = !showGrid.value;
-    if (showGrid.value) {
-        gridLayerGroup.value.addTo(mapInstance.value);
-    } else {
-        mapInstance.value.removeLayer(gridLayerGroup.value);
-    }
-};
+watch(showGrid, (visible) => {
+    const map = mapInstance.value;
+    const grid = gridLayerGroup.value;
+    if (!map || !grid || isGlobal.value) return;
+    if (visible) grid.addTo(map);
+    else map.removeLayer(grid);
+});
 
 const zoomIn = () => {
     if (mapInstance.value && !isMaxZoom.value) {
@@ -1147,55 +1134,71 @@ const metersPerLat = 111320;
 const metersPerLng = 111320 * Math.cos((centerLat * Math.PI) / 180);
 let rotatedMapUrl = '';
 
-/** Grade e zonas da arena. Uma camada do Leaflet só vive em um mapa: a tela e a imagem baixada criam as suas. */
-const createTacticalLayers = (bounds: L.LatLngBounds) => {
-    // Grade tática nativa do mapa (linhas em coordenadas reais a cada 20 metros)
-    const STEP_METERS = 10;
-    const stepLat = STEP_METERS / metersPerLat;
-    const stepLng = STEP_METERS / metersPerLng;
+/** Linha de alerta (fita zebrada): limite da arena. Sempre visível, assim como "ZONA PROIBIDA". */
+const ALERT_LINE: [number, number][] = [[-12.890645, -38.318709], [-12.890985, -38.319142], [-12.890927, -38.319214], [-12.890547, -38.319647], [-12.890362, -38.319479], [-12.89028, -38.31941], [-12.890042, -38.3192], [-12.890645, -38.318709]];
 
-    const south = bounds.getSouth();
-    const north = bounds.getNorth();
-    const west = bounds.getWest();
-    const east = bounds.getEast();
+/**
+ * Eixos da tela no mapa tático, em metros (leste, norte): a imagem foi girada ANGLE_DEGREES e o mapa a desvira pelo `bearing`,
+ * então direita/baixo da imagem são direita/baixo da tela.
+ */
+const SCREEN_ANGLE = (-ANGLE_DEGREES * Math.PI) / 180;
+const SCREEN_RIGHT: [number, number] = [Math.cos(SCREEN_ANGLE), Math.sin(SCREEN_ANGLE)];
+const SCREEN_DOWN: [number, number] = [Math.sin(SCREEN_ANGLE), -Math.cos(SCREEN_ANGLE)];
+const toScreenMeters = ([lat, lng]: [number, number]): [number, number] => {
+    const east = (lng - centerLng) * metersPerLng;
+    const north = (lat - centerLat) * metersPerLat;
+    return [east * SCREEN_RIGHT[0] + north * SCREEN_RIGHT[1], east * SCREEN_DOWN[0] + north * SCREEN_DOWN[1]];
+};
+const fromScreenMeters = (x: number, y: number): [number, number] => [
+    centerLat + (x * SCREEN_RIGHT[1] + y * SCREEN_DOWN[1]) / metersPerLat,
+    centerLng + (x * SCREEN_RIGHT[0] + y * SCREEN_DOWN[0]) / metersPerLng
+];
+
+/** Grade e zonas da arena. Uma camada do Leaflet só vive em um mapa: a tela e a imagem baixada criam as suas. */
+const createTacticalLayers = () => {
+    // Grade tática alinhada à tela, cobrindo a arena: células de 10 m, colunas A, B, C… e linhas 1, 2, 3…
+    const STEP_METERS = 10;
+    const projected = ALERT_LINE.map(toScreenMeters);
+    // menor número de células inteiras que cobre a arena, centrado nela (sem coluna/linha sobrando de um lado só)
+    const cover = (values: number[]) => {
+        const [min, max] = [Math.min(...values), Math.max(...values)];
+        const count = Math.ceil((max - min) / STEP_METERS);
+        return { start: (min + max) / 2 - (count * STEP_METERS) / 2, count };
+    };
+    const columns = cover(projected.map(([x]) => x));
+    const rows = cover(projected.map(([, y]) => y));
+    const [x0, y0] = [columns.start, rows.start];
+    const [x1, y1] = [x0 + columns.count * STEP_METERS, y0 + rows.count * STEP_METERS];
+    const gridCorners = [fromScreenMeters(x0, y0), fromScreenMeters(x1, y0), fromScreenMeters(x1, y1), fromScreenMeters(x0, y1)];
 
     const gridGroup = L.layerGroup();
-
-    // Linhas verticais (Longitudinais)
-    for (let lng = west; lng <= east + stepLng / 10; lng += stepLng) {
-        L.polyline([
-            [south, lng],
-            [north, lng]
-        ], {
-            color: '#ffffff',
-            weight: 0.1,
-            opacity: 0.75,
-            interactive: false
-        }).addTo(gridGroup);
+    const gridLine = (from: [number, number], to: [number, number]) =>
+        // 1px: com 0,1px a linha some sobre a foto (o navegador quase não pinta), mesmo estando por cima dela
+        L.polyline([from, to], { pane: 'gridPane', color: '#ffffff', weight: 1, opacity: 0.32, interactive: false }).addTo(gridGroup);
+    const gridLabel = (text: string, at: [number, number], offset: [number, number]) =>
+        L.tooltip({ pane: 'gridLabelPane', permanent: true, direction: 'center', className: 'tactical-zone-tooltip-bare', offset })
+            .setContent(`<div class="grid-label">${text}</div>`).setLatLng(at).addTo(gridGroup);
+    // letra acima da coluna, número à esquerda da linha (12px da grade, para a fonte de 10px)
+    for (let column = 0; column <= columns.count; column++) {
+        const x = x0 + column * STEP_METERS;
+        gridLine(fromScreenMeters(x, y0), fromScreenMeters(x, y1));
+        if (column < columns.count) gridLabel(String.fromCharCode(65 + column), fromScreenMeters(x + STEP_METERS / 2, y0), [0, -12]);
     }
-
-    // Linhas horizontais (Latitudinais)
-    for (let lat = south; lat <= north + stepLat / 10; lat += stepLat) {
-        L.polyline([
-            [lat, west],
-            [lat, east]
-        ], {
-            color: '#ffffff',
-            weight: 0.1,
-            opacity: 0.75,
-            interactive: false
-        }).addTo(gridGroup);
+    for (let row = 0; row <= rows.count; row++) {
+        const y = y0 + row * STEP_METERS;
+        gridLine(fromScreenMeters(x0, y), fromScreenMeters(x1, y));
+        if (row < rows.count) gridLabel(String(row + 1), fromScreenMeters(x0, y + STEP_METERS / 2), [-12, 0]);
     }
 
     const shapesGroup = L.layerGroup();
 
     const areasGroup = L.layerGroup().addTo(shapesGroup);
 
-    // 🚩 BASE A & BASE B (Coordenadas dinâmicas do SettingsStore)
+    // 🚩 BASE A & BASE B (Coordenadas dinâmicas do SettingsStore); somem com "Nomes das áreas"
     L.tooltip({
         permanent: true,
         direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
+        className: 'tactical-zone-tooltip-bare map-area-label'
     })
         .setContent('<div class="tactical-rotated-box base base-a">A</div>')
         .setLatLng(settingsStore.blueBaseCoords)
@@ -1204,14 +1207,14 @@ const createTacticalLayers = (bounds: L.LatLngBounds) => {
     L.tooltip({
         permanent: true,
         direction: 'center',
-        className: 'tactical-zone-tooltip-bare'
+        className: 'tactical-zone-tooltip-bare map-area-label'
     })
         .setContent('<div class="tactical-rotated-box base base-b">B</div>')
         .setLatLng(settingsStore.yellowBaseCoords)
         .addTo(shapesGroup);
 
     // ⚠️ LINHA BIFÁSICA DE ALERTA (DUAS CORES: PRETO E AMARELO - TIPO FITA ZEBRADA DE SEGURANÇA)
-    const alertLineCoords: [number, number][] = [[-12.890645, -38.318709], [-12.890985, -38.319142], [-12.890927, -38.319214], [-12.890547, -38.319647], [-12.890362, -38.319479], [-12.89028, -38.31941], [-12.890042, -38.3192], [-12.890645, -38.318709]];
+    const alertLineCoords = ALERT_LINE;
 
     // 🛑 ZONA PROIBIDA (MÁSCARA E RÓTULOS NA ÁREA EXTERNA ÀS LINHAS DE ALERTA)
     const outerRing: [number, number][] = [
@@ -1268,16 +1271,112 @@ const createTacticalLayers = (bounds: L.LatLngBounds) => {
         interactive: false
     }).addTo(shapesGroup);
 
-    return { gridGroup, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels };
+    return { gridGroup, gridCorners, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels };
 };
 
+/** Rótulo de metragem e onde ele pode ir se cobrir outro: deslocamentos de tela (`offsets`) ou ao longo de um lado (`along`). */
+type MeasureTag = { tooltip: L.Tooltip; offsets?: [number, number][]; along?: [[number, number], [number, number]] };
+
+/**
+ * Metragem: área em m² das áreas desenhadas e, em destaque, da arena (linha de alerta), mais o comprimento de cada lado da arena.
+ * Medidas geodésicas pelas coordenadas reais; o texto é só número formatado.
+ * Devolve os rótulos em ordem de importância (o destaque da arena primeiro, os lados por último).
+ */
+const drawMeasures = (group: L.LayerGroup, arena: [number, number][]): MeasureTag[] => {
+    const tag = (html: string, at: L.LatLngExpression, offset: [number, number] = [0, 0]) =>
+        L.tooltip({ permanent: true, direction: 'center', className: 'tactical-zone-tooltip-bare', offset })
+            .setContent(html).setLatLng(at).addTo(group);
+    const tags: MeasureTag[] = [{
+        tooltip: tag(`<div class="measure-label main">Arena: ${formatArea(polygonArea(arena))}</div>`, L.latLngBounds(arena).getCenter()),
+        offsets: [[0, 0], [0, 24], [0, -24], [0, 48], [0, -48]]
+    }];
+    for (const area of areas.value) {
+        if (area.points.length < 3) continue;
+        const label = area.labels[0];
+        // com rótulo: logo abaixo dele na tela (meia caixa do rótulo 9px + 3px de folga + meia caixa da medida 5px; o rectsOverlap
+        // exige mais de 2px), descendo mais se cobrir algo; sem rótulo: no centro, como antes
+        const first: [number, number] = label ? [0, 17] : [0, 14];
+        tags.push({
+            tooltip: tag(`<div class="measure-label">${formatArea(polygonArea(area.points))}</div>`,
+                label ? labelPosition(area, label) : L.latLngBounds(area.points).getCenter(), first),
+            offsets: [0, 12, 24, 36].map((extra) => [0, first[1] + extra])
+        });
+    }
+    // lados da arena (sem rótulo): o comprimento fica em cima da linha, no meio do lado; se cobrir algo, desliza pela linha
+    arena.forEach((point, i) => {
+        const next = arena[(i + 1) % arena.length]!;
+        const length = L.latLng(point).distanceTo(next);
+        if (length >= 0.5) tags.push({ tooltip: tag(`<div class="measure-label">${formatLength(length)}</div>`, L.latLngBounds([point, next]).getCenter()), along: [point, next] });
+    });
+    return tags;
+};
+
+/**
+ * Tira a metragem de cima dos rótulos (nomes, bases, "ZONA PROIBIDA") e de outras medidas: testa as posições permitidas
+ * de cada uma, na ordem de importância, e esconde a que não couber em lugar nenhum. Mede na tela (depende do zoom).
+ */
+const placeMeasures = (map: L.Map, tags: MeasureTag[]) => {
+    const taken = [...map.getContainer().querySelectorAll('.tactical-rotated-box, .zone-forbidden, .grid-label')]
+        .map((element) => element.getBoundingClientRect())
+        .filter((box) => box.width); // rótulo oculto não ocupa lugar
+    for (const { tooltip, offsets, along } of tags) {
+        const element = tooltip.getElement();
+        if (!element || !map.hasLayer(tooltip)) continue;
+        const candidates = along
+            ? slideOffsets(map.latLngToContainerPoint(along[0]), map.latLngToContainerPoint(along[1]))
+            : offsets ?? [[0, 0]];
+        const fits = candidates.find((offset) => {
+            tooltip.options.offset = offset;
+            tooltip.update();
+            const box = element.getBoundingClientRect();
+            return !taken.some((other) => rectsOverlap(box, other));
+        });
+        element.style.visibility = fits ? '' : 'hidden';
+        if (fits) taken.push(element.getBoundingClientRect());
+    }
+};
+
+let measureTags: MeasureTag[] = [];
+// depois do quadro, para os nomes das áreas (redesenhados pelo editor) já estarem na tela
+const placeScreenMeasures = () => requestAnimationFrame(() => {
+    if (mapInstance.value) placeMeasures(mapInstance.value, measureTags);
+});
+
+// refaz os rótulos quando liga/desliga ou quando uma área é salva
+watch([showMeasures, areas, areaGuides], () => {
+    measuresGroup.clearLayers();
+    const arena = areaGuides.value[0];
+    measureTags = showMeasures.value && arena ? drawMeasures(measuresGroup, arena) : [];
+    placeScreenMeasures();
+}, { deep: true });
+// nomes e grade ocupam ou liberam espaço
+watch([showLabels, showGrid, isDrawMode], placeScreenMeasures);
+
 /** O mapa precisa deste painel antes de receber as zonas. */
-const createSafetyPane = (map: L.Map) => map.createPane('safetyLinePane', map.getPane('overlayPane'));
+const createSafetyPane = (map: L.Map) => {
+    map.createPane('safetyLinePane', map.getPane('overlayPane'));
+    // grade acima de tudo (desenhos, nomes, metragem, linha de alerta e marcadores) e sem receber cliques:
+    // as linhas ficam num painel irmão dos dois do leaflet-rotate, girando junto com o rotatePane (copia o transform dele);
+    // as letras/números ficam no topo do painel que não gira, onde estão os marcadores e os rótulos
+    const rotatePane = map.getPane('rotatePane');
+    const lines = map.createPane('gridPane', rotatePane?.parentElement ?? undefined);
+    const labels = map.createPane('gridLabelPane', map.getPane('norotatePane'));
+    lines.style.zIndex = rotatePane ? '500' : '690'; // girando: acima do rotatePane e do norotatePane (400); sem girar: logo abaixo dos rótulos da grade
+    labels.style.zIndex = '700'; // acima dos marcadores (600) e dos rótulos (650)
+    lines.style.pointerEvents = labels.style.pointerEvents = 'none';
+    if (!rotatePane) return;
+    const follow = () => {
+        lines.style.transform = rotatePane.style.transform;
+        lines.style.transformOrigin = rotatePane.style.transformOrigin;
+    };
+    follow();
+    new MutationObserver(follow).observe(rotatePane, { attributes: true, attributeFilter: ['style'] });
+};
 
 const isDownloading = ref(false);
 
 /**
- * Baixa o mapa tático (sem os operadores) em PNG, na resolução da tela, com a arena ocupando o máximo possível.
+ * Baixa o mapa tático (sem os operadores) em PNG de alta resolução (independente da tela), com a arena ocupando o máximo possível.
  * A imagem sai de um segundo mapa fora da tela: o mapa visível não é tocado (não pisca).
  */
 const downloadMap = async () => {
@@ -1304,19 +1403,27 @@ const downloadMap = async () => {
         });
         createSafetyPane(map);
         const overlay = L.imageOverlay(rotatedMapUrl, bounds).addTo(map);
-        const { gridGroup, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels } = createTacticalLayers(bounds);
+        const { gridGroup, gridCorners, shapesGroup, areasGroup, alertLineCoords, forbiddenLabels } = createTacticalLayers();
         areas.value.forEach((area) => drawArea(areasGroup, area));
+        const downloadMeasures = showMeasures.value ? drawMeasures(shapesGroup, alertLineCoords) : [];
 
-        const frame = L.bounds(alertLineCoords.map((coords) => map!.latLngToContainerPoint(coords)));
-        const margin = L.point(80, 24); // espaço em px para os rótulos "ZONA PROIBIDA" colados na linha
+        // com a grade ligada, o enquadramento cobre também a grade (que passa um pouco da arena) e suas letras/números
+        const framed = showGrid.value ? [...alertLineCoords, ...gridCorners] : alertLineCoords;
+        const frame = L.bounds(framed.map((coords) => map!.latLngToContainerPoint(coords)));
+        // com a grade, o "ZONA PROIBIDA" de cima sobe acima das letras das colunas (senão cobre as do meio)
+        // e os dos lados se afastam dos números das linhas; acompanha o tamanho do .grid-label (10px, a 12px da grade)
+        const gridPad = showGrid.value ? 26 : 0;
+        const margin = L.point(80 + gridPad, 24 + gridPad); // espaço em px para os rótulos "ZONA PROIBIDA" colados na linha
         const needed = frame.getSize().add(margin.multiplyBy(2));
-        const scale = Math.min(window.screen.width / needed.x, window.screen.height / needed.y);
-        const width = window.screen.width / scale;
-        const height = window.screen.height / scale;
+        // imagem na proporção da arena (não da tela), sem esticar
+        const width = Math.ceil(needed.x);
+        const height = Math.ceil(needed.y);
+        // densidade fixa: lado maior com ~3840 px, limitado a 16 MP para caber no canvas dos celulares
+        const pixelRatio = Math.min(3840 / Math.max(width, height), Math.sqrt(16_000_000 / (width * height)));
         const middle = frame.getCenter();
         const around: [number, number][] = [
-            [middle.x, frame.min!.y - 12], [middle.x, frame.max!.y + 12],
-            [frame.min!.x - 40, middle.y], [frame.max!.x + 40, middle.y]
+            [middle.x, frame.min!.y - 12 - gridPad], [middle.x, frame.max!.y + 12],
+            [frame.min!.x - 40 - gridPad, middle.y], [frame.max!.x + 40 + gridPad, middle.y]
         ];
         forbiddenLabels.forEach((label, index) => label.setLatLng(map!.containerPointToLatLng(around[index]!)));
         const frameCenter = map.containerPointToLatLng(middle);
@@ -1326,18 +1433,21 @@ const downloadMap = async () => {
         map.setView(frameCenter, zoom, { animate: false });
         // respeita o que está ligado na tela
         if (showGrid.value) gridGroup.addTo(map);
-        if (showPolylines.value) shapesGroup.addTo(map);
+        shapesGroup.addTo(map);
         await overlay.getElement()!.decode();
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        // a imagem segue o menu "Camadas do mapa" à risca (mesmo no modo edição, em que a tela mostra tudo); bases A/B vão com os nomes
+        const hide = (selector: string) => element.querySelectorAll<HTMLElement | SVGElement>(selector).forEach((item) => { item.style.display = 'none'; });
+        if (!showDrawings.value) hide('.map-area-shape');
+        if (!showLabels.value) hide('.map-area-label');
+        placeMeasures(map, downloadMeasures);
 
         const link = document.createElement('a');
         link.download = `${Date.now()}-mapa-tatico.png`;
         link.href = await toPng(element, {
             width,
             height,
-            canvasWidth: window.screen.width,
-            canvasHeight: window.screen.height,
-            pixelRatio: window.devicePixelRatio,
+            pixelRatio,
         });
         link.click();
     } catch (error) {
@@ -1453,8 +1563,10 @@ onMounted(async () => {
         overlayLayer.addTo(map);
     }
 
-    const { gridGroup, shapesGroup, areasGroup, alertLineCoords } = createTacticalLayers(bounds);
+    const { gridGroup, shapesGroup, areasGroup, alertLineCoords } = createTacticalLayers();
     areaGuides.value = [alertLineCoords];
+    // vai junto com as zonas (some no botão Zonas e no mapa global)
+    measuresGroup.addTo(shapesGroup);
     gridLayerGroup.value = gridGroup;
     if (!isGlobalMap) {
         gridGroup.addTo(map);
@@ -1499,12 +1611,6 @@ onMounted(async () => {
     });
 
     // Camada das Áreas e Polilinhas Táticas
-    const labelsGroup = L.layerGroup();
-    labelsLayerGroup.value = labelsGroup;
-    if (!isGlobalMap && showPolylines.value) {
-        labelsGroup.addTo(map);
-    }
-
     polylinesLayerGroup.value = shapesGroup;
     if (!isGlobalMap) {
         shapesGroup.addTo(map);
@@ -1512,6 +1618,8 @@ onMounted(async () => {
 
     areaLayer.value = areasGroup;
     mapInstance.value = map;
+    // o espaço entre rótulos muda com o zoom e a rotação: reposiciona a metragem
+    map.on('zoomend rotate', placeScreenMeasures);
     updateZoomState();
     MapAreaService.list().then((list) => { areas.value = list; });
 
@@ -1748,6 +1856,21 @@ onBeforeUnmount(() => {
     }
 }
 
+/* Popover "Camadas do mapa" dentro do mapa (appendTo="self"): o PrimeVue o posiciona com coordenadas da página, que aqui o
+   jogam para fora do mapa; fica à esquerda da coluna de botões, sem a seta */
+.map-controls.right :deep(.p-popover) {
+    top: 0 !important;
+    inset-inline-start: auto !important;
+    right: calc(100% + 0.5rem);
+    width: max-content; /* a coluna de botões é estreita: sem isto o texto quebra a cada palavra */
+    margin: 0;
+
+    &::before,
+    &::after {
+        display: none;
+    }
+}
+
 .map-controls :deep(.p-button-icon) {
     font-size: 1rem;
 }
@@ -1792,6 +1915,24 @@ onBeforeUnmount(() => {
         background-color: var(--p-yellow-500);
         border-color: var(--p-yellow-700);
         color: var(--p-yellow-50);
+    }
+}
+
+:deep(.measure-label) {
+    background-color: color-mix(in srgb, var(--color-exd-brand) 80%, transparent);
+    color: var(--p-surface-0);
+    font-size: 0.5rem;
+    font-weight: 600;
+    line-height: 1;
+    padding: 0.0625rem 0.25rem;
+    border-radius: 0.25rem;
+    white-space: nowrap;
+    text-align: center;
+
+    &.main {
+        border: 1px solid var(--color-exd-accent);
+        font-size: 0.625rem;
+        padding: 0.125rem 0.375rem;
     }
 }
 
@@ -1964,6 +2105,21 @@ onBeforeUnmount(() => {
 .map-wrapper.hide-op-labels :deep(.op-label),
 :deep(.hide-op-labels .op-label) {
     display: none !important;
+}
+
+/* camadas do menu "Camadas do mapa" (a linha de alerta e "ZONA PROIBIDA" não têm essas classes) */
+.hide-drawings :deep(.map-area-shape),
+.hide-labels :deep(.map-area-label) {
+    display: none;
+}
+
+:deep(.grid-label) {
+    color: var(--p-surface-0);
+    /* 10px: o gridPad do download e o afastamento de 12px da grade contam com este tamanho */
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 </style>
 
