@@ -30,6 +30,8 @@ function parseEmvTlv(payload: string): Record<string, string> {
   return fields;
 }
 
+const TEST_PIX_KEY = "pix@example.com";
+
 describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
   it("calcula CRC-16/CCITT-FALSE corretamente para o vetor padrão 123456789", () => {
     expect(calculateCrc16Ccitt("123456789")).toBe("29B1");
@@ -37,7 +39,7 @@ describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
 
   it("gera payload estritamente ASCII com GUI em minúsculas e CRC válido para descrições com acentos e símbolos", () => {
     const payload = generatePixPayload({
-      key: "exodoairsoft@gmail.com",
+      key: TEST_PIX_KEY,
       name: "Êxodo Airsoft",
       city: "SALVADOR",
       value: 60,
@@ -60,7 +62,7 @@ describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
     // Campo 26 (Merchant Account Information)
     const merchant = parseEmvTlv(root["26"]!);
     expect(merchant["00"]).toBe("br.gov.bcb.pix");
-    expect(merchant["01"]).toBe("exodoairsoft@gmail.com");
+    expect(merchant["01"]).toBe(TEST_PIX_KEY);
     expect(merchant["02"]).toBe("Matricula Exodo Airsoft");
     expect(root["26"]!.length).toBeLessThanOrEqual(99);
 
@@ -75,7 +77,7 @@ describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
 
   it("nunca excede 99 caracteres no campo 26 mesmo com descrição muito longa", () => {
     const payload = generatePixPayload({
-      key: "exodoairsoft@gmail.com",
+      key: TEST_PIX_KEY,
       name: "Êxodo Airsoft",
       city: "SALVADOR",
       value: 150.5,
@@ -88,7 +90,7 @@ describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
 
     const merchant = parseEmvTlv(root["26"]!);
     expect(merchant["00"]).toBe("br.gov.bcb.pix");
-    expect(merchant["01"]).toBe("exodoairsoft@gmail.com");
+    expect(merchant["01"]).toBe(TEST_PIX_KEY);
     expect(merchant["02"]!.length).toBeGreaterThan(0);
     expect(root["54"]).toBe("150.50");
   });
@@ -103,7 +105,7 @@ describe("PIX BR Code (EMV QRCPS-MPM / BCB)", () => {
 
   it("omite o campo 54 quando o valor for 0 ou não informado", () => {
     const payload = generatePixPayload({
-      key: "exodoairsoft@gmail.com",
+      key: TEST_PIX_KEY,
       name: "Êxodo Airsoft",
       city: "SALVADOR",
       value: 0,
