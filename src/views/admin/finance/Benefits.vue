@@ -63,7 +63,17 @@ const selected = ref<IBenefit>({} as IBenefit);
 // o campo "mês" some quando o benefício é recorrente
 const recurring = ref(false);
 
-const monthToDate = (value: string | null | undefined) => (typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? dayjs(`${value.slice(3)}-${value.slice(0, 2)}-01`).toDate() : null);
+type ReferenceInput = string | Date | null | undefined;
+
+const monthToDate = (value: ReferenceInput): Date | null => {
+  if (value instanceof Date) return value;
+  return typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? dayjs(`${value.slice(3)}-${value.slice(0, 2)}-01`).toDate() : null;
+};
+
+const normalizeReference = (value: ReferenceInput): string | null => {
+  if (value instanceof Date) return dayjs(value).format("MM/YYYY");
+  return typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? value : null;
+};
 const idOf = (value: IBenefit["operator"]) => (typeof value === "string" ? value : value.$id);
 
 onMounted(async () => {
@@ -95,11 +105,11 @@ const schema = z
     operator: z.string({ error: "Operador obrigatório" }).min(1, "Operador obrigatório"),
     percent: z.number({ error: "Escolha o tipo do benefício" }).refine((value) => BENEFIT_TYPES.some((type) => type.value === value), "Escolha o tipo do benefício"),
     recurring: z.boolean().default(false),
-    reference: z.string().nullish(),
+    reference: z.union([z.string(), z.date()]).nullish(),
     reason: z.string().max(255, "Até 255 caracteres").nullish(),
   })
   .superRefine((value, context) => {
-    if (!value.recurring && !value.reference) context.addIssue({ code: "custom", path: ["reference"], message: "Escolha o mês do benefício" });
+    if (!value.recurring && !normalizeReference(value.reference)) context.addIssue({ code: "custom", path: ["reference"], message: "Escolha o mês do benefício" });
   });
 const resolver = ref(zodResolver(schema));
 
@@ -115,14 +125,14 @@ const editBenefit = (benefit: IBenefit) => {
   dialog.value = true;
 };
 
-const saveBenefit = async (values: Partial<IBenefit>) => {
+const saveBenefit = async (values: Partial<Omit<IBenefit, "reference"> & { reference: ReferenceInput }>) => {
   saving.value = true;
   try {
     const { benefit: saved, regeneratedPayment } = await BenefitService.save(selected.value.$id, {
       operator: values.operator as string,
       percent: values.percent as number,
       recurring: !!values.recurring,
-      reference: values.recurring ? null : (values.reference ?? null),
+      reference: values.recurring ? null : normalizeReference(values.reference),
       reason: values.reason ?? "",
     });
     const index = benefits.value.findIndex((item) => item.$id === saved.$id);
