@@ -25,7 +25,7 @@
       </template>
       <template #field-reference="{ field }">
         <FloatLabel v-if="!recurring" variant="in">
-          <DatePicker inputId="reference" view="month" dateFormat="mm/yy" :minDate="thisMonth" showIcon iconDisplay="input" fluid
+          <DatePicker inputId="reference" view="month" dateFormat="mm/yy" showIcon iconDisplay="input" fluid
             :modelValue="monthToDate(field.value)"
             @update:modelValue="(date: Date | Date[] | (Date | null)[] | null | undefined) => (field.value = date instanceof Date ? dayjs(date).format('MM/YYYY') : null)" />
           <label for="reference">Mês do benefício</label>
@@ -62,9 +62,8 @@ const dialog = ref(false);
 const selected = ref<IBenefit>({} as IBenefit);
 // o campo "mês" some quando o benefício é recorrente
 const recurring = ref(false);
-const thisMonth = dayjs().startOf("month").toDate();
 
-const monthToDate = (value: unknown) => (typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? dayjs(`${value.slice(3)}-${value.slice(0, 2)}-01`).toDate() : null);
+const monthToDate = (value: string | null | undefined) => (typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? dayjs(`${value.slice(3)}-${value.slice(0, 2)}-01`).toDate() : null);
 const idOf = (value: IBenefit["operator"]) => (typeof value === "string" ? value : value.$id);
 
 onMounted(async () => {
@@ -119,7 +118,7 @@ const editBenefit = (benefit: IBenefit) => {
 const saveBenefit = async (values: Partial<IBenefit>) => {
   saving.value = true;
   try {
-    const saved = await BenefitService.save(selected.value.$id, {
+    const { benefit: saved, regeneratedPayment } = await BenefitService.save(selected.value.$id, {
       operator: values.operator as string,
       percent: values.percent as number,
       recurring: !!values.recurring,
@@ -129,11 +128,15 @@ const saveBenefit = async (values: Partial<IBenefit>) => {
     const index = benefits.value.findIndex((item) => item.$id === saved.$id);
     if (index !== -1) benefits.value[index] = saved;
     else benefits.value.unshift(saved);
-    toast.add({ severity: "success", summary: "Sucesso!", detail: "Benefício salvo com sucesso.", life: 3000 });
+    const detail = regeneratedPayment
+      ? `Benefício salvo e mensalidade de ${saved.reference} regerada com o desconto.`
+      : "Benefício salvo com sucesso.";
+    toast.add({ severity: "success", summary: "Sucesso!", detail, life: 4000 });
     dialog.value = false;
   } catch (error) {
     console.error("Erro ao salvar:", error);
-    toast.add({ severity: "error", summary: "Erro", detail: (error as Error).message || "Falha ao salvar o benefício.", life: 5000 });
+    const message = error instanceof Error ? error.message : "Falha ao salvar o benefício.";
+    toast.add({ severity: "error", summary: "Erro", detail: message, life: 5000 });
   } finally {
     saving.value = false;
   }

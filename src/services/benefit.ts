@@ -15,6 +15,11 @@ export interface IBenefit extends Models.Row {
 
 export type IBenefitDraft = Pick<IBenefit, "percent" | "recurring" | "reason"> & { operator: string; reference?: string | null };
 
+export interface IBenefitSaveResult {
+  benefit: IBenefit;
+  regeneratedPayment: boolean;
+}
+
 export const BenefitService = {
   async list(): Promise<IBenefit[]> {
     try {
@@ -29,9 +34,13 @@ export const BenefitService = {
       return [];
     }
   },
-  /** Cria (sem id) ou edita no servidor, que confere as regras (mês já cobrado, benefício já aplicado...). */
-  async save(benefitId: string | undefined, data: IBenefitDraft): Promise<IBenefit> {
-    return (await callAction<{ benefit: IBenefit }>("benefit.save", { benefitId, data })).benefit;
+  /** Cria (sem id) ou edita no servidor; se já existir mensalidade em aberto no mês escolhido, ela é regerada com o benefício. */
+  async save(benefitId: string | undefined, data: IBenefitDraft): Promise<IBenefitSaveResult> {
+    const response = await callAction<{ benefit: IBenefit; regeneratedPayment?: boolean }>("benefit.save", { benefitId, data });
+    return {
+      benefit: response.benefit,
+      regeneratedPayment: Boolean(response.regeneratedPayment),
+    };
   },
   async remove(benefitId: string): Promise<void> {
     await callAction("benefit.delete", { benefitId });

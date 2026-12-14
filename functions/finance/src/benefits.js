@@ -1,12 +1,14 @@
 // Benefícios de mensalidade (menu Financeiro > Benefícios): isenção ou desconto por operador, em um mês ou recorrente.
-// A mensalidade aplica o benefício na geração (functions/monthly-fee). Cobrança que já existe nunca é alterada.
-import { BENEFIT_PERCENTS, REFERENCE_PATTERN, monthIndex, referenceOf } from '../../shared/benefits.js';
+// A mensalidade aplica o benefício na geração (functions/monthly-fee). Para benefícios de um mês específico,
+// se já existir mensalidade em aberto naquela referência, ela é excluída e regerada com o benefício aplicado.
+import { BENEFIT_PERCENTS, REFERENCE_PATTERN, feeDescription, feeWith, pickBenefit } from '../../shared/benefits.js';
 import { hasCapability } from '../../shared/permissions.js';
 
 const fail = (status, code, message) => ({ status, body: { ok: false, code, message } });
 const forbidden = () => fail(403, 'forbidden', 'Você não tem permissão para esta ação.');
 const equal = (attribute, value) => ({ method: 'equal', attribute, values: [value] });
 const idOf = (value) => (value && typeof value === 'object' ? value.$id : value);
+const OPEN_PAYMENT_STATUSES = ['created', 'overdue'];
 const notFound = (error) => {
   if (error.status === 404) return null;
   throw error;
@@ -15,10 +17,11 @@ const notFound = (error) => {
 /**
  * benefit.save: cria (sem benefitId) ou edita um benefício. Só o financeiro.
  * - percent só 50 (meia) ou 100 (isenção); recurring vale todo mês e não tem mês; senão `reference` ("MM/AAAA") é obrigatório.
- * - mês de um benefício que não é recorrente: do mês atual em diante e ainda sem cobrança do operador (cobrança criada não muda).
+ * - benefício de um mês específico aceita mês passado, atual ou futuro: se já existir mensalidade em aberto na referência
+ *   escolhida, exclui a antiga e gera a nova com o benefício aplicado; se já foi paga ou está em análise, recusa.
  * - benefício já aplicado em uma cobrança só muda o motivo (para o comprovante não mentir): para o resto, exclua e crie outro.
  */
-export async function benefitSave({ api, userId, payload, now = new Date() }) {
+export async function benefitSave({ api, userId, payload, monthlyFee = Number.parseFloat(process.env.MONTHLY_FEE) }) {
   if (!(await hasCapability(api, userId, 'finance.manage'))) return forbidden();
 
   const { benefitId, data } = payload ?? {};
@@ -34,30 +37,71 @@ export async function benefitSave({ api, userId, payload, now = new Date() }) {
 
   if (!(await api.get('operators', operatorId).catch(notFound))) return fail(404, 'operator_not_found', 'Operador não encontrado.');
 
+  // Se for edição, valida existência e regra de benefício já aplicado antes de mexer em cobranças
+  let existingBenefit = null;
+  if (benefitId) {
+    existingBenefit = await api.get('benefits', benefitId, { method: 'select', values: ['*', 'operator.$id', 'payments.$id'] }).catch(notFound);
+    if (!existingBenefit) return fail(404, 'not_found', 'Benefício não encontrado.');
+    if ((existingBenefit.payments ?? []).length > 0) {
+      const same =
+        idOf(existingBenefit.operator) === operatorId &&
+        existingBenefit.percent === percent &&
+        existingBenefit.recurring === recurring &&
+        (existingBenefit.reference ?? null) === reference;
+      if (!same) return fail(409, 'in_use', 'Este benefício já foi aplicado em uma cobrança. Só o motivo pode mudar; para o resto, exclua e crie outro.');
+      const benefit = await api.update('benefits', benefitId, { reason });
+      return { status: 200, body: { ok: true, benefit, regeneratedPayment: false } };
+    }
+    // operador diferente: a leitura da linha passa para ele (a função não consegue trocar permissão, então recria a linha)
+    if (idOf(existingBenefit.operator) !== operatorId) return fail(400, 'operator_locked', 'Para trocar o operador, exclua o benefício e crie outro.');
+  }
+
+  // Se for benefício de um mês específico, confere se já existe mensalidade naquela referência
+  let existingPayment = null;
   if (!recurring) {
-    if (monthIndex(reference) < monthIndex(referenceOf(now))) return fail(400, 'past_month', 'Esse mês já passou. Escolha o mês atual ou um futuro.');
-    const billed = (await api.listAll('payments', equal('reference', reference), equal('category', 'monthly_fee'))).some((payment) => idOf(payment.operator) === operatorId);
-    if (billed) return fail(409, 'already_billed', 'Esse mês já foi cobrado. Escolha outro mês.');
+    const payments = await api.listAll('payments', equal('reference', reference), equal('category', 'monthly_fee'));
+    existingPayment = payments.find((payment) => idOf(payment.operator) === operatorId) ?? null;
+
+    if (existingPayment && !OPEN_PAYMENT_STATUSES.includes(existingPayment.status)) {
+      return fail(409, 'already_paid', 'A mensalidade desse mês já foi paga ou está em análise e não pode ser substituída.');
+    }
+
+    if (existingPayment && (!Number.isFinite(monthlyFee) || monthlyFee <= 0)) {
+      return fail(500, 'missing_monthly_fee', 'Valor padrão da mensalidade não configurado no servidor.');
+    }
   }
 
   const row = { operator: operatorId, percent, recurring, reference, reason };
-  if (!benefitId) {
-    const benefit = await api.create('benefits', row, [`read("user:${operatorId}")`]);
-    return { status: 200, body: { ok: true, benefit } };
+  const benefit = benefitId
+    ? await api.update('benefits', benefitId, row)
+    : await api.create('benefits', row, [`read("user:${operatorId}")`]);
+
+  // Existindo mensalidade em aberto na referência escolhida, exclui a antiga e gera a nova com o benefício ativo
+  let regeneratedPayment = false;
+  if (!recurring && existingPayment) {
+    const allBenefits = await api.listAll('benefits');
+    const activeBenefit = pickBenefit(allBenefits, operatorId, reference);
+    const fee = feeWith(monthlyFee, activeBenefit);
+
+    await api.remove('payments', existingPayment.$id);
+    await api.create(
+      'payments',
+      {
+        operator: operatorId,
+        amount: fee,
+        status: fee === 0 ? 'paid' : (existingPayment.status === 'overdue' ? 'overdue' : 'created'),
+        category: 'monthly_fee',
+        reference,
+        due_date: existingPayment.due_date,
+        description: feeDescription(reference, activeBenefit),
+        ...(activeBenefit && { benefit: activeBenefit.$id }),
+      },
+      [`read("user:${operatorId}")`],
+    );
+    regeneratedPayment = true;
   }
 
-  const existing = await api.get('benefits', benefitId, { method: 'select', values: ['*', 'operator.$id', 'payments.$id'] }).catch(notFound);
-  if (!existing) return fail(404, 'not_found', 'Benefício não encontrado.');
-  if ((existing.payments ?? []).length > 0) {
-    const same = idOf(existing.operator) === operatorId && existing.percent === percent && existing.recurring === recurring && (existing.reference ?? null) === reference;
-    if (!same) return fail(409, 'in_use', 'Este benefício já foi aplicado em uma cobrança. Só o motivo pode mudar; para o resto, exclua e crie outro.');
-    const benefit = await api.update('benefits', benefitId, { reason });
-    return { status: 200, body: { ok: true, benefit } };
-  }
-  // operador diferente: a leitura da linha passa para ele (a função não consegue trocar permissão, então recria a linha)
-  if (idOf(existing.operator) !== operatorId) return fail(400, 'operator_locked', 'Para trocar o operador, exclua o benefício e crie outro.');
-  const benefit = await api.update('benefits', benefitId, row);
-  return { status: 200, body: { ok: true, benefit } };
+  return { status: 200, body: { ok: true, benefit, regeneratedPayment } };
 }
 
 /** benefit.delete: apaga o benefício. As cobranças em que foi aplicado ficam (perdem só o vínculo) com o texto do comprovante. */
