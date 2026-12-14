@@ -1,7 +1,7 @@
 // Benefícios de mensalidade (menu Financeiro > Benefícios): isenção ou desconto por operador, em um mês ou recorrente.
 // A mensalidade aplica o benefício na geração (functions/monthly-fee). Para benefícios de um mês específico,
 // se já existir mensalidade em aberto naquela referência, ela é excluída e regerada com o benefício aplicado.
-import { BENEFIT_PERCENTS, REFERENCE_PATTERN, feeDescription, feeWith, pickBenefit } from '../../shared/benefits.js';
+import { BENEFIT_PERCENTS, REFERENCE_PATTERN, feeDescription, feeWith, monthIndex, pickBenefit, referenceOf } from '../../shared/benefits.js';
 import { hasCapability } from '../../shared/permissions.js';
 
 const fail = (status, code, message) => ({ status, body: { ok: false, code, message } });
@@ -17,11 +17,11 @@ const notFound = (error) => {
 /**
  * benefit.save: cria (sem benefitId) ou edita um benefício. Só o financeiro.
  * - percent só 50 (meia) ou 100 (isenção); recurring vale todo mês e não tem mês; senão `reference` ("MM/AAAA") é obrigatório.
- * - benefício de um mês específico aceita mês passado, atual ou futuro: se já existir mensalidade em aberto na referência
+ * - benefício de um mês específico aceita do mês atual em diante: se já existir mensalidade em aberto na referência
  *   escolhida, exclui a antiga e gera a nova com o benefício aplicado; se já foi paga ou está em análise, recusa.
  * - benefício já aplicado em uma cobrança só muda o motivo (para o comprovante não mentir): para o resto, exclua e crie outro.
  */
-export async function benefitSave({ api, userId, payload, monthlyFee = Number.parseFloat(process.env.MONTHLY_FEE) }) {
+export async function benefitSave({ api, userId, payload, now = new Date(), monthlyFee = Number.parseFloat(process.env.MONTHLY_FEE) }) {
   if (!(await hasCapability(api, userId, 'finance.manage'))) return forbidden();
 
   const { benefitId, data } = payload ?? {};
@@ -56,9 +56,13 @@ export async function benefitSave({ api, userId, payload, monthlyFee = Number.pa
     if (idOf(existingBenefit.operator) !== operatorId) return fail(400, 'operator_locked', 'Para trocar o operador, exclua o benefício e crie outro.');
   }
 
-  // Se for benefício de um mês específico, confere se já existe mensalidade naquela referência
+  // Se for benefício de um mês específico, aceita do mês atual em diante e confere se já existe mensalidade naquela referência
   let existingPayment = null;
   if (!recurring) {
+    if (monthIndex(reference) < monthIndex(referenceOf(now))) {
+      return fail(400, 'past_month', 'Esse mês já passou. Escolha o mês atual ou um futuro.');
+    }
+
     const payments = await api.listAll('payments', equal('reference', reference), equal('category', 'monthly_fee'));
     existingPayment = payments.find((payment) => idOf(payment.operator) === operatorId) ?? null;
 

@@ -26,7 +26,8 @@ const fakeApi = (rows = {}) => {
   };
 };
 const operators = { u1: { $id: 'u1', role: 'operator', status: true }, f: { $id: 'f', role: 'financial', status: true } };
-const call = (api, payload, userId = 'f', monthlyFee = 60) => benefitSave({ api, userId, payload, monthlyFee });
+const now = new Date(2026, 11, 6); // 06/12/2026
+const call = (api, payload, userId = 'f', monthlyFee = 60) => benefitSave({ api, userId, payload, now, monthlyFee });
 const recurring = { operator: 'u1', percent: 50, recurring: true, reason: 'Fundador' };
 
 describe('benefitSave', () => {
@@ -52,16 +53,21 @@ describe('benefitSave', () => {
     expect((await call(api, { data: { ...recurring, recurring: false, reference: '01/2027', percent: 100 } })).status).toBe(200);
   });
 
-  it('permite mês retroativo ou atual: exclui mensalidade em aberto e gera nova com desconto (50%)', async () => {
-    const dueDate = '2026-11-20T23:59:59.000Z';
+  it('recusa mês anterior ao atual (past_month)', async () => {
+    const api = fakeApi({ operators });
+    expect((await call(api, { data: { operator: 'u1', percent: 50, recurring: false, reference: '11/2026', reason: 'Atrasado' } })).body.code).toBe('past_month');
+  });
+
+  it('permite o mês atual mesmo já cobrado: exclui mensalidade em aberto e gera nova com desconto (50%)', async () => {
+    const dueDate = '2026-12-20T23:59:59.000Z';
     const api = fakeApi({
       operators,
       payments: {
-        p1: { $id: 'p1', operator: { $id: 'u1' }, reference: '11/2026', category: 'monthly_fee', amount: 60, status: 'overdue', due_date: dueDate },
+        p1: { $id: 'p1', operator: { $id: 'u1' }, reference: '12/2026', category: 'monthly_fee', amount: 60, status: 'overdue', due_date: dueDate },
       },
     });
 
-    const { status, body } = await call(api, { data: { operator: 'u1', percent: 50, recurring: false, reference: '11/2026', reason: 'Bônus' } });
+    const { status, body } = await call(api, { data: { operator: 'u1', percent: 50, recurring: false, reference: '12/2026', reason: 'Bônus' } });
     expect(status).toBe(200);
     expect(body.regeneratedPayment).toBe(true);
     expect(api.rows.payments.p1).toBeUndefined();
@@ -73,9 +79,9 @@ describe('benefitSave', () => {
       amount: 30,
       status: 'overdue',
       category: 'monthly_fee',
-      reference: '11/2026',
+      reference: '12/2026',
       due_date: dueDate,
-      description: 'Mensalidade · 11/2026 · Bônus 50%',
+      description: 'Mensalidade · 12/2026 · Bônus 50%',
       benefit: body.benefit.$id,
     });
   });

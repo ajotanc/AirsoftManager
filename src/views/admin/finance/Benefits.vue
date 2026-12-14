@@ -25,7 +25,7 @@
       </template>
       <template #field-reference="{ field }">
         <FloatLabel v-if="!recurring" variant="in">
-          <DatePicker inputId="reference" view="month" dateFormat="mm/yy" showIcon iconDisplay="input" fluid
+          <DatePicker inputId="reference" view="month" dateFormat="mm/yy" :minDate="thisMonth" showIcon iconDisplay="input" fluid
             :modelValue="monthToDate(field.value)"
             @update:modelValue="(date: Date | Date[] | (Date | null)[] | null | undefined) => (field.value = date instanceof Date ? dayjs(date).format('MM/YYYY') : null)" />
           <label for="reference">Mês do benefício</label>
@@ -62,6 +62,7 @@ const dialog = ref(false);
 const selected = ref<IBenefit>({} as IBenefit);
 // o campo "mês" some quando o benefício é recorrente
 const recurring = ref(false);
+const thisMonth = dayjs().startOf("month").toDate();
 
 type ReferenceInput = string | Date | null | undefined;
 
