@@ -586,3 +586,43 @@ export const fieldIdProps = (component: { name?: string } | undefined, name: str
   NATIVE_INPUT_COMPONENTS.includes(component?.name || '')
     ? { id: name }
     : { inputId: name, ariaLabelledby: `${name}_label` };
+
+/**
+ * Copia texto para a área de transferência usando a Clipboard API com fallback para execCommand,
+ * garantindo funcionamento em iOS Safari, PWAs e WebViews onde navigator.clipboard pode falhar.
+ */
+export const copyToClipboard = async (text: string): Promise<boolean> => {
+  if (!text) return false;
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Continua para o fallback legado abaixo
+    }
+  }
+
+  if (typeof document === 'undefined') return false;
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '-9999px';
+  textarea.style.opacity = '0';
+
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  textarea.setSelectionRange(0, text.length);
+
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(textarea);
+  }
+};

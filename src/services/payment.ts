@@ -1,9 +1,9 @@
 import { callAction } from "@/services/action";
-import { QrCodePix } from "qrcode-pix";
 import { ID, Query, type Models } from "appwrite";
 import { tables, DATABASE_ID, listAllRows } from "@/services/appwrite";
 import { TEAM_NAME } from "@/constants/airsoft";
 import { deleteFile, uploadFile } from "@/functions/utils";
+import { generatePixPayload } from "@/functions/pix";
 import type { IOperator } from "./operator";
 import dayjs from "dayjs";
 import type { IGoal } from "./goal";
@@ -99,13 +99,12 @@ export const PaymentService = {
       rowId: payment.$id,
     });
   },
-  async generatePix(
+  generatePix(
     value: number,
-    message: string,
-    transactionId: string,
-  ): Promise<{ payload: string; base64: string }> {
-    const qrCodePix = QrCodePix({
-      version: "01",
+    message?: string,
+    transactionId?: string,
+  ): { payload: string } {
+    const payload = generatePixPayload({
       key,
       name: TEAM_NAME,
       city: "SALVADOR",
@@ -114,10 +113,7 @@ export const PaymentService = {
       value,
     });
 
-    return {
-      payload: qrCodePix.payload(),
-      base64: await qrCodePix.base64(),
-    };
+    return { payload };
   },
   async payment(rowId: string, file: File): Promise<IPayment> {
     try {

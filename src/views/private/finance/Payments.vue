@@ -54,7 +54,7 @@
         </template>
       </AppTable>
 
-      <PaymentDialog v-model:visible="paymentDialog" :payment="selectedPayment" :pixData="pixData"
+      <PaymentDialog v-model:visible="paymentDialog" :payment="selectedPayment"
         @submit="savePayment" />
 
     </div>
@@ -94,7 +94,6 @@ const confirm = useConfirm();
 const route = useRoute();
 
 const payments = ref<IPayment[]>([]);
-const pixData = ref({ payload: '', base64: '' });
 
 const operators = ref<IOperator[]>([]);
 const goals = ref<IGoal[]>([]);

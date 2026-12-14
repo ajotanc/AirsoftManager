@@ -12,20 +12,43 @@
 
       <div class="flex-none p-2 w-full flex flex-col items-center gap-4">
         <div v-if="loading"
-          class="flex justify-center items-center w-full border rounded-border border-blue-300 relative h-81.5"
->
+          class="flex justify-center items-center w-full border rounded-border border-blue-300 relative h-81.5">
           <Skeleton width="276px" height="276px" border-radius="0" />
           <span class="absolute"><i class="ri-loop-right-line animate-spin inline-block"></i> Atualizando QR Code...</span>
         </div>
-        <img v-else :src="localPixData.base64" alt="QR Code Pix" class="w-full border rounded-border border-blue-300" />
+        <div v-else-if="pixPayload"
+          class="flex justify-center items-center w-full bg-white p-3 border rounded-border border-blue-300">
+          <QrcodeVue
+            aria-label="QR Code Pix"
+            :value="pixPayload"
+            :size="276"
+            level="M"
+            :margin="2"
+            background="#ffffff"
+            foreground="#000000"
+            class="max-w-full h-auto"
+          />
+        </div>
 
         <InputGroup>
           <IftaLabel>
-            <InputText id="pix-copy" :value="localPixData.payload" readonly fluid />
+            <InputText
+              id="pix-copy"
+              :modelValue="pixPayload"
+              readonly
+              fluid
+              @focus="selectPixInput"
+            />
             <label for="pix-copy">Código PIX Copia e Cola</label>
           </IftaLabel>
           <InputGroupAddon>
-            <Button aria-label="Copiar chave Pix" icon="pi pi-copy" @click="copyPix" class="h-full" :disabled="loading" />
+            <Button
+              aria-label="Copiar chave Pix"
+              icon="pi pi-copy"
+              @click="copyPix"
+              class="h-full"
+              :disabled="loading || !pixPayload"
+            />
           </InputGroupAddon>
         </InputGroup>
       </div>
@@ -60,14 +83,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
+import QrcodeVue from 'qrcode.vue';
 import {
   Dialog, Button, InputText, InputNumber, InputGroup, InputGroupAddon,
-  FileUpload, Divider, FloatLabel, useToast, Skeleton
+  FileUpload, Divider, FloatLabel, IftaLabel, useToast, Skeleton
 } from 'primevue';
 import type { FileUploadUploaderEvent } from 'primevue/fileupload';
 import { PaymentService, type IPayment } from '@/services/payment';
-import { formatFileSize } from '@/functions/utils';
+import { copyToClipboard, formatFileSize } from '@/functions/utils';
 
 interface IProps {
   visible: boolean;
@@ -82,49 +106,79 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 const localAmount = ref<number>(0);
 const loading = ref(false);
-const localPixData = ref({ payload: '', base64: '' });
+const pixPayload = ref('');
 
-let debounceTimer: ReturnType<typeof setTimeout>;
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+let syncingInitialAmount = false;
 
-const fetchPixData = async (amount: number) => {
+const generatePixData = (amount: number) => {
   if (!props.payment) return;
 
-  loading.value = true;
   try {
-    const data = await PaymentService.generatePix(
+    const data = PaymentService.generatePix(
       amount,
       props.payment.description,
       props.payment.$id
     );
-    localPixData.value = data;
+    pixPayload.value = data.payload;
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível gerar o QR Code.', life: 3000 });
+    pixPayload.value = '';
+    const detail = error instanceof Error ? error.message : 'Não foi possível gerar o QR Code.';
+    toast.add({ severity: 'error', summary: 'Erro', detail, life: 3000 });
   } finally {
     loading.value = false;
   }
 };
 
-watch(() => props.visible, async (isOpen) => {
+watch(() => props.visible, (isOpen) => {
+  clearTimeout(debounceTimer);
+
   if (isOpen && props.payment) {
+    syncingInitialAmount = true;
     localAmount.value = props.payment.amount || 0;
-    await fetchPixData(localAmount.value);
+    syncingInitialAmount = false;
+    loading.value = false;
+    generatePixData(localAmount.value);
+  } else {
+    loading.value = false;
   }
 });
 
 watch(localAmount, (newValue, oldValue) => {
-  if (newValue === oldValue || newValue <= 0) return;
+  if (syncingInitialAmount || !props.visible || newValue === oldValue || newValue <= 0) return;
 
   loading.value = true;
   clearTimeout(debounceTimer);
 
-  debounceTimer = setTimeout(async () => {
-    await fetchPixData(newValue);
-  }, 800);
+  debounceTimer = setTimeout(() => {
+    generatePixData(newValue);
+  }, 400);
 });
 
-const copyPix = () => {
-  navigator.clipboard.writeText(localPixData.value.payload);
-  toast.add({ severity: 'success', summary: 'Copiado', detail: 'PIX copiado!', life: 3000 });
+onUnmounted(() => {
+  clearTimeout(debounceTimer);
+});
+
+const selectPixInput = (event: FocusEvent) => {
+  if (event.target instanceof HTMLInputElement) {
+    event.target.select();
+  }
+};
+
+const copyPix = async () => {
+  if (!pixPayload.value) return;
+
+  const copied = await copyToClipboard(pixPayload.value);
+  if (copied) {
+    toast.add({ severity: 'success', summary: 'Copiado', detail: 'PIX copiado!', life: 3000 });
+  } else {
+    toast.add({
+      severity: 'warn',
+      summary: 'Atenção',
+      detail: 'Não foi possível copiar automaticamente. Selecione o código no campo e copie manualmente.',
+      life: 4000,
+    });
+  }
 };
 
 const onUploader = (event: FileUploadUploaderEvent) => {
