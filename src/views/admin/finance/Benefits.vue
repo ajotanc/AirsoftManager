@@ -72,8 +72,16 @@ const monthToDate = (value: ReferenceInput): Date | null => {
 };
 
 const normalizeReference = (value: ReferenceInput): string | null => {
-  if (value instanceof Date) return dayjs(value).format("MM/YYYY");
-  return typeof value === "string" && /^\d{2}\/\d{4}$/.test(value) ? value : null;
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : dayjs(value).format("MM/YYYY");
+  }
+  if (typeof value !== "string") return null;
+
+  const trimmed = value.trim();
+  if (/^\d{2}\/\d{4}$/.test(trimmed)) return trimmed;
+  // Aceita também MM/AA digitado manualmente (ex: 01/27 -> 01/2027)
+  if (/^\d{2}\/\d{2}$/.test(trimmed)) return `${trimmed.slice(0, 3)}20${trimmed.slice(3)}`;
+  return null;
 };
 const idOf = (value: IBenefit["operator"]) => (typeof value === "string" ? value : value.$id);
 
@@ -106,11 +114,29 @@ const schema = z
     operator: z.string({ error: "Operador obrigatório" }).min(1, "Operador obrigatório"),
     percent: z.number({ error: "Escolha o tipo do benefício" }).refine((value) => BENEFIT_TYPES.some((type) => type.value === value), "Escolha o tipo do benefício"),
     recurring: z.boolean().default(false),
-    reference: z.union([z.string(), z.date()]).nullish(),
-    reason: z.string().max(255, "Até 255 caracteres").nullish(),
+    reference: z.preprocess(
+      (value) => normalizeReference(value as ReferenceInput),
+      z.string({ error: "Informe um mês válido no formato MM/AAAA" }).nullable(),
+    ),
+    reason: z.string({ error: "Motivo inválido" }).max(255, "Até 255 caracteres").nullish(),
   })
   .superRefine((value, context) => {
-    if (!value.recurring && !normalizeReference(value.reference)) context.addIssue({ code: "custom", path: ["reference"], message: "Escolha o mês do benefício" });
+    if (value.recurring) return;
+
+    if (!value.reference) {
+      context.addIssue({ code: "custom", path: ["reference"], message: "Escolha o mês do benefício no formato MM/AAAA" });
+      return;
+    }
+
+    const chosen = dayjs(`${value.reference.slice(3)}-${value.reference.slice(0, 2)}-01`);
+    if (!chosen.isValid()) {
+      context.addIssue({ code: "custom", path: ["reference"], message: "Mês inválido. Use o formato MM/AAAA" });
+      return;
+    }
+
+    if (chosen.isBefore(dayjs().startOf("month"), "month")) {
+      context.addIssue({ code: "custom", path: ["reference"], message: "Esse mês já passou. Escolha o mês atual ou um futuro." });
+    }
   });
 const resolver = ref(zodResolver(schema));
 
